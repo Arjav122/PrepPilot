@@ -1,19 +1,80 @@
 """Application factory for the PrepPilot API."""
 
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.db import engine
+from app.middleware import (
+    BodySizeLimitMiddleware,
+    RequestContextMiddleware,
+    UnexpectedErrorMiddleware,
+    configure_logging,
+)
+from app.routes import auth, system, users
+from app.security import AuthError, dummy_hash
+from app.services import vectorstore
+from app.services.llm import LLMError
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
+    # Build these now, so the first request does not pay for them.
+    vectorstore.client()
+    dummy_hash()
+    yield
+    await engine.dispose()
+
+
+async def auth_error(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, 401, {"WWW-Authenticate": "Bearer"})
+
+
+async def llm_error(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, 503)
+
+
+async def validation_error(request: Request, error: Exception) -> JSONResponse:
+    """FastAPI's default also echoes the input, which could be a password."""
+    assert isinstance(error, RequestValidationError)  # noqa: S101  (registered for it below)
+    problems = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
+    return JSONResponse({"detail": problems}, 422)
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
     app = FastAPI(
         title="PrepPilot API",
         description="Your AI co-pilot for interview prep.",
+        lifespan=lifespan,
+        redoc_url=None,
     )
 
-    @app.get("/health", tags=["system"])
-    async def health() -> dict[str, str]:
-        """Liveness: the process is up. Does not touch any other service."""
-        return {"status": "ok"}
+    # The last one added runs first: request id, then CORS, then errors, then the size limit.
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_bytes)
+    app.add_middleware(UnexpectedErrorMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        expose_headers=["X-Request-ID", "Retry-After"],
+    )
+    app.add_middleware(RequestContextMiddleware)
 
+    app.add_exception_handler(AuthError, auth_error)
+    app.add_exception_handler(LLMError, llm_error)
+    app.add_exception_handler(RequestValidationError, validation_error)
+
+    app.include_router(system.router)
+    for module in (auth, users):
+        app.include_router(module.router, prefix="/api/v1")
     return app
 
 
