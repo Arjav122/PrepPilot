@@ -1,0 +1,466 @@
+[
+  {
+    "query": "my select statement takes ten seconds on a big table",
+    "chunks": [
+      "dbms.md#Indexes",
+      "dbms.md#Scaling a database"
+    ],
+    "questions": [
+      "dbms-slow-query",
+      "dbms-index"
+    ]
+  },
+  {
+    "query": "leftmost prefix rule",
+    "chunks": [
+      "dbms.md#Indexes"
+    ],
+    "questions": [
+      "dbms-index"
+    ]
+  },
+  {
+    "query": "how to keep money from disappearing if the server crashes halfway through a payment",
+    "chunks": [
+      "dbms.md#Transactions and ACID"
+    ],
+    "questions": [
+      "dbms-acid"
+    ]
+  },
+  {
+    "query": "same customer address stored in many rows",
+    "chunks": [
+      "dbms.md#Keys and normalisation"
+    ],
+    "questions": [
+      "dbms-normalisation"
+    ]
+  },
+  {
+    "query": "two people edit the same record and one change is overwritten",
+    "chunks": [
+      "dbms.md#Isolation levels and locking"
+    ],
+    "questions": [
+      "dbms-isolation-levels",
+      "os-race-condition"
+    ]
+  },
+  {
+    "query": "phantom read",
+    "chunks": [
+      "dbms.md#Isolation levels and locking"
+    ],
+    "questions": [
+      "dbms-isolation-levels"
+    ]
+  },
+  {
+    "query": "customers who never ordered anything",
+    "chunks": [
+      "dbms.md#SQL joins, grouping and window functions"
+    ],
+    "questions": [
+      "dbms-joins"
+    ]
+  },
+  {
+    "query": "DENSE_RANK",
+    "chunks": [
+      "dbms.md#SQL joins, grouping and window functions"
+    ],
+    "questions": [
+      "dbms-second-highest-salary"
+    ]
+  },
+  {
+    "query": "should we use MongoDB or Postgres for this project",
+    "chunks": [
+      "dbms.md#SQL versus NoSQL"
+    ],
+    "questions": [
+      "dbms-sql-vs-nosql"
+    ]
+  },
+  {
+    "query": "database cannot keep up with traffic, what now",
+    "chunks": [
+      "dbms.md#Scaling a database",
+      "system_design.md#Caching"
+    ],
+    "questions": [
+      "sd-scale-read-heavy",
+      "sd-caching-strategy"
+    ]
+  },
+  {
+    "query": "why do browser tabs run separately so that one crash does not kill the others",
+    "chunks": [
+      "os.md#Processes and threads"
+    ],
+    "questions": [
+      "os-process-vs-thread"
+    ]
+  },
+  {
+    "query": "round robin time slice",
+    "chunks": [
+      "os.md#CPU scheduling"
+    ],
+    "questions": [
+      "os-scheduling"
+    ]
+  },
+  {
+    "query": "two threads increment a counter and the total is wrong",
+    "chunks": [
+      "os.md#Synchronisation: race conditions, mutexes and semaphores"
+    ],
+    "questions": [
+      "os-race-condition"
+    ]
+  },
+  {
+    "query": "program hangs because everyone waits for a lock held by someone else",
+    "chunks": [
+      "os.md#Deadlocks"
+    ],
+    "questions": [
+      "os-deadlock"
+    ]
+  },
+  {
+    "query": "allow only ten connections at the same time",
+    "chunks": [
+      "os.md#Synchronisation: race conditions, mutexes and semaphores"
+    ],
+    "questions": [
+      "os-mutex-vs-semaphore"
+    ]
+  },
+  {
+    "query": "what does the computer do when RAM is full",
+    "chunks": [
+      "os.md#Virtual memory and paging"
+    ],
+    "questions": [
+      "os-virtual-memory"
+    ]
+  },
+  {
+    "query": "infinite recursion crashes the program",
+    "chunks": [
+      "os.md#Memory layout: stack and heap"
+    ],
+    "questions": [
+      "os-stack-vs-heap"
+    ]
+  },
+  {
+    "query": "epoll",
+    "chunks": [
+      "os.md#System calls, blocking and asynchronous I/O"
+    ],
+    "questions": [
+      "os-event-loop-io"
+    ]
+  },
+  {
+    "query": "video calls tolerate lost packets",
+    "chunks": [
+      "cn.md#TCP versus UDP"
+    ],
+    "questions": [
+      "cn-tcp-vs-udp"
+    ]
+  },
+  {
+    "query": "SYN ACK",
+    "chunks": [
+      "cn.md#TCP versus UDP"
+    ],
+    "questions": [
+      "cn-tcp-vs-udp"
+    ]
+  },
+  {
+    "query": "what does the padlock in the address bar mean",
+    "chunks": [
+      "cn.md#HTTP and HTTPS"
+    ],
+    "questions": [
+      "cn-https"
+    ]
+  },
+  {
+    "query": "user clicked pay twice and was charged twice",
+    "chunks": [
+      "cn.md#HTTP and HTTPS",
+      "system_design.md#Reliability: timeouts, retries and monitoring"
+    ],
+    "questions": [
+      "cn-http-methods",
+      "sd-retries"
+    ]
+  },
+  {
+    "query": "from typing an address to seeing the website",
+    "chunks": [
+      "cn.md#DNS and what happens when you open a URL"
+    ],
+    "questions": [
+      "cn-url-in-browser"
+    ]
+  },
+  {
+    "query": "my frontend gets blocked when it calls an API on another domain",
+    "chunks": [
+      "cn.md#CORS and the same-origin policy"
+    ],
+    "questions": [
+      "cn-cors"
+    ]
+  },
+  {
+    "query": "how should my app remember who is logged in",
+    "chunks": [
+      "cn.md#Cookies, sessions and tokens"
+    ],
+    "questions": [
+      "cn-session-vs-jwt"
+    ]
+  },
+  {
+    "query": "push live updates to the page without refreshing",
+    "chunks": [
+      "cn.md#REST, WebSockets and server-sent events"
+    ],
+    "questions": [
+      "cn-websocket-vs-sse"
+    ]
+  },
+  {
+    "query": "shortest route between two stations with equal distances",
+    "chunks": [
+      "dsa.md#Graphs: BFS, DFS and shortest paths"
+    ],
+    "questions": [
+      "dsa-bfs-vs-dfs"
+    ]
+  },
+  {
+    "query": "top 100 trending items out of millions",
+    "chunks": [
+      "dsa.md#Trees, binary search trees and heaps"
+    ],
+    "questions": [
+      "dsa-heap-top-k"
+    ]
+  },
+  {
+    "query": "number of ways to climb stairs",
+    "chunks": [
+      "dsa.md#Recursion, backtracking and dynamic programming"
+    ],
+    "questions": [
+      "dsa-dp-recognise"
+    ]
+  },
+  {
+    "query": "longest substring without repeated characters",
+    "chunks": [
+      "dsa.md#Arrays and strings: two pointers and sliding window",
+      "dsa.md#Hash maps and sets"
+    ],
+    "questions": []
+  },
+  {
+    "query": "which sorting method keeps equal elements in their original order",
+    "chunks": [
+      "dsa.md#Sorting and binary search"
+    ],
+    "questions": [
+      "dsa-quick-vs-merge"
+    ]
+  },
+  {
+    "query": "find a pair of prices that uses up a gift card exactly",
+    "chunks": [
+      "dsa.md#Arrays and strings: two pointers and sliding window",
+      "dsa.md#Hash maps and sets"
+    ],
+    "questions": [
+      "dsa-two-sum"
+    ]
+  },
+  {
+    "query": "child class replaces a method of its parent",
+    "chunks": [
+      "oop.md#Overloading, overriding and dynamic dispatch"
+    ],
+    "questions": [
+      "oop-overloading-vs-overriding"
+    ]
+  },
+  {
+    "query": "hide internal details of a class from its users",
+    "chunks": [
+      "oop.md#Classes, objects and the four pillars"
+    ],
+    "questions": [
+      "oop-four-pillars"
+    ]
+  },
+  {
+    "query": "deep class hierarchy has become hard to change",
+    "chunks": [
+      "oop.md#Composition over inheritance"
+    ],
+    "questions": [
+      "oop-composition-vs-inheritance"
+    ]
+  },
+  {
+    "query": "replace a long chain of if statements that choose an algorithm",
+    "chunks": [
+      "oop.md#Common design patterns",
+      "oop.md#SOLID principles"
+    ],
+    "questions": [
+      "oop-strategy-pattern"
+    ]
+  },
+  {
+    "query": "Liskov",
+    "chunks": [
+      "oop.md#SOLID principles"
+    ],
+    "questions": [
+      "oop-solid"
+    ]
+  },
+  {
+    "query": "why are my Python threads not faster on eight cores",
+    "chunks": [
+      "python.md#The GIL, threads, processes and asyncio"
+    ],
+    "questions": [
+      "python-gil"
+    ]
+  },
+  {
+    "query": "read a 50 GB log file without running out of memory",
+    "chunks": [
+      "python.md#Iterators, generators and comprehensions"
+    ],
+    "questions": [
+      "python-generators"
+    ]
+  },
+  {
+    "query": "measure how long a function takes without changing its code",
+    "chunks": [
+      "python.md#Decorators and context managers"
+    ],
+    "questions": [
+      "python-decorators"
+    ]
+  },
+  {
+    "query": "changing one list also changes the other",
+    "chunks": [
+      "python.md#Data types and mutability"
+    ],
+    "questions": [
+      "python-shallow-deep-copy",
+      "python-mutable-default"
+    ]
+  },
+  {
+    "query": "component keeps fetching data in an endless loop",
+    "chunks": [
+      "javascript_web.md#React: components, state and effects"
+    ],
+    "questions": [
+      "js-useeffect"
+    ]
+  },
+  {
+    "query": "in which order do callbacks run after a network request in the browser",
+    "chunks": [
+      "javascript_web.md#The event loop, promises and async/await"
+    ],
+    "questions": [
+      "js-event-loop",
+      "js-promise-all"
+    ]
+  },
+  {
+    "query": "a function that remembers a value after it has returned",
+    "chunks": [
+      "javascript_web.md#Scope, hoisting and closures"
+    ],
+    "questions": [
+      "js-closures"
+    ]
+  },
+  {
+    "query": "99 percent accuracy but the model never finds the rare cases",
+    "chunks": [
+      "ml_basics.md#Evaluation metrics",
+      "ml_basics.md#Data preparation and imbalanced classes"
+    ],
+    "questions": [
+      "ml-imbalanced",
+      "ml-precision-recall"
+    ]
+  },
+  {
+    "query": "perfect score in training, poor on new customers",
+    "chunks": [
+      "ml_basics.md#Overfitting, underfitting and regularisation",
+      "ml_basics.md#Types of learning and the workflow"
+    ],
+    "questions": [
+      "ml-overfitting",
+      "ml-data-leakage"
+    ]
+  },
+  {
+    "query": "chatbot that answers from our company documents",
+    "chunks": [
+      "ml_basics.md#Language models, embeddings and RAG"
+    ],
+    "questions": [
+      "ml-rag"
+    ]
+  },
+  {
+    "query": "stop one client from sending thousands of requests",
+    "chunks": [
+      "system_design.md#Rate limiting"
+    ],
+    "questions": [
+      "sd-rate-limiter"
+    ]
+  },
+  {
+    "query": "send confirmation emails without making the customer wait",
+    "chunks": [
+      "system_design.md#Message queues and asynchronous work"
+    ],
+    "questions": [
+      "sd-message-queue"
+    ]
+  },
+  {
+    "query": "talk about an argument with a colleague",
+    "chunks": [
+      "hr.md#Teamwork, conflict and leadership"
+    ],
+    "questions": [
+      "hr-conflict"
+    ]
+  }
+]

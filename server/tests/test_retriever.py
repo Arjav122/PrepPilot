@@ -1,5 +1,6 @@
 """Hybrid search on the small knowledge base in conftest, where the right answers are known."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -18,7 +19,7 @@ from app.services.retriever import (
     search_questions,
 )
 from app.services.vectorstore import Hit, SearchError
-from scripts.ingest import ingest, question_id
+from scripts.ingest import KNOWLEDGE, ingest, question_id, read_notes, read_questions
 from tests.conftest import NOTES, QUESTIONS, Account, KnowledgeFiles
 
 
@@ -181,3 +182,17 @@ def test_mmr_with_nothing_or_equal_scores() -> None:
     assert mmr([], 5) == []
     equal = [(_hit(1, [1, 0]), 0.5), (_hit(2, [0, 1]), 0.5)]
     assert len(mmr(equal, 5)) == 2
+
+
+def test_evaluation_set_matches_the_content() -> None:
+    """A renamed heading or key would otherwise count as a wrong search result."""
+    file = KNOWLEDGE.parent.parent / "eval" / "retrieval_set.json"
+    entries = json.loads(file.read_text(encoding="utf-8"))
+    sources = {chunk["source"] for chunk in read_notes(KNOWLEDGE / "notes")}
+    questions = {question["id"] for question in read_questions(KNOWLEDGE / "questions.json")}
+
+    assert len({entry["query"] for entry in entries}) == 50
+    for entry in entries:
+        assert entry["chunks"]
+        assert set(entry["chunks"]) <= sources
+        assert {question_id(key) for key in entry["questions"]} <= questions
