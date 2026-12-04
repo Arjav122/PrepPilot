@@ -7,7 +7,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 0 | Foundation | Done, `v0.0.0` |
 | 1 | Backend core, auth, first deploy | Done, `v0.1.0`; first deploy waits for accounts (issue 9) |
 | 2 | Knowledge base, hybrid retrieval | Done, `v0.2.0` |
-| 3 | Resume/JD parsing, match | Not started |
+| 3 | Resume/JD parsing, match | In progress |
 | 4 | Interviewer agent, evaluator | Not started |
 | 5 | Frontend core, MVP deploy | Not started |
 | 6 | Voice, practice, dashboard, settings, admin | Not started |
@@ -69,6 +69,15 @@ Not done in this phase, on purpose:
 - The index holds vectors of the fake provider. Real embeddings need one ingest with
   `LLM_PROVIDER=openai`, after the owner agrees to the cost (well under one cent).
 - `eval/run_eval.py` comes in Phase 8. No search quality numbers are published before that.
+
+## Phase 3: Resume and JD parsing, match
+
+- [ ] `parser.py`: PDF and DOCX by content, limits, text to structured data
+- [ ] `matcher.py`: skill names, score, gaps, focus summary
+- [ ] Routes for resumes, jobs and matches; every query limited to the owner; rate limit on paid work
+- [ ] Tests: hostile files, injection text, ownership, matching rules, double requests
+- [ ] A sample resume and job description checked end to end in Docker
+- [ ] Docs, study guide, PR with green CI
 
 ## Next steps
 

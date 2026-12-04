@@ -60,6 +60,8 @@ def configure_logging() -> None:
     logging.getLogger("uvicorn.access").disabled = True  # replaced by RequestContextMiddleware
     for name in ("httpx", "httpx2"):
         logging.getLogger(name).setLevel(logging.WARNING)
+    # pypdf's warnings about broken files can quote their content.
+    logging.getLogger("pypdf").setLevel(logging.CRITICAL)
 
 
 class RequestContextMiddleware:
