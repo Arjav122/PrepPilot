@@ -46,6 +46,9 @@ def between(column: str, low: int, high: int) -> CheckConstraint:
 
 # --- Accounts ---
 
+# Nobody can sign up with this ending: ".invalid" is reserved and our email check refuses it.
+DEMO_DOMAIN = "demo.invalid"
+
 
 class User(Base):
     __tablename__ = "users"
@@ -61,6 +64,10 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(10), default="user", server_default="user")
     is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
     created_at: Mapped[CreatedAt]
+
+    @property
+    def is_demo(self) -> bool:
+        return self.email.endswith(f"@{DEMO_DOMAIN}")
 
 
 class RefreshToken(Base):

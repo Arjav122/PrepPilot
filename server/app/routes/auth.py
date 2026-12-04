@@ -14,6 +14,7 @@ from app.schemas import (
     ResetPasswordRequest,
     TokenPair,
 )
+from app.services import demo
 from app.services.mail import send_password_reset
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -40,6 +41,17 @@ async def register(body: RegisterRequest, db: Db) -> TokenPair:
         await db.flush()
     except IntegrityError as error:  # the unique constraint also settles two racing requests
         raise HTTPException(409, "An account with this email already exists") from error
+    tokens = await security.issue_tokens(db, user.id)
+    await db.commit()
+    return token_pair(tokens)
+
+
+@router.post(
+    "/demo", status_code=201, dependencies=[Depends(limit_by_ip("demo", "rate_limit_demo"))]
+)
+async def start_demo(db: Db) -> TokenPair:
+    """Log in to a new temporary account with sample data."""
+    user = await demo.create_account(db)
     tokens = await security.issue_tokens(db, user.id)
     await db.commit()
     return token_pair(tokens)

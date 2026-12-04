@@ -18,6 +18,7 @@ PUBLIC = {
     ("GET", "/ready"),
     ("POST", f"{API}/auth/register"),
     ("POST", f"{API}/auth/login"),
+    ("POST", f"{API}/auth/demo"),
     ("POST", f"{API}/auth/refresh"),
     ("POST", f"{API}/auth/logout"),
     ("POST", f"{API}/auth/forgot-password"),

@@ -90,6 +90,7 @@ class UserOut(ResponseBody):
     email: str
     full_name: str
     role: Literal["user", "admin"]
+    is_demo: bool = Field(description="A temporary account with sample data")
     created_at: datetime
 
 
