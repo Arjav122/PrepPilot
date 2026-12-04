@@ -16,7 +16,17 @@ from app.middleware import (
     UnexpectedErrorMiddleware,
     configure_logging,
 )
-from app.routes import auth, interviews, jobs, resumes, system, users
+from app.routes import (
+    admin,
+    auth,
+    dashboard,
+    interviews,
+    jobs,
+    practice,
+    resumes,
+    system,
+    users,
+)
 from app.security import AuthError, dummy_hash
 from app.services import retriever, vectorstore
 from app.services.interviewer import Conflict, checkpoint_pool
@@ -93,7 +103,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_error)
 
     app.include_router(system.router)
-    for module in (auth, users, resumes, jobs, interviews):
+    for module in (auth, users, resumes, jobs, interviews, practice, dashboard, admin):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

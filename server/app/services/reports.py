@@ -1,21 +1,47 @@
-"""The report at the end of an interview, calculated from the stored turns. No model involved."""
+"""Reports, the dashboard and usage figures, calculated from stored rows without a model."""
 
 from collections import defaultdict
-from collections.abc import Sequence
-from datetime import UTC, datetime
+from collections.abc import Collection, Sequence
+from datetime import UTC, date, datetime, timedelta, timezone
 from statistics import mean
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Date, cast, func, literal_column, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import InterviewSession, KnowledgeChunk, Turn
-from app.schemas import SourceOut, TurnOut, TurnRow
+from app.models import (
+    InterviewSession,
+    KnowledgeChunk,
+    PracticeAnswer,
+    TopicMastery,
+    Turn,
+    UsageLog,
+    User,
+)
+from app.schemas import (
+    Dashboard,
+    InterviewSummary,
+    Mastery,
+    SourceOut,
+    TrendPoint,
+    TurnOut,
+    TurnRow,
+    Usage,
+    UsageDay,
+    UsageFeature,
+)
 from app.services.evaluator import TOPIC_NAMES
 
 STRONG = 70
 WEAK = 60
+IST = timezone(timedelta(hours=5, minutes=30))  # days begin and end in India, where our users are
+
+
+def day_start(days: int = 0) -> datetime:
+    """Midnight in India, when today began or `days` later."""
+    today = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0)
+    return today + timedelta(days=days)
 
 
 def group_by_question(turns: Sequence[Turn]) -> list[list[Turn]]:
@@ -81,6 +107,15 @@ def next_steps(report: dict[str, Any], notes: Sequence[str]) -> list[str]:
     return steps or ["Answer at least one question to get recommendations."]
 
 
+def numbered(source_ids: Sequence[UUID], notes: dict[UUID, KnowledgeChunk]) -> list[SourceOut]:
+    """The notes that still exist, with the numbers the ideal answer uses for them."""
+    return [
+        SourceOut(number=position, source=note.source, content=note.content)
+        for position, id_ in enumerate(source_ids, 1)
+        if (note := notes.get(id_))
+    ]
+
+
 async def describe_turns(db: AsyncSession, session_id: UUID) -> list[TurnOut]:
     """All turns as the API shows them, with the notes behind each answered question."""
     query = select(Turn).where(Turn.session_id == session_id).order_by(Turn.index)
@@ -93,11 +128,7 @@ async def describe_turns(db: AsyncSession, session_id: UUID) -> list[TurnOut]:
     number = 0
     for turn in turns:
         number += not turn.is_followup
-        sources = [
-            SourceOut(number=position, source=note.source, content=note.content)
-            for position, id_ in enumerate(turn.source_ids, 1)
-            if (note := notes.get(id_))
-        ]
+        sources = numbered(turn.source_ids, notes)
         row = dict(TurnRow.model_validate(turn))
         # Before the question is answered, the notes would give the answer away.
         visible = sources if turn.scores is not None else []
@@ -131,3 +162,115 @@ async def finish_session(db: AsyncSession, session_id: UUID) -> None:
     session.current_turn_id = None
     session.finished_at = datetime.now(UTC)
     await db.commit()
+
+
+# --- Dashboard ---
+
+TREND_LENGTH = 20
+
+
+def _day(column: Any) -> Any:
+    """The date in India. The zone is no parameter, because GROUP BY needs the same expression."""
+    return cast(func.timezone(literal_column("'Asia/Kolkata'"), column), Date)
+
+
+def streak(days: Collection[date], today: date) -> int:
+    """Days in a row up to today. Today may still be empty without ending the streak."""
+    day = today if today in days else today - timedelta(days=1)
+    length = 0
+    while day in days:
+        length += 1
+        day -= timedelta(days=1)
+    return length
+
+
+async def dashboard(db: AsyncSession, user_id: UUID) -> Dashboard:
+    mine = select(InterviewSession).where(InterviewSession.user_id == user_id)
+    finished = mine.where(InterviewSession.status == "finished")
+    newest = finished.order_by(InterviewSession.finished_at.desc()).limit(TREND_LENGTH)
+    trend = (await db.scalars(newest)).all()
+    recent = await db.scalars(mine.order_by(InterviewSession.created_at.desc()).limit(5))
+    mastery = await db.scalars(
+        select(TopicMastery).where(TopicMastery.user_id == user_id).order_by(TopicMastery.score)
+    )
+
+    today = day_start()
+    monday = today - timedelta(days=today.weekday())
+    this_week = finished.where(InterviewSession.finished_at >= monday)
+    active_days = union(
+        finished.with_only_columns(_day(InterviewSession.finished_at)),
+        select(_day(PracticeAnswer.created_at)).where(PracticeAnswer.user_id == user_id),
+    )
+    practised = select(func.count(PracticeAnswer.question_id.distinct())).where(
+        PracticeAnswer.user_id == user_id, PracticeAnswer.created_at >= today
+    )
+    return Dashboard(
+        trend=[TrendPoint.model_validate(session) for session in reversed(trend)],
+        mastery=[
+            Mastery(
+                topic=row.topic,
+                name=TOPIC_NAMES.get(row.topic, row.topic),
+                score=round(row.score),
+                attempts=row.attempts,
+                due=row.due_at <= datetime.now(UTC),
+            )
+            for row in mastery
+        ],
+        interviews_this_week=await db.scalar(select(func.count()).select_from(this_week.subquery()))
+        or 0,
+        streak_days=streak(set((await db.scalars(active_days)).all()), today.date()),
+        practised_today=await db.scalar(practised) or 0,
+        recent=[InterviewSummary.model_validate(session) for session in recent],
+    )
+
+
+# --- Usage ---
+
+CACHED_FEATURES = ("retrieval", "match")  # these look into the cache before they call a model
+
+
+async def usage(db: AsyncSession, days: int) -> Usage:
+    since = day_start(days=1 - days)
+    recent = UsageLog.created_at >= since
+    lookup = UsageLog.feature.in_(CACHED_FEATURES)
+    by_day = await db.execute(
+        select(
+            _day(UsageLog.created_at),
+            func.count(),
+            func.sum(UsageLog.cost_usd),
+            func.count().filter(lookup, UsageLog.cache_hit),
+            func.count().filter(lookup),
+        )
+        .where(recent)
+        .group_by(_day(UsageLog.created_at))
+    )
+    found = {day: tuple(values) for day, *values in by_day}
+    calendar = [since.date() + timedelta(days=number) for number in range(days)]
+
+    features = await db.execute(
+        select(
+            UsageLog.feature,
+            UsageLog.model,
+            func.count().label("calls"),
+            func.sum(UsageLog.prompt_tokens).label("prompt_tokens"),
+            func.sum(UsageLog.completion_tokens).label("completion_tokens"),
+            func.sum(UsageLog.cost_usd).label("cost_usd"),
+            func.coalesce(
+                func.round(func.avg(UsageLog.latency_ms).filter(~UsageLog.cache_hit)), 0
+            ).label("avg_latency_ms"),
+        )
+        .where(recent)
+        .group_by(UsageLog.feature, UsageLog.model)
+        .order_by(func.sum(UsageLog.cost_usd).desc(), func.count().desc())
+    )
+    started = select(func.count()).select_from(InterviewSession)
+    return Usage(
+        days=[
+            UsageDay(day=day, calls=calls, cost_usd=cost, cache_hits=hits, cache_lookups=lookups)
+            for day in calendar
+            for calls, cost, hits, lookups in [found.get(day, (0, 0.0, 0, 0))]
+        ],
+        features=[UsageFeature.model_validate(row) for row in features],
+        users=await db.scalar(select(func.count()).select_from(User)) or 0,
+        interviews=await db.scalar(started.where(InterviewSession.created_at >= since)) or 0,
+    )

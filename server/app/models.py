@@ -299,6 +299,23 @@ class TopicMastery(Base):
     due_at: Mapped[Timestamp]
 
 
+class PracticeAnswer(Base):
+    __tablename__ = "practice_answers"
+    __table_args__ = (Index(None, "user_id", "created_at"),)
+
+    id: Mapped[IdPk]
+    user_id: Mapped[OwnerId]
+    question_id: Mapped[UUID] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), index=True
+    )
+    answer_text: Mapped[str] = mapped_column(Text)
+    scores: Mapped[JsonObject]
+    feedback: Mapped[str] = mapped_column(Text)
+    ideal_answer: Mapped[str] = mapped_column(Text)
+    source_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID))
+    created_at: Mapped[CreatedAt]
+
+
 # --- Operations ---
 
 

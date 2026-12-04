@@ -21,7 +21,7 @@ import logging
 import operator
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from itertools import cycle, islice
 from pathlib import Path
@@ -62,7 +62,6 @@ MAX_FOLLOWUPS = 2
 SOURCES_PER_QUESTION = 3
 BUSY = timedelta(minutes=5)  # longer than the slowest model call with all its retries
 STREAM_PATIENCE = 30.0  # seconds a stream waits, for example for the one before a page reload
-IST = timezone(timedelta(hours=5, minutes=30))
 PRESETS_FILE = Path(__file__).parents[2] / "knowledge" / "presets.json"
 
 ROLE_NAMES = {
@@ -557,11 +556,12 @@ async def create(
 ) -> bool:
     """Store the session and plan its questions. Returns False if today's limit is reached."""
     await db.execute(select(User.id).where(User.id == user.id).with_for_update())  # one at a time
-    midnight = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0)
     today = await db.scalar(
         select(func.count())
         .select_from(InterviewSession)
-        .where(InterviewSession.user_id == user.id, InterviewSession.created_at >= midnight)
+        .where(
+            InterviewSession.user_id == user.id, InterviewSession.created_at >= reports.day_start()
+        )
     )
     if (today or 0) >= get_settings().max_sessions_per_day:
         await db.rollback()

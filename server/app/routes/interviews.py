@@ -1,7 +1,7 @@
 """Mock interviews: start one, stream its questions, answer them and read the report."""
 
 from collections.abc import AsyncIterator
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -77,9 +77,7 @@ async def create_interview(body: InterviewCreate, user: CurrentUser, db: Db) -> 
         user_id=user.id, resume_id=body.resume_id, jd_id=body.jd_id, **values
     )
     if not await interviewer.create(db, user, session, slots, resume, job):
-        now = datetime.now(interviewer.IST)
-        midnight = datetime.combine(now.date() + timedelta(days=1), time(), interviewer.IST)
-        wait = int((midnight - now).total_seconds()) + 1
+        wait = int((reports.day_start(days=1) - datetime.now(UTC)).total_seconds()) + 1
         raise HTTPException(
             429, "You reached today's limit of interviews", {"Retry-After": str(wait)}
         )
