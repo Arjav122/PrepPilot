@@ -42,7 +42,7 @@ Read this first in every session, after `CLAUDE.md`.
 - [x] Access matrix: a route that is not listed in `test_access.py` fails the tests
 - [x] Docs, study guide, deployment steps
 - [x] Checked in Docker: register, profile, reset email in Mailpit, delete
-- [x] CI green on the branch (86 tests, 97% coverage of `app/` in the local run)
+- [x] CI green on the branch (87 tests, 97% coverage of `app/` in the local run)
 - [ ] First deploy of API and database (needs accounts, see `deployment.md`)
 - [x] PR, merge, tag `v0.1.0`
 
