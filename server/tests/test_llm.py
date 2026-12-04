@@ -1,12 +1,10 @@
 """The OpenAI code runs here against a fake HTTP server: no network and no cost."""
 
 import json
-from collections.abc import Callable
 from typing import Any, Literal
 
 import httpx2
 import pytest
-from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +13,7 @@ from app.config import get_settings
 from app.models import UsageLog
 from app.services import llm
 from app.services.llm import ChatMessage, LLMError
+from tests.conftest import Install
 
 MESSAGES: list[ChatMessage] = [{"role": "user", "content": "my private resume"}]
 
@@ -69,30 +68,6 @@ def reply(text: str) -> dict[str, Any]:
             "total_tokens": 1200,
         },
     }
-
-
-Handler = Callable[[httpx2.Request], httpx2.Response]
-Install = Callable[[Handler], list[httpx2.Request]]
-
-
-@pytest.fixture
-def openai(monkeypatch: pytest.MonkeyPatch) -> Install:
-    """Switch to the OpenAI provider, answered by `handler`. Returns the requests it gets."""
-
-    def install(handler: Handler) -> list[httpx2.Request]:
-        requests: list[httpx2.Request] = []
-
-        def record(request: httpx2.Request) -> httpx2.Response:
-            requests.append(request)
-            return handler(request)
-
-        http = httpx2.AsyncClient(transport=httpx2.MockTransport(record))
-        sdk = AsyncOpenAI(api_key="test", max_retries=3, http_client=http)
-        monkeypatch.setattr(llm, "openai_client", lambda: sdk)
-        monkeypatch.setattr(get_settings(), "llm_provider", "openai")
-        return requests
-
-    return install
 
 
 async def usage(db: AsyncSession) -> list[UsageLog]:

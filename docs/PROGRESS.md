@@ -10,7 +10,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 3 | Resume/JD parsing, match | Done, `v0.3.0` |
 | 4 | Interviewer agent, evaluator | Done, `v0.4.0` |
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
-| 6 | Voice, practice, dashboard, settings, admin | Not started |
+| 6 | Voice, practice, dashboard, settings, admin | In progress |
 | 6.5 | Important questions, quizzes | Not started |
 | 6.6 | DSA round, speaking analytics, resume bullets | Not started |
 | 7 | Hardening, e2e | Not started |
@@ -106,6 +106,18 @@ The follow-up limits in `evaluator.is_shallow` are a first guess until Phase 8.
 Found in the browser and fixed, each with a test: a pasted job was ignored without a click on "Use this
 job"; logging out landed on the login page; a failed refresh replaced a loaded page with an error; the
 "waking up" notice was missing after a reload.
+
+## Phase 6: Voice, practice, dashboard, settings, admin
+
+- [ ] `speech.py` and `POST /interviews/{id}/answer-audio`: checked recording in, transcript out
+- [ ] Voice mode in the interview room: the browser reads the question, microphone, transcript check
+- [ ] Practice: daily set of five questions, spaced repetition, feedback
+- [ ] Dashboard: score trend, mastery by topic, this week, streak
+- [ ] History with pages, settings (name, password, export, delete)
+- [ ] Admin: usage, cost and cache hits, re-ingest
+- [ ] Demo: a private sample account per visitor
+- [ ] Every page with loading, empty and error states, checked in a real browser
+- [ ] Docs, study guide, PR with green CI
 
 ## First runs with the real model (2026-12-04)
 

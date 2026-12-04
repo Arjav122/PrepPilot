@@ -100,8 +100,10 @@ async def test_whole_interview(client: AsyncClient, account: Account) -> None:
 
     _, follow_up = (await stream(client, account, id_))[-1]
     assert (follow_up["number"], follow_up["is_followup"]) == (1, True)
-    result = await post(client, account, f"{id_}/answer", turn_id=follow_up["id"], text=STRONG)
+    spoken = {"turn_id": follow_up["id"], "text": STRONG, "mode": "voice"}
+    result = await post(client, account, f"{id_}/answer", **spoken)
     assert result.json()["turn"]["scores"]["overall"] > 5
+    assert result.json()["turn"]["answer_mode"] == "voice"
 
     _, second = (await stream(client, account, id_))[-1]
     assert (second["number"], second["is_followup"], second["topic"]) == (2, False, "os")
@@ -118,7 +120,7 @@ async def test_whole_interview(client: AsyncClient, account: Account) -> None:
     assert report["interview"]["status"] == "finished"
     assert report["interview"]["overall_score"] == report["report"]["overall_score"] > 0
     assert (report["report"]["answered_questions"], report["report"]["skipped"]) == (3, 2)
-    assert len(report["turns"]) == 4
+    assert [turn["answer_mode"] for turn in report["turns"]] == ["text", "voice", None, None]
     assert report["report"]["next_steps"]
 
     again = (await post(client, account, f"{id_}/finish")).json()

@@ -421,7 +421,7 @@ async def evaluate(state: InterviewState) -> InterviewState:
         )
         missing = result.missing
         turn.answer_text = reply["text"]
-        turn.answer_mode = "text"
+        turn.answer_mode = reply.get("mode", "text")  # older saved states have no mode
         turn.scores = result.scores
         turn.feedback = result.feedback
         turn.ideal_answer = result.ideal_answer
@@ -646,9 +646,11 @@ async def _ask_next(session_id: UUID, pieces: asyncio.Queue[str | None]) -> None
                 pieces.put_nowait(str(piece))
 
 
-async def reply(session_id: UUID, turn_id: UUID, action: str, text: str = "") -> None:
+async def reply(
+    session_id: UUID, turn_id: UUID, action: str, text: str = "", mode: str = "text"
+) -> None:
     """Pass an answer, a skip or a request for a hint to the waiting graph."""
-    value = {"action": action, "text": text}
+    value = {"action": action, "text": text, "mode": mode}
     async with exclusive(session_id):
         async with SessionLocal() as db:
             session = await db.get_one(InterviewSession, session_id)

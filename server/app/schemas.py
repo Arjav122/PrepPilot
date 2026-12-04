@@ -235,11 +235,20 @@ class InterviewCreate(RequestBody):
         return self
 
 
+AnswerText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+
+
 class AnswerRequest(RequestBody):
     """`turn_id` says which question is meant, so a late click cannot answer the next one."""
 
     turn_id: UUID
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+    text: AnswerText
+    mode: Literal["text", "voice"] = Field("text", description="voice: the text was spoken")
+
+
+class Transcript(ResponseBody):
+    text: str = Field(description="Let the user check it, then send it as the answer")
+    duration_s: float
 
 
 class TurnRequest(RequestBody):

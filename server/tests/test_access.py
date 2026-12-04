@@ -51,6 +51,7 @@ OWNED = {
     ("GET", f"{API}/interviews/{{interview_id}}"),
     ("GET", f"{API}/interviews/{{interview_id}}/stream"),
     ("POST", f"{API}/interviews/{{interview_id}}/answer"),
+    ("POST", f"{API}/interviews/{{interview_id}}/answer-audio"),
     ("POST", f"{API}/interviews/{{interview_id}}/skip"),
     ("POST", f"{API}/interviews/{{interview_id}}/hint"),
     ("POST", f"{API}/interviews/{{interview_id}}/finish"),

@@ -4,7 +4,7 @@ import asyncio
 import json
 import os
 import sys
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,20 +30,23 @@ os.environ.update(
     PUBLIC_APP_URL="http://web.test",
 )
 
+import httpx2
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
 from httpx2 import ASGITransport, AsyncClient
+from openai import AsyncOpenAI
 from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import deps
+from app.config import get_settings
 from app.db import Base, SessionLocal, engine
 from app.main import create_app
 from app.models import User
-from app.services import cache, interviewer, vectorstore
+from app.services import cache, interviewer, llm, vectorstore
 from scripts.ingest import ingest
 
 if sys.platform == "win32":
@@ -132,6 +135,30 @@ def sent_mail(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[tuple[str, str, 
     sent: list[tuple[str, str, str]] = []
     monkeypatch.setattr("app.services.mail._send", lambda *message: sent.append(message))
     yield sent
+
+
+Handler = Callable[[httpx2.Request], httpx2.Response]
+Install = Callable[[Handler], list[httpx2.Request]]
+
+
+@pytest.fixture
+def openai(monkeypatch: pytest.MonkeyPatch) -> Install:
+    """Switch to the OpenAI provider, answered by `handler`. Returns the requests it gets."""
+
+    def install(handler: Handler) -> list[httpx2.Request]:
+        requests: list[httpx2.Request] = []
+
+        def record(request: httpx2.Request) -> httpx2.Response:
+            requests.append(request)
+            return handler(request)
+
+        http = httpx2.AsyncClient(transport=httpx2.MockTransport(record))
+        sdk = AsyncOpenAI(api_key="test", max_retries=3, http_client=http)
+        monkeypatch.setattr(llm, "openai_client", lambda: sdk)
+        monkeypatch.setattr(get_settings(), "llm_provider", "openai")
+        return requests
+
+    return install
 
 
 # --- A small knowledge base with known answers ---

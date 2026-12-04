@@ -82,7 +82,7 @@ async def chat_structured[T: BaseModel](
     if get_settings().llm_provider == "fake":
         sample = _fake_object(schema.model_json_schema()) if offline is None else offline()
         result = schema.model_validate(sample)
-        await _log_usage(feature, "fake", user_id=user_id)
+        await log_usage(feature, "fake", user_id=user_id)
         return result
 
     model, _, _ = _model_and_prices(kind)
@@ -99,7 +99,7 @@ async def chat_structured[T: BaseModel](
             logger.warning("model output did not fit %s", schema.__name__)
             continue
         except OpenAIError as error:
-            raise _provider_failed(error) from error
+            raise provider_failed(error) from error
         await _log_chat(feature, kind, response.usage, started, user_id)
         if response.output_parsed is not None:
             return response.output_parsed
@@ -119,7 +119,7 @@ async def chat_stream(
     if get_settings().llm_provider == "fake":
         for word in offline.split():
             yield word + " "
-        await _log_usage(feature, "fake", user_id=user_id)
+        await log_usage(feature, "fake", user_id=user_id)
         return
 
     model, _, _ = _model_and_prices(kind)
@@ -136,7 +136,7 @@ async def chat_stream(
             elif event.type in {"response.failed", "response.incomplete", "error"}:
                 raise LLMError("The AI service stopped before finishing its answer")
     except OpenAIError as error:
-        raise _provider_failed(error) from error
+        raise provider_failed(error) from error
 
 
 def embed_model() -> str:
@@ -162,14 +162,14 @@ async def embed(
         batch = missing[start : start + EMBED_BATCH]
         if fake:
             fresh = [_fake_vector(text) for text in batch]
-            await _log_usage(feature, model, user_id=user_id)
+            await log_usage(feature, model, user_id=user_id)
         else:
             fresh = await _openai_embed(batch, model, feature, user_id)
         for text, vector in zip(batch, fresh, strict=True):
             vectors[text] = vector
             await cache.put(keys[text], _pack(vector))
     if texts and not missing:
-        await _log_usage(feature, model, user_id=user_id, cache_hit=True)
+        await log_usage(feature, model, user_id=user_id, cache_hit=True)
     return [vectors[text] for text in texts]
 
 
@@ -180,7 +180,7 @@ def _as_input(messages: Sequence[ChatMessage]) -> Any:
     return [{"role": message["role"], "content": message["content"]} for message in messages]
 
 
-def _provider_failed(error: OpenAIError) -> LLMError:
+def provider_failed(error: OpenAIError) -> LLMError:
     # The class name only: the message can quote the request, which holds personal data.
     logger.error("OpenAI call failed: %s", type(error).__name__)
     return LLMError("The AI service is unavailable right now, please try again")
@@ -193,9 +193,9 @@ async def _openai_embed(
     try:
         response = await openai_client().embeddings.create(model=model, input=batch)
     except OpenAIError as error:
-        raise _provider_failed(error) from error
+        raise provider_failed(error) from error
     tokens = response.usage.prompt_tokens
-    await _log_usage(
+    await log_usage(
         feature,
         model,
         user_id=user_id,
@@ -237,7 +237,7 @@ async def _log_chat(
     model, input_price, output_price = _model_and_prices(kind)
     prompt_tokens = usage.input_tokens if usage else 0
     completion_tokens = usage.output_tokens if usage else 0
-    await _log_usage(
+    await log_usage(
         feature,
         model,
         user_id=user_id,
@@ -248,7 +248,7 @@ async def _log_chat(
     )
 
 
-async def _log_usage(feature: str, model: str, **values: Any) -> None:
+async def log_usage(feature: str, model: str, **values: Any) -> None:
     """Written in its own transaction: the money is spent even if the request fails later."""
     try:
         async with SessionLocal() as db:
