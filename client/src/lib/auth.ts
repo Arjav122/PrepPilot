@@ -56,25 +56,21 @@ export function useSignedIn(): boolean {
  *
  * Every refresh token works once, and using it twice ends all sessions. So only one request in one
  * tab may refresh at a time: the lock is shared by all tabs, and the token is read inside it.
+ *
+ * `exchange` sends the token to the server. It returns null if the server rejects the token, and
+ * throws if the server has a problem. Only the first signs the user out.
  */
 export async function refreshTokens(
-  apiUrl: string,
+  exchange: (refreshToken: string) => Promise<Tokens | null>,
   rejected: string | null,
 ): Promise<string | null> {
   return navigator.locks.request("preppilot-refresh", async () => {
     if (accessToken !== null && accessToken !== rejected) return accessToken; // someone was faster
     const token = getRefreshToken();
     if (token === null) return null;
-    const response = await fetch(`${apiUrl}/api/v1/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: token }),
-    });
-    if (response.ok) {
-      saveTokens((await response.json()) as Tokens);
-      return accessToken;
-    }
-    if (response.status === 401) clearTokens();
-    return null; // the server has a problem, so stay signed in and let the request fail
+    const tokens = await exchange(token);
+    if (tokens === null) clearTokens();
+    else saveTokens(tokens);
+    return accessToken;
   });
 }

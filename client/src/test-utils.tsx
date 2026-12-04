@@ -13,8 +13,7 @@ type Handler = (body: unknown) => unknown;
 /** `handlers` maps "POST /interviews" to what the API returns. A Response is passed on as it is. */
 export function fakeApi(handlers: Record<string, Handler>) {
   const calls: { route: string; body: unknown }[] = [];
-  vi.stubGlobal("fetch", async (input: Request | string) => {
-    if (typeof input === "string") throw new Error(`unexpected refresh: ${input}`);
+  vi.stubGlobal("fetch", async (input: Request) => {
     const route = `${input.method} ${new URL(input.url).pathname.replace("/api/v1", "")}`;
     // jsdom cannot read a form with a file back, so only its type is recorded.
     const type = input.headers.get("Content-Type") ?? "";
