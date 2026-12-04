@@ -43,7 +43,18 @@ export function topicName(topic: string): string {
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export function formatDate(iso: string): string {
-  return date.format(new Date(iso));
+  return date.format(localTime(iso));
+}
+
+const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
+
+export function formatDay(iso: string): string {
+  return day.format(localTime(iso));
+}
+
+/** JavaScript reads "2026-12-04" as midnight in London, which is still 3 December in New York. */
+function localTime(iso: string): Date {
+  return new Date(iso.length === 10 ? `${iso}T00:00` : iso);
 }
 
 export function formatSeconds(total: number): string {

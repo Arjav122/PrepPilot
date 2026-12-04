@@ -4,14 +4,13 @@ import re
 from uuid import UUID, uuid4
 
 import pytest
-from httpx2 import ASGITransport, AsyncClient
+from httpx2 import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.deps import AdminUser
 from app.main import create_app
 from app.models import InterviewSession, JobDescription, Match, Resume
 from app.services.reports import finish_session
-from tests.conftest import Account, make_account
+from tests.conftest import Account, KnowledgeFiles, make_account
 
 API = "/api/v1"
 PUBLIC = {
@@ -19,6 +18,7 @@ PUBLIC = {
     ("GET", "/ready"),
     ("POST", f"{API}/auth/register"),
     ("POST", f"{API}/auth/login"),
+    ("POST", f"{API}/auth/demo"),
     ("POST", f"{API}/auth/refresh"),
     ("POST", f"{API}/auth/logout"),
     ("POST", f"{API}/auth/forgot-password"),
@@ -40,6 +40,13 @@ USER = {
     ("POST", f"{API}/interviews"),
     ("GET", f"{API}/interviews"),
     ("GET", f"{API}/interviews/presets"),
+    ("GET", f"{API}/dashboard"),
+    ("GET", f"{API}/practice/today"),
+    ("POST", f"{API}/practice/{{question_id}}/answer"),  # questions belong to nobody
+}
+ADMIN = {
+    ("GET", f"{API}/admin/usage"),
+    ("POST", f"{API}/admin/reingest"),
 }
 # Each works only on rows of the caller. `test_other_peoples_rows_look_missing` proves it.
 OWNED = {
@@ -51,6 +58,7 @@ OWNED = {
     ("GET", f"{API}/interviews/{{interview_id}}"),
     ("GET", f"{API}/interviews/{{interview_id}}/stream"),
     ("POST", f"{API}/interviews/{{interview_id}}/answer"),
+    ("POST", f"{API}/interviews/{{interview_id}}/answer-audio"),
     ("POST", f"{API}/interviews/{{interview_id}}/skip"),
     ("POST", f"{API}/interviews/{{interview_id}}/hint"),
     ("POST", f"{API}/interviews/{{interview_id}}/finish"),
@@ -64,7 +72,7 @@ def all_routes() -> set[tuple[str, str]]:
 
 
 def test_every_route_is_listed() -> None:
-    assert all_routes() == PUBLIC | USER | OWNED
+    assert all_routes() == PUBLIC | USER | OWNED | ADMIN
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(all_routes() - PUBLIC))
@@ -134,16 +142,10 @@ async def test_other_peoples_rows_look_missing(
     assert response.status_code in {200, 204, 422}
 
 
-async def test_admin_routes_need_the_admin_role(client: AsyncClient, account: Account) -> None:
-    """The first real admin route arrives in Phase 6, so use a stand-in."""
-    app = create_app()
-
-    @app.get("/admin-only")
-    async def admin_only(admin: AdminUser) -> str:
-        return admin.role
-
+@pytest.mark.parametrize(("method", "path"), sorted(ADMIN))
+async def test_admin_routes_need_the_admin_role(
+    client: AsyncClient, account: Account, kb: KnowledgeFiles, method: str, path: str
+) -> None:
+    assert (await client.request(method, path, headers=account.headers)).status_code == 403
     admin = await make_account(client, "admin@example.com", role="admin")
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
-        assert (await http.get("/admin-only")).status_code == 401
-        assert (await http.get("/admin-only", headers=account.headers)).status_code == 403
-        assert (await http.get("/admin-only", headers=admin.headers)).json() == "admin"
+    assert (await client.request(method, path, headers=admin.headers)).status_code == 200

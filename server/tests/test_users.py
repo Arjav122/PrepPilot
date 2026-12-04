@@ -13,6 +13,7 @@ from app.models import (
     JobDescription,
     Match,
     PasswordReset,
+    PracticeAnswer,
     Question,
     QuizAttempt,
     RefreshToken,
@@ -83,6 +84,15 @@ async def add_one_row_everywhere(db: AsyncSession, user: User) -> None:
         [
             match,
             Bookmark(user_id=user.id, question_id=question.id, status="to_revise"),
+            PracticeAnswer(
+                user_id=user.id,
+                question_id=question.id,
+                answer_text="sorted",
+                scores={},
+                feedback="",
+                ideal_answer="",
+                source_ids=[],
+            ),
             QuizAttempt(user_id=user.id, topic="dbms", difficulty="easy", item_ids=[uuid4()]),
             TopicMastery(user_id=user.id, topic="dbms", score=5, due_at=now),
             PasswordReset(user_id=user.id, token_hash=uuid4().hex, expires_at=now),

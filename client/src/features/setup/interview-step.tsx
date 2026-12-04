@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Field, Select } from "@/components/ui/field";
 import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
+import { AnswerModeToggle, useAnswerMode } from "@/features/interview/answer-mode";
 import type { Schemas } from "@/lib/api";
 import { ROLE_NAMES, TYPE_NAMES } from "@/lib/format";
 import { presetsQuery } from "./queries";
@@ -22,6 +23,7 @@ interface Props {
 
 export function InterviewStep({ choice, onChange }: Props) {
   const presets = useQuery(presetsQuery);
+  const [mode, setMode] = useAnswerMode();
   if (presets.isPending) {
     return (
       <Loading>
@@ -69,6 +71,15 @@ export function InterviewStep({ choice, onChange }: Props) {
         </div>
       </fieldset>
       {choice.preset === CUSTOM && <CustomOptions choice={choice} onChange={onChange} />}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <AnswerModeToggle mode={mode} onChange={setMode} />
+        <p className="text-sm text-muted">
+          {mode === "voice"
+            ? "The questions are read to you, and you answer with your microphone."
+            : "You read the questions and type your answers."}{" "}
+          You can switch at any time.
+        </p>
+      </div>
     </div>
   );
 }

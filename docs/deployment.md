@@ -112,8 +112,10 @@ password leaves Render:
 2. Wait until the log says `Knowledge base version …` and the deploy is live.
 3. Empty the field again and save. Otherwise every start takes longer.
 
-If the Qdrant cluster is gone, create a new one and write `scripts.ingest --rebuild`. An admin button
-replaces these steps in Phase 6.
+If the Qdrant cluster is gone, create a new one and write `scripts.ingest --rebuild`.
+
+After the first time there is an easier way: merge the changed notes, wait for the deploy, and press
+**Update the knowledge base** on the admin page (step 9).
 
 ## 6. Vercel
 
@@ -144,6 +146,9 @@ not accept, so only the main site works. That is intended.
 3. Start an interview, answer two questions, press "End interview" and read the report.
 4. Reload during a question. The same question must come back.
 5. Open the site on a phone.
+6. Press **Try the demo** in another private window. The dashboard must show three interviews.
+7. Choose **Voice** in an interview, allow the microphone and record a sentence. While `LLM_PROVIDER` is
+   `fake`, a sample text appears that says so.
 
 ## 8. Switch to the real model
 
@@ -152,6 +157,24 @@ Costs money per interview. Do it when the owner decides to.
 1. At https://platform.openai.com, set a monthly spending limit for the project of the key.
 2. In Render, add `OPENAI_API_KEY` and change `LLM_PROVIDER` to `openai`.
 3. Load the knowledge base again (step 5).
+
+The speech model is paid by the minute: `PRICE_PER_MINUTE_STT` in `.env.example` has the price we calculate
+with. The limits that keep the costs down are in the same file, under `RATE_LIMIT_` and `MAX_`.
+
+## 9. Make yourself an admin
+
+There is no page for this on purpose: nobody can become an admin through the app. Sign up on the site first.
+Then open the Supabase project, **SQL Editor**, and run this with your address in lower case:
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
+```
+
+Reload the site. The menu at the top right now has **Admin**. On your own computer:
+
+```powershell
+docker compose exec postgres psql -U preppilot -d preppilot -c "UPDATE users SET role = 'admin' WHERE email = 'you@example.com'"
+```
 
 ## Email
 

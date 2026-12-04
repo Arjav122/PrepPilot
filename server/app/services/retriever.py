@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models import InterviewSession, KnowledgeChunk, Question, Turn
+from app.models import InterviewSession, KnowledgeChunk, PracticeAnswer, Question, Turn
 from app.services import cache, llm, vectorstore
 from app.services.vectorstore import Hit, Kind, SearchError
 
@@ -88,14 +88,17 @@ async def search_questions(
 
 
 async def recent_source_ids(db: AsyncSession, user_id: UUID, days: int = 7) -> set[UUID]:
-    """Questions (and notes) used in this user's interviews lately, to avoid repeating them."""
+    """Questions (and notes) this user met lately, to avoid repeating them."""
     since = datetime.now(UTC) - timedelta(days=days)
     used = (
         select(func.unnest(Turn.source_ids))
         .join(InterviewSession, InterviewSession.id == Turn.session_id)
         .where(InterviewSession.user_id == user_id, InterviewSession.created_at >= since)
     )
-    return set(await db.scalars(used))
+    practised = select(PracticeAnswer.question_id).where(
+        PracticeAnswer.user_id == user_id, PracticeAnswer.created_at >= since
+    )
+    return {*await db.scalars(used), *await db.scalars(practised)}
 
 
 def question_text(question: Question) -> str:
@@ -122,6 +125,7 @@ async def _search(
 
     key = _cache_key(version, kind, query, filters, exclude, k, stages)
     if (cached := await cache.get(key)) is not None:
+        await llm.log_usage("retrieval", llm.embed_model(), user_id=user_id, cache_hit=True)
         return [UUID(id_) for id_ in json.loads(cached)]
 
     query_vector = None

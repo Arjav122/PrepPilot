@@ -16,12 +16,23 @@ from app.middleware import (
     UnexpectedErrorMiddleware,
     configure_logging,
 )
-from app.routes import auth, interviews, jobs, resumes, system, users
+from app.routes import (
+    admin,
+    auth,
+    dashboard,
+    interviews,
+    jobs,
+    practice,
+    resumes,
+    system,
+    users,
+)
 from app.security import AuthError, dummy_hash
 from app.services import retriever, vectorstore
 from app.services.interviewer import Conflict, checkpoint_pool
 from app.services.llm import LLMError
 from app.services.parser import UnusableDocument
+from app.services.speech import UnusableAudio
 from app.services.vectorstore import SearchError
 
 
@@ -51,7 +62,7 @@ async def conflict(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, 409)
 
 
-async def unusable_document(request: Request, error: Exception) -> JSONResponse:
+async def unusable_upload(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, 422)
 
 
@@ -87,11 +98,12 @@ def create_app() -> FastAPI:
     app.add_exception_handler(LLMError, service_error)
     app.add_exception_handler(SearchError, service_error)
     app.add_exception_handler(Conflict, conflict)
-    app.add_exception_handler(UnusableDocument, unusable_document)
+    app.add_exception_handler(UnusableDocument, unusable_upload)
+    app.add_exception_handler(UnusableAudio, unusable_upload)
     app.add_exception_handler(RequestValidationError, validation_error)
 
     app.include_router(system.router)
-    for module in (auth, users, resumes, jobs, interviews):
+    for module in (auth, users, resumes, jobs, interviews, practice, dashboard, admin):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

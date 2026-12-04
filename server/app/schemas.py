@@ -1,6 +1,6 @@
 """Request and response bodies."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -90,6 +90,7 @@ class UserOut(ResponseBody):
     email: str
     full_name: str
     role: Literal["user", "admin"]
+    is_demo: bool = Field(description="A temporary account with sample data")
     created_at: datetime
 
 
@@ -235,11 +236,20 @@ class InterviewCreate(RequestBody):
         return self
 
 
+AnswerText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+
+
 class AnswerRequest(RequestBody):
     """`turn_id` says which question is meant, so a late click cannot answer the next one."""
 
     turn_id: UUID
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+    text: AnswerText
+    mode: Literal["text", "voice"] = Field("text", description="voice: the text was spoken")
+
+
+class Transcript(ResponseBody):
+    text: str = Field(description="Let the user check it, then send it as the answer")
+    duration_s: float
 
 
 class TurnRequest(RequestBody):
@@ -331,6 +341,92 @@ class ReportOut(ResponseBody):
     interview: InterviewSummary
     report: Report
     turns: list[TurnOut]
+
+
+# --- Practice ---
+
+
+class PracticeAnswerRequest(RequestBody):
+    text: AnswerText
+
+
+class PracticeResult(ResponseBody):
+    answer_text: str
+    scores: Scores
+    feedback: str
+    ideal_answer: str
+    sources: list[SourceOut]
+
+
+class PracticeQuestion(ResponseBody):
+    id: UUID
+    topic: str
+    difficulty: str
+    text: str
+    result: PracticeResult | None = Field(description="Empty until it is answered")
+
+
+# --- Dashboard ---
+
+
+class TrendPoint(ResponseBody):
+    id: UUID
+    type: str
+    finished_at: datetime
+    overall_score: float
+
+
+class Mastery(ResponseBody):
+    topic: str
+    name: str
+    score: float = Field(description="Moving average from 0 to 100")
+    attempts: int
+    due: bool = Field(description="Time to practise it again")
+
+
+class Dashboard(ResponseBody):
+    trend: list[TrendPoint] = Field(description="The last 20 finished interviews, oldest first")
+    mastery: list[Mastery] = Field(description="Weakest topic first")
+    interviews_this_week: int
+    streak_days: int = Field(description="Days in a row with an interview or practice")
+    practised_today: int = Field(description="Questions answered in practice mode")
+    recent: list[InterviewSummary]
+
+
+# --- Admin ---
+
+
+class UsageDay(ResponseBody):
+    day: date
+    calls: int
+    cost_usd: float
+    cache_hits: int
+    cache_lookups: int
+
+
+class UsageFeature(ResponseBody):
+    feature: str
+    model: str
+    calls: int
+    prompt_tokens: int
+    completion_tokens: int
+    cost_usd: float
+    avg_latency_ms: int = Field(description="Without calls that the cache answered")
+
+
+class Usage(ResponseBody):
+    days: list[UsageDay] = Field(description="Every day, also those without calls")
+    features: list[UsageFeature]
+    users: int
+    interviews: int = Field(description="Started in this time")
+
+
+class IngestResult(ResponseBody):
+    version: int
+    chunks: int
+    questions: int
+    embedded: int
+    rebuilt: bool = Field(description="False if nothing had changed")
 
 
 # --- System ---

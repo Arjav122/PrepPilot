@@ -14,6 +14,7 @@ erDiagram
     users ||--o{ quiz_attempts : owns
     users ||--o{ interview_sessions : owns
     users ||--o{ topic_mastery : has
+    users ||--o{ practice_answers : gave
     users |o--o{ usage_logs : "may cause"
     resumes ||--o{ matches : "compared in"
     job_descriptions ||--o{ matches : "compared in"
@@ -22,6 +23,7 @@ erDiagram
     interview_sessions ||--o{ turns : contains
     interview_sessions |o--o| turns : "current turn"
     questions ||--o{ bookmarks : "saved in"
+    questions ||--o{ practice_answers : "answered in"
     knowledge_chunks {
         uuid id PK "same id in Qdrant"
         text content
@@ -64,7 +66,7 @@ Migration 0002 creates them, and their `thread_id` is the id of an interview ses
 | user | all owned rows are deleted (`CASCADE`); `usage_logs` rows stay with an empty `user_id`, so cost totals stay right |
 | resume or job description | its matches are deleted; interview sessions stay, with an empty reference |
 | interview session | its turns are deleted, and a trigger deletes the saved agent state |
-| question (removed from `questions.json`) | its bookmarks are deleted, so never rename the key of a question |
+| question (removed from `questions.json`) | its bookmarks and practice answers are deleted, so never rename the key of a question |
 
 ## Commands
 

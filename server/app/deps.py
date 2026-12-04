@@ -61,9 +61,6 @@ async def require_admin(user: CurrentUser) -> User:
     return user
 
 
-AdminUser = Annotated[User, Depends(require_admin)]
-
-
 async def get_owned[T: (Resume, JobDescription, Match, InterviewSession)](
     db: AsyncSession, model: type[T], id_: UUID, user: User
 ) -> T:

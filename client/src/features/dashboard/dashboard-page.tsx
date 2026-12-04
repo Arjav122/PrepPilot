@@ -1,36 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
-import { Badge } from "@/components/ui/card";
+import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { TrendChart } from "@/components/ui/charts";
+import { ScoreBar } from "@/components/ui/score";
+import { Stat, Stats } from "@/components/ui/stat";
 import { EmptyState, ErrorState, Loading, Skeleton } from "@/components/ui/states";
-import { interviewsQuery } from "@/features/interview/queries";
+import { InterviewList } from "@/features/history/interview-list";
 import type { Schemas } from "@/lib/api";
-import { formatDate, ROLE_NAMES, scoreTone, TYPE_NAMES } from "@/lib/format";
+import { formatDate, formatDay, TYPE_NAMES } from "@/lib/format";
+import { dashboardQuery } from "./queries";
+
+const DAILY_QUESTIONS = 5;
 
 export function Component() {
-  const interviews = useQuery(interviewsQuery);
+  const query = useQuery(dashboardQuery);
   return (
     <>
       <title>Dashboard · PrepPilot</title>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Your interviews</h1>
-        <Button asChild>
-          <Link to="/app/setup">New interview</Link>
-        </Button>
-      </div>
+      <h1 className="text-2xl font-semibold">Dashboard</h1>
       <div className="mt-6">
-        {interviews.isPending ? (
+        {query.isPending ? (
           <Loading>
-            <div className="space-y-3">
-              {[1, 2, 3].map((row) => (
-                <Skeleton key={row} className="h-18" />
-              ))}
-            </div>
+            <Skeleton className="h-24" />
+            <Skeleton className="mt-6 h-72" />
+            <Skeleton className="mt-6 h-48" />
           </Loading>
-        ) : interviews.isLoadingError ? (
-          <ErrorState error={interviews.error} onRetry={() => void interviews.refetch()} />
-        ) : interviews.data.items.length === 0 ? (
+        ) : query.isLoadingError ? (
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        ) : query.data.recent.length === 0 && query.data.mastery.length === 0 ? (
           <EmptyState
             title="No interviews yet"
             text="Add your resume, choose a round and answer your first question in a few minutes."
@@ -41,46 +39,87 @@ export function Component() {
             }
           />
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border">
-            {interviews.data.items.map((interview) => (
-              <InterviewRow key={interview.id} interview={interview} />
-            ))}
-          </ul>
+          <Overview data={query.data} />
         )}
       </div>
     </>
   );
 }
 
-function InterviewRow({ interview }: { interview: Schemas["InterviewSummary"] }) {
-  const { id, status, overall_score: score } = interview;
+function Overview({ data }: { data: Schemas["Dashboard"] }) {
+  const practised = Math.min(data.practised_today, DAILY_QUESTIONS);
   return (
-    <li>
-      <Link
-        to={status === "active" ? `/app/interview/${id}` : `/app/report/${id}`}
-        className="flex items-center gap-4 px-4 py-3.5 -outline-offset-2 hover:bg-surface sm:px-5"
-      >
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">
-            {TYPE_NAMES[interview.type] ?? interview.type} ·{" "}
-            {ROLE_NAMES[interview.role] ?? interview.role}
-          </p>
-          <p className="mt-0.5 text-sm text-muted">
-            {formatDate(interview.created_at)} · {interview.num_questions} questions
-          </p>
-        </div>
-        {status === "active" ? (
-          <Badge tone="accent">Continue</Badge>
-        ) : score === null ? (
-          <Badge>Not answered</Badge>
+    <div className="space-y-6">
+      <Stats>
+        <Stat label="Interviews this week" value={String(data.interviews_this_week)} />
+        <Stat
+          label="Streak"
+          value={`${data.streak_days} ${data.streak_days === 1 ? "day" : "days"}`}
+        />
+        <Stat
+          label="Practice today"
+          value={`${practised} of ${DAILY_QUESTIONS}`}
+          note={
+            <Link to="/app/practice" className="text-accent underline">
+              {practised === 0 ? "Start" : practised < DAILY_QUESTIONS ? "Continue" : "Look back"}
+            </Link>
+          }
+        />
+      </Stats>
+
+      <Card aria-labelledby="trend">
+        <h2 id="trend" className="mb-4 font-semibold">
+          Interview scores
+        </h2>
+        {data.trend.length < 2 ? (
+          <p className="text-sm text-muted">Finish two interviews to see how your score changes.</p>
         ) : (
-          <Badge tone={scoreTone(score)} className="text-sm tabular-nums">
-            {Math.round(score)}
-            <span className="sr-only"> of 100</span>
-          </Badge>
+          <TrendChart
+            name="Interview scores"
+            max={100}
+            points={data.trend.map((point) => ({
+              label: formatDay(point.finished_at),
+              title: `${formatDate(point.finished_at)}, ${TYPE_NAMES[point.type] ?? point.type}`,
+              value: Math.round(point.overall_score),
+            }))}
+          />
         )}
-        <ChevronRight className="size-4 text-muted" aria-hidden />
-      </Link>
-    </li>
+      </Card>
+
+      {data.mastery.length > 0 && (
+        <Card aria-labelledby="mastery">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="mastery" className="font-semibold">
+              Topics, weakest first
+            </h2>
+            <Button asChild size="sm" variant="secondary">
+              <Link to="/app/practice">Practise</Link>
+            </Button>
+          </div>
+          <ul className="mt-4 grid gap-x-10 gap-y-4 sm:grid-cols-2">
+            {data.mastery.map((topic) => (
+              <li key={topic.topic}>
+                <ScoreBar label={topic.name} value={topic.score} max={100} />
+                {topic.due && <Badge className="mt-1.5">Time to practise</Badge>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {data.recent.length > 0 && (
+        <section aria-labelledby="recent">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="recent" className="font-semibold">
+              Last interviews
+            </h2>
+            <Link to="/app/history" className="text-sm text-accent underline">
+              All interviews
+            </Link>
+          </div>
+          <InterviewList interviews={data.recent} />
+        </section>
+      )}
+    </div>
   );
 }

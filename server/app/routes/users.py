@@ -12,6 +12,7 @@ from app.models import (
     InterviewSession,
     JobDescription,
     Match,
+    PracticeAnswer,
     QuizAttempt,
     Resume,
     TopicMastery,
@@ -33,6 +34,7 @@ EXPORTED_TABLES: tuple[type[Base], ...] = (
     Bookmark,
     QuizAttempt,
     InterviewSession,
+    PracticeAnswer,
     TopicMastery,
     UsageLog,
 )

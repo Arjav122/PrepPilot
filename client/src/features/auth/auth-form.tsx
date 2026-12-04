@@ -57,17 +57,22 @@ export function EmailField() {
 
 interface PasswordProps {
   label?: string;
+  name?: string;
   /** The user chooses it now, so explain the rule and let password managers suggest one. */
   isNew?: boolean;
 }
 
-export function PasswordField({ label = "Password", isNew = false }: PasswordProps) {
+export function PasswordField({
+  label = "Password",
+  name = "password",
+  isNew = false,
+}: PasswordProps) {
   return (
     <Field label={label} hint={isNew && "At least 8 characters"}>
       {(ids) => (
         <Input
           {...ids}
-          name="password"
+          name={name}
           type="password"
           autoComplete={isNew ? "new-password" : "current-password"}
           minLength={isNew ? 8 : undefined}

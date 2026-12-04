@@ -7,8 +7,10 @@ import type { Turn } from "./queries";
 const prose =
   "space-y-1 text-sm leading-relaxed [&_li]:pl-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5";
 
+type Rated = Pick<Turn, "scores" | "skipped" | "feedback" | "ideal_answer" | "sources">;
+
 /** Scores, feedback, the ideal answer and the notes it cites. */
-export function Feedback({ turn }: { turn: Turn }) {
+export function Feedback({ turn }: { turn: Rated }) {
   const { scores } = turn;
   if (scores === null) return null;
   return (

@@ -1,0 +1,167 @@
+{
+  "resume": {
+    "file_name": "sample-resume.pdf",
+    "raw_text": "Asha Rao\nFinal-year student, B.Tech Computer Science\n\nSkills\nPython, FastAPI, PostgreSQL, React, TypeScript, Docker, Git, scikit-learn\n\nProjects\nCampus Cart (FastAPI, PostgreSQL, React, Docker)\nA marketplace where students buy and sell used books. I designed the database and the API, added full-text search on product names and deployed it with Docker Compose.\n\nAttendance Predictor (Python, pandas, scikit-learn)\nPredicts which students are likely to fall below the required attendance. I cleaned two years of records, compared logistic regression with a random forest and wrote a small dashboard.\n\nExperience\nBackend intern, Northwind Labs, June to August 2026\nMoved report generation into a background job and added tests for the payment module.\n\nEducation\nB.Tech Computer Science, City Engineering College, 2027",
+    "parsed": {
+      "skills": ["Python", "FastAPI", "PostgreSQL", "React", "TypeScript", "Docker", "Git", "scikit-learn"],
+      "projects": [
+        {
+          "name": "Campus Cart",
+          "stack": ["FastAPI", "PostgreSQL", "React", "Docker"],
+          "summary": "A marketplace where students buy and sell used books. Designed the database and the API, added full-text search and deployed it with Docker Compose."
+        },
+        {
+          "name": "Attendance Predictor",
+          "stack": ["Python", "pandas", "scikit-learn"],
+          "summary": "Predicts which students are likely to fall below the required attendance. Compared logistic regression with a random forest."
+        }
+      ],
+      "experience": [
+        {
+          "company": "Northwind Labs",
+          "role": "Backend intern",
+          "duration": "June to August 2026",
+          "summary": "Moved report generation into a background job and added tests for the payment module."
+        }
+      ],
+      "education": [
+        { "institution": "City Engineering College", "degree": "B.Tech Computer Science", "year": "2027" }
+      ]
+    }
+  },
+  "job": {
+    "title": "Backend Engineer (graduate)",
+    "company": "Example Pay",
+    "raw_text": "Backend Engineer (graduate)\n\nYou will build and run the services behind our payment product, together with a team of six.\n\nWhat you bring\n- Python and SQL\n- REST APIs\n- Docker\n- Redis\n- Data structures and algorithms\n\nNice to have\n- Kubernetes\n- Kafka\n- React",
+    "parsed": {
+      "title": "Backend Engineer (graduate)",
+      "required_skills": ["Python", "SQL", "REST APIs", "Docker", "Redis", "Data structures and algorithms"],
+      "nice_to_have_skills": ["Kubernetes", "Kafka", "React"]
+    }
+  },
+  "match": {
+    "similarity": 0.6,
+    "summary": "Lead with Campus Cart: it shows Python, SQL, REST APIs and Docker in one project you can explain.\nRedis is the most important gap. Learn what to cache, for how long, and what happens when the cache is wrong.\nPractise explaining one data structure question out loud before the interview."
+  },
+  "interviews": [
+    {
+      "days_ago": 9,
+      "type": "technical",
+      "role": "backend",
+      "difficulty": "easy",
+      "num_questions": 3,
+      "turns": [
+        {
+          "topic": "dbms",
+          "question": "What is a database index, and why not index every column?",
+          "answer": "An index makes searching faster because the database does not have to look at every row. I used one in Campus Cart.",
+          "ratings": { "correctness": 7, "depth": 3, "clarity": 7, "structure": 6 },
+          "feedback": "You explained correctly why an index helps, and you connected it to your project.\nYou did not answer the second half: say what an index costs.",
+          "ideal_answer": "- An index is a sorted structure, usually a B-tree, that finds rows without reading the whole table. [1]\n- Every insert, update and delete must also change the index, and it needs disk space. [1]\n- Index the columns your important queries filter, join or sort by, and check with the query plan.",
+          "source": "dbms.md#Indexes"
+        },
+        {
+          "topic": "dbms",
+          "followup": true,
+          "question": "That is right for reading. What happens when a row is inserted, and how would you decide which columns get an index?",
+          "answer": "The index has to be updated too, so inserts get slower. I would index the columns in the WHERE part of the queries that run often.",
+          "ratings": { "correctness": 8, "depth": 6, "clarity": 8, "structure": 7 },
+          "feedback": "Clear and correct, with a rule that works in practice.\nGo one step further: name EXPLAIN as the way to check that the index is used.",
+          "ideal_answer": "- Each write also updates every index of the table. [1]\n- Start from the slow and frequent queries, not from the columns. [1]\n- Compare the query plan before and after, and remove indexes nobody uses.",
+          "source": "dbms.md#Indexes"
+        },
+        {
+          "topic": "os",
+          "question": "What is a deadlock, and how can you prevent one?",
+          "answer": "A deadlock is when a program hangs because two threads are waiting. You can restart the program.",
+          "hint": "Think about this: lock ordering",
+          "ratings": { "correctness": 4, "depth": 2, "clarity": 6, "structure": 4 },
+          "feedback": "You have the right picture of threads that wait for each other.\nRestarting is not prevention. Explain the circular wait and how a fixed lock order breaks it.",
+          "ideal_answer": "- In a deadlock, each thread holds a lock and waits for one that another thread holds, in a circle. [1]\n- If all threads take locks in the same order, the circle cannot form. [1]\n- Timeouts help to recover when the order cannot be guaranteed.",
+          "source": "os.md#Deadlocks"
+        },
+        {
+          "topic": "cn",
+          "question": "How does HTTPS protect a connection?",
+          "answer": "It encrypts the data with a certificate so that nobody can read it on the way.",
+          "ratings": { "correctness": 6, "depth": 4, "clarity": 7, "structure": 6 },
+          "feedback": "Encryption is the right first point.\nSeparate the two jobs: the certificate proves who the server is, and a session key encrypts the traffic.",
+          "ideal_answer": "- TLS encrypts the traffic, so others cannot read or change it. [1]\n- The certificate proves that the server belongs to the domain, signed by an authority the browser trusts. [1]\n- Both sides agree on a fast symmetric key during the handshake.",
+          "source": "cn.md#HTTP and HTTPS"
+        }
+      ]
+    },
+    {
+      "days_ago": 5,
+      "type": "project_deep_dive",
+      "role": "backend",
+      "difficulty": "medium",
+      "num_questions": 3,
+      "turns": [
+        {
+          "topic": "dbms",
+          "question": "In Campus Cart you chose PostgreSQL. Why not MongoDB?",
+          "answer": "Orders, users and products are related, and I needed a transaction when someone buys a book so that it cannot be sold twice. PostgreSQL gives me foreign keys and transactions. The data had the same fields for every product, so a flexible schema had no advantage.",
+          "ratings": { "correctness": 9, "depth": 7, "clarity": 8, "structure": 8 },
+          "feedback": "Strong answer: you started from your own data and named a concrete risk.\nAdd one case in which you would choose the other database.",
+          "ideal_answer": "- Related data with rules between the records fits a relational database. [1]\n- A purchase changes several rows, and a transaction makes that all or nothing.\n- A document store fits records that are read as a whole and differ a lot from each other. [1]",
+          "source": "dbms.md#SQL versus NoSQL"
+        },
+        {
+          "topic": "system_design",
+          "question": "What would break first in Campus Cart if it had ten times as many users?",
+          "answer": "Probably the search, because it looks through all products. I could use a bigger server.",
+          "ratings": { "correctness": 6, "depth": 4, "clarity": 7, "structure": 6 },
+          "feedback": "Search is a believable first bottleneck.\nShow how you would find out, for example with slow query logs, and name a step before a bigger server, such as caching popular searches.",
+          "ideal_answer": "- Measure first: response times, slow queries and the load of the database.\n- Cache answers that many users share, and accept that they are a little old. [1]\n- Then run several copies of the API behind a load balancer.",
+          "source": "system_design.md#Caching"
+        },
+        {
+          "topic": "project",
+          "question": "Tell me about the hardest bug in the Attendance Predictor. How did you find the cause?",
+          "answer": "The accuracy was 98 percent, which was too good. I checked which columns mattered most and found that one was calculated from the final attendance, so the model saw the answer. I removed it and the accuracy fell to 81 percent, which was honest.",
+          "ratings": { "correctness": 9, "depth": 8, "clarity": 9, "structure": 8 },
+          "feedback": "Excellent story: what you saw, what you suspected, how you checked and what changed.\nMention how you would notice such a leak earlier next time.",
+          "ideal_answer": "- Say what looked wrong and why you did not trust it.\n- Name the cause: data leakage, a column that contains the answer. [1]\n- End with what you changed, such as a check of every column against the time of the prediction.",
+          "source": "ml_basics.md#Types of learning and the workflow"
+        }
+      ]
+    },
+    {
+      "days_ago": 1,
+      "type": "mixed",
+      "role": "backend",
+      "difficulty": "medium",
+      "num_questions": 3,
+      "turns": [
+        {
+          "topic": "dsa",
+          "question": "How would you find two numbers in an unsorted array that add up to a target, and what does it cost?",
+          "answer": "I go through the array once and keep every number I have seen in a hash map. For each number I look up target minus the number. That is O(n) time and O(n) memory. Checking every pair would be O(n squared).",
+          "ratings": { "correctness": 10, "depth": 7, "clarity": 9, "structure": 8 },
+          "feedback": "Correct, short and with the costs of both ways.\nYou could add the version with sorting and two pointers, which needs less memory.",
+          "ideal_answer": "- Keep the values already seen in a hash map and look up what is missing: O(n) time, O(n) memory. [1]\n- Checking all pairs is O(n²).\n- Sorting and two pointers needs O(n log n) time and little extra memory, but loses the positions.",
+          "source": "dsa.md#Hash maps and sets"
+        },
+        {
+          "topic": "hr",
+          "question": "Tell me about a time you disagreed with a teammate. What did you do?",
+          "answer": "In Campus Cart my teammate wanted to build chat first, and I wanted search. We had two weeks left. I suggested that we ask ten students what they missed most. Seven said search, so we built it first, and he designed the result page. We finished in time and added a simple contact button instead of chat.",
+          "ratings": { "correctness": 8, "depth": 7, "clarity": 9, "structure": 9 },
+          "feedback": "Clear situation, your own action and a result, and you stayed fair to your teammate.\nAdd what you learned from it in one sentence.",
+          "ideal_answer": "- Situation and task in two sentences, so that the disagreement is clear. [1]\n- What you did to settle it, best with facts instead of opinions. [1]\n- The result, and what you would do the same way again. [1]",
+          "source": "hr.md#The STAR method"
+        },
+        {
+          "topic": "os",
+          "question": "What is the difference between a process and a thread?",
+          "answer": "A process has its own memory. Threads are inside a process and share its memory, so they are cheaper, but they need locks when they change the same data.",
+          "ratings": { "correctness": 9, "depth": 6, "clarity": 8, "structure": 7 },
+          "feedback": "Correct, and you named the price of sharing memory.\nGive an example of when you would choose processes, such as isolation or CPU-heavy work in Python.",
+          "ideal_answer": "- A process has its own address space, and a crash does not touch the others. [1]\n- Threads share memory, so they are light and can exchange data easily. [1]\n- The price is race conditions, which need locks.",
+          "source": "os.md#Processes and threads"
+        }
+      ]
+    }
+  ]
+}

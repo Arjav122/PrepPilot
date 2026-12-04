@@ -1,11 +1,11 @@
 """Mock interviews: start one, stream its questions, answer them and read the report."""
 
 from collections.abc import AsyncIterator
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy import select
 
@@ -23,10 +23,11 @@ from app.schemas import (
     PresetOut,
     Report,
     ReportOut,
+    Transcript,
     TurnOut,
     TurnRequest,
 )
-from app.services import interviewer, reports
+from app.services import interviewer, reports, speech
 from app.services.interviewer import Conflict
 from app.services.llm import LLMError
 from app.services.vectorstore import SearchError
@@ -76,9 +77,7 @@ async def create_interview(body: InterviewCreate, user: CurrentUser, db: Db) -> 
         user_id=user.id, resume_id=body.resume_id, jd_id=body.jd_id, **values
     )
     if not await interviewer.create(db, user, session, slots, resume, job):
-        now = datetime.now(interviewer.IST)
-        midnight = datetime.combine(now.date() + timedelta(days=1), time(), interviewer.IST)
-        wait = int((midnight - now).total_seconds()) + 1
+        wait = int((reports.day_start(days=1) - datetime.now(UTC)).total_seconds()) + 1
         raise HTTPException(
             429, "You reached today's limit of interviews", {"Retry-After": str(wait)}
         )
@@ -130,8 +129,30 @@ async def stream_question(session: OwnInterview) -> AsyncIterator[ServerSentEven
 @router.post("/{interview_id}/answer", dependencies=LIMITED)
 async def answer(body: AnswerRequest, session: OwnInterview, db: Db) -> AnswerResult:
     """Scores the answer. 409 if this question was answered before."""
-    await interviewer.reply(session.id, body.turn_id, "answer", body.text)
+    await interviewer.reply(session.id, body.turn_id, "answer", body.text, body.mode)
     return await _result(db, session, body.turn_id)
+
+
+@router.post("/{interview_id}/answer-audio")
+async def transcribe_answer(
+    file: UploadFile, session: OwnInterview, user: CurrentUser
+) -> Transcript:
+    """Turns a recording into text, and stores neither. Send the checked text as the answer.
+
+    The file is WAV, mono, 16 bits, 16 kHz, so its size says how long it is.
+    """
+    settings = get_settings()
+    await enforce_limit(settings.rate_limit_audio_upload, "audio", str(user.id))
+    if session.status != "active":
+        raise Conflict("This interview is over")
+    data = await file.read(speech.max_bytes() + 1)
+    if len(data) > speech.max_bytes():
+        raise HTTPException(413, f"A recording can last {settings.max_audio_seconds} seconds")
+    samples = speech.read_samples(data)
+    return Transcript(
+        text=await speech.transcribe(samples, user_id=user.id),
+        duration_s=round(len(samples) / speech.BYTES_PER_SECOND, 1),
+    )
 
 
 @router.post("/{interview_id}/skip", dependencies=LIMITED)

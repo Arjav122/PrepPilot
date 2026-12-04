@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Demo
+         * @description Log in to a new temporary account with sample data.
+         */
+        post: operations["start_demo_api_v1_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -434,6 +454,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/interviews/{interview_id}/answer-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transcribe Answer
+         * @description Turns a recording into text, and stores neither. Send the checked text as the answer.
+         *
+         *     The file is WAV, mono, 16 bits, 16 kHz, so its size says how long it is.
+         */
+        post: operations["transcribe_answer_api_v1_interviews__interview_id__answer_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interviews/{interview_id}/skip": {
         parameters: {
             query?: never;
@@ -511,6 +553,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practice/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Today
+         * @description Five questions, the same until midnight in India. Empty without a knowledge base.
+         */
+        get: operations["read_today_api_v1_practice_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/{question_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description Scores the answer and decides when the topic comes back.
+         */
+        post: operations["answer_api_v1_practice__question_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Dashboard
+         * @description Score trend, mastery by topic, this week and the last interviews.
+         */
+        get: operations["read_dashboard_api_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Usage
+         * @description Calls, tokens, cost and cache hits. No user content.
+         */
+        get: operations["read_usage_api_v1_admin_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reingest
+         * @description Read the notes and questions again. A change gets a new version, which empties the cache.
+         */
+        post: operations["reingest_api_v1_admin_reingest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -527,6 +669,13 @@ export interface components {
             turn_id: string;
             /** Text */
             text: string;
+            /**
+             * Mode
+             * @description voice: the text was spoken
+             * @default text
+             * @enum {string}
+             */
+            mode: "text" | "voice";
         };
         /** AnswerResult */
         AnswerResult: {
@@ -537,6 +686,14 @@ export interface components {
              */
             finished: boolean;
         };
+        /** Body_transcribe_answer_api_v1_interviews__interview_id__answer_audio_post */
+        Body_transcribe_answer_api_v1_interviews__interview_id__answer_audio_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_resume_api_v1_resumes_post */
         Body_upload_resume_api_v1_resumes_post: {
             /**
@@ -544,6 +701,33 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Dashboard */
+        Dashboard: {
+            /**
+             * Trend
+             * @description The last 20 finished interviews, oldest first
+             */
+            trend: components["schemas"]["TrendPoint"][];
+            /**
+             * Mastery
+             * @description Weakest topic first
+             */
+            mastery: components["schemas"]["Mastery"][];
+            /** Interviews This Week */
+            interviews_this_week: number;
+            /**
+             * Streak Days
+             * @description Days in a row with an interview or practice
+             */
+            streak_days: number;
+            /**
+             * Practised Today
+             * @description Questions answered in practice mode
+             */
+            practised_today: number;
+            /** Recent */
+            recent: components["schemas"]["InterviewSummary"][];
         };
         /** Education */
         Education: {
@@ -592,6 +776,22 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** IngestResult */
+        IngestResult: {
+            /** Version */
+            version: number;
+            /** Chunks */
+            chunks: number;
+            /** Questions */
+            questions: number;
+            /** Embedded */
+            embedded: number;
+            /**
+             * Rebuilt
+             * @description False if nothing had changed
+             */
+            rebuilt: boolean;
         };
         /**
          * InterviewCreate
@@ -757,6 +957,25 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** Mastery */
+        Mastery: {
+            /** Topic */
+            topic: string;
+            /** Name */
+            name: string;
+            /**
+             * Score
+             * @description Moving average from 0 to 100
+             */
+            score: number;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Due
+             * @description Time to practise it again
+             */
+            due: boolean;
+        };
         /** MatchCreate */
         MatchCreate: {
             /**
@@ -865,6 +1084,39 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PracticeAnswerRequest */
+        PracticeAnswerRequest: {
+            /** Text */
+            text: string;
+        };
+        /** PracticeQuestion */
+        PracticeQuestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Topic */
+            topic: string;
+            /** Difficulty */
+            difficulty: string;
+            /** Text */
+            text: string;
+            /** @description Empty until it is answered */
+            result: components["schemas"]["PracticeResult"] | null;
+        };
+        /** PracticeResult */
+        PracticeResult: {
+            /** Answer Text */
+            answer_text: string;
+            scores: components["schemas"]["Scores"];
+            /** Feedback */
+            feedback: string;
+            /** Ideal Answer */
+            ideal_answer: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
         };
         /** PresetOut */
         PresetOut: {
@@ -1052,6 +1304,33 @@ export interface components {
             /** Questions */
             questions: number;
         };
+        /** Transcript */
+        Transcript: {
+            /**
+             * Text
+             * @description Let the user check it, then send it as the answer
+             */
+            text: string;
+            /** Duration S */
+            duration_s: number;
+        };
+        /** TrendPoint */
+        TrendPoint: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Type */
+            type: string;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /** Overall Score */
+            overall_score: number;
+        };
         /** TurnOut */
         TurnOut: {
             /**
@@ -1101,6 +1380,59 @@ export interface components {
              */
             turn_id: string;
         };
+        /** Usage */
+        Usage: {
+            /**
+             * Days
+             * @description Every day, also those without calls
+             */
+            days: components["schemas"]["UsageDay"][];
+            /** Features */
+            features: components["schemas"]["UsageFeature"][];
+            /** Users */
+            users: number;
+            /**
+             * Interviews
+             * @description Started in this time
+             */
+            interviews: number;
+        };
+        /** UsageDay */
+        UsageDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Cache Hits */
+            cache_hits: number;
+            /** Cache Lookups */
+            cache_lookups: number;
+        };
+        /** UsageFeature */
+        UsageFeature: {
+            /** Feature */
+            feature: string;
+            /** Model */
+            model: string;
+            /** Calls */
+            calls: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Avg Latency Ms
+             * @description Without calls that the cache answered
+             */
+            avg_latency_ms: number;
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -1117,6 +1449,11 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "admin";
+            /**
+             * Is Demo
+             * @description A temporary account with sample data
+             */
+            is_demo: boolean;
             /**
              * Created At
              * Format: date-time
@@ -1228,6 +1565,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_demo_api_v1_auth_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPair"];
                 };
             };
         };
@@ -2024,6 +2381,41 @@ export interface operations {
             };
         };
     };
+    transcribe_answer_api_v1_interviews__interview_id__answer_audio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_transcribe_answer_api_v1_interviews__interview_id__answer_audio_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transcript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     skip_api_v1_interviews__interview_id__skip_post: {
         parameters: {
             query?: never;
@@ -2152,6 +2544,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_today_api_v1_practice_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeQuestion"][];
+                };
+            };
+        };
+    };
+    answer_api_v1_practice__question_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    read_usage_api_v1_admin_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reingest_api_v1_admin_reingest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestResult"];
                 };
             };
         };

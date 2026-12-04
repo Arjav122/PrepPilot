@@ -10,7 +10,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 3 | Resume/JD parsing, match | Done, `v0.3.0` |
 | 4 | Interviewer agent, evaluator | Done, `v0.4.0` |
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
-| 6 | Voice, practice, dashboard, settings, admin | Not started |
+| 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
 | 6.5 | Important questions, quizzes | Not started |
 | 6.6 | DSA round, speaking analytics, resume bullets | Not started |
 | 7 | Hardening, e2e | Not started |
@@ -107,6 +107,24 @@ Found in the browser and fixed, each with a test: a pasted job was ignored witho
 job"; logging out landed on the login page; a failed refresh replaced a loaded page with an error; the
 "waking up" notice was missing after a reload.
 
+## Phase 6: Voice, practice, dashboard, settings, admin
+
+- [x] `speech.py` and `POST /interviews/{id}/answer-audio`: checked recording in, transcript out
+- [x] Voice mode in the interview room: the browser reads the question, microphone, transcript check
+- [x] Practice: daily set of five questions, spaced repetition, feedback
+- [x] Dashboard: score trend, mastery by topic, this week, streak
+- [x] History with pages, settings (name, password, export, delete)
+- [x] Admin: usage, cost and cache hits, re-ingest
+- [x] Demo: a private sample account per visitor
+- [x] Every page with loading, empty and error states, checked in a real browser
+- [x] Docs, study guide, PR with green CI
+
+Found in the browser and fixed, each with a test: the dashboard reminded of every topic, even strong ones;
+the report offered practice for the user's own projects, which has no questions; the cost axis was cut off.
+
+**Not tried: real speech-to-text.** It costs money, so only the fake provider has run so far. The request is
+tested against a fake OpenAI server. Try one recording when the live site gets the real model.
+
 ## First runs with the real model (2026-12-04)
 
 The owner allowed a few small paid runs. One ingest, one resume and job with their match, one interview with
@@ -130,15 +148,14 @@ Two things only showed up on the live site, and both are fixed:
 
 ## Next steps
 
-1. Start `phase-6-voice-practice` from `main`. Voice output uses the browser's voice (decision 7).
+1. Start `phase-6.5-questions-quizzes` from `main`: the bank of important questions, then quizzes
+   (`CLAUDE.md`, 8.8 and 8.9).
 2. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 
 ## Remember for later phases
 
 - **Before launch:** decide how to send email from Render (`deployment.md`).
-- **Phase 6:** everyone shares the demo user, so it must not be able to change its password, be
-  deleted, or be reset by email.
 
 ## Known issues
 

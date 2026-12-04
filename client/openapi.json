@@ -102,6 +102,28 @@
         }
       }
     },
+    "/api/v1/auth/demo": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Start Demo",
+        "description": "Log in to a new temporary account with sample data.",
+        "operationId": "start_demo_api_v1_auth_demo_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPair"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -1258,6 +1280,65 @@
         }
       }
     },
+    "/api/v1/interviews/{interview_id}/answer-audio": {
+      "post": {
+        "tags": [
+          "interviews"
+        ],
+        "summary": "Transcribe Answer",
+        "description": "Turns a recording into text, and stores neither. Send the checked text as the answer.\n\nThe file is WAV, mono, 16 bits, 16 kHz, so its size says how long it is.",
+        "operationId": "transcribe_answer_api_v1_interviews__interview_id__answer_audio_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "interview_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Interview Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_answer_api_v1_interviews__interview_id__answer_audio_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/interviews/{interview_id}/skip": {
       "post": {
         "tags": [
@@ -1472,6 +1553,201 @@
           }
         }
       }
+    },
+    "/api/v1/practice/today": {
+      "get": {
+        "tags": [
+          "practice"
+        ],
+        "summary": "Read Today",
+        "description": "Five questions, the same until midnight in India. Empty without a knowledge base.",
+        "operationId": "read_today_api_v1_practice_today_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PracticeQuestion"
+                  },
+                  "type": "array",
+                  "title": "Response Read Today Api V1 Practice Today Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/{question_id}/answer": {
+      "post": {
+        "tags": [
+          "practice"
+        ],
+        "summary": "Answer",
+        "description": "Scores the answer and decides when the topic comes back.",
+        "operationId": "answer_api_v1_practice__question_id__answer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Read Dashboard",
+        "description": "Score trend, mastery by topic, this week and the last interviews.",
+        "operationId": "read_dashboard_api_v1_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/usage": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Read Usage",
+        "description": "Calls, tokens, cost and cache hits. No user content.",
+        "operationId": "read_usage_api_v1_admin_usage_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 14,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reingest": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Reingest",
+        "description": "Read the notes and questions again. A change gets a new version, which empties the cache.",
+        "operationId": "reingest_api_v1_admin_reingest_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1488,6 +1764,16 @@
             "maxLength": 5000,
             "minLength": 1,
             "title": "Text"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "text",
+              "voice"
+            ],
+            "title": "Mode",
+            "description": "voice: the text was spoken",
+            "default": "text"
           }
         },
         "additionalProperties": false,
@@ -1517,6 +1803,21 @@
         ],
         "title": "AnswerResult"
       },
+      "Body_transcribe_answer_api_v1_interviews__interview_id__answer_audio_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_transcribe_answer_api_v1_interviews__interview_id__answer_audio_post"
+      },
       "Body_upload_resume_api_v1_resumes_post": {
         "properties": {
           "file": {
@@ -1531,6 +1832,57 @@
           "file"
         ],
         "title": "Body_upload_resume_api_v1_resumes_post"
+      },
+      "Dashboard": {
+        "properties": {
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "type": "array",
+            "title": "Trend",
+            "description": "The last 20 finished interviews, oldest first"
+          },
+          "mastery": {
+            "items": {
+              "$ref": "#/components/schemas/Mastery"
+            },
+            "type": "array",
+            "title": "Mastery",
+            "description": "Weakest topic first"
+          },
+          "interviews_this_week": {
+            "type": "integer",
+            "title": "Interviews This Week"
+          },
+          "streak_days": {
+            "type": "integer",
+            "title": "Streak Days",
+            "description": "Days in a row with an interview or practice"
+          },
+          "practised_today": {
+            "type": "integer",
+            "title": "Practised Today",
+            "description": "Questions answered in practice mode"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewSummary"
+            },
+            "type": "array",
+            "title": "Recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trend",
+          "mastery",
+          "interviews_this_week",
+          "streak_days",
+          "practised_today",
+          "recent"
+        ],
+        "title": "Dashboard"
       },
       "Education": {
         "properties": {
@@ -1625,6 +1977,40 @@
         },
         "type": "object",
         "title": "Health"
+      },
+      "IngestResult": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "embedded": {
+            "type": "integer",
+            "title": "Embedded"
+          },
+          "rebuilt": {
+            "type": "boolean",
+            "title": "Rebuilt",
+            "description": "False if nothing had changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "chunks",
+          "questions",
+          "embedded",
+          "rebuilt"
+        ],
+        "title": "IngestResult"
       },
       "InterviewCreate": {
         "properties": {
@@ -2063,6 +2449,41 @@
         ],
         "title": "LoginRequest"
       },
+      "Mastery": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Moving average from 0 to 100"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "due": {
+            "type": "boolean",
+            "title": "Due",
+            "description": "Time to practise it again"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "name",
+          "score",
+          "attempts",
+          "due"
+        ],
+        "title": "Mastery"
+      },
       "MatchCreate": {
         "properties": {
           "resume_id": {
@@ -2338,6 +2759,98 @@
           "new_password"
         ],
         "title": "PasswordChange"
+      },
+      "PracticeAnswerRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PracticeAnswerRequest"
+      },
+      "PracticeQuestion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PracticeResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty until it is answered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "topic",
+          "difficulty",
+          "text",
+          "result"
+        ],
+        "title": "PracticeQuestion"
+      },
+      "PracticeResult": {
+        "properties": {
+          "answer_text": {
+            "type": "string",
+            "title": "Answer Text"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/Scores"
+          },
+          "feedback": {
+            "type": "string",
+            "title": "Feedback"
+          },
+          "ideal_answer": {
+            "type": "string",
+            "title": "Ideal Answer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer_text",
+          "scores",
+          "feedback",
+          "ideal_answer",
+          "sources"
+        ],
+        "title": "PracticeResult"
       },
       "PresetOut": {
         "properties": {
@@ -2777,6 +3290,55 @@
         ],
         "title": "TopicScore"
       },
+      "Transcript": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Let the user check it, then send it as the answer"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "duration_s"
+        ],
+        "title": "Transcript"
+      },
+      "TrendPoint": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Finished At"
+          },
+          "overall_score": {
+            "type": "number",
+            "title": "Overall Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "finished_at",
+          "overall_score"
+        ],
+        "title": "TrendPoint"
+      },
       "TurnOut": {
         "properties": {
           "id": {
@@ -2922,6 +3484,120 @@
         ],
         "title": "TurnRequest"
       },
+      "Usage": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Every day, also those without calls"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/UsageFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users"
+          },
+          "interviews": {
+            "type": "integer",
+            "title": "Interviews",
+            "description": "Started in this time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "features",
+          "users",
+          "interviews"
+        ],
+        "title": "Usage"
+      },
+      "UsageDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "cache_hits": {
+            "type": "integer",
+            "title": "Cache Hits"
+          },
+          "cache_lookups": {
+            "type": "integer",
+            "title": "Cache Lookups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "calls",
+          "cost_usd",
+          "cache_hits",
+          "cache_lookups"
+        ],
+        "title": "UsageDay"
+      },
+      "UsageFeature": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "avg_latency_ms": {
+            "type": "integer",
+            "title": "Avg Latency Ms",
+            "description": "Without calls that the cache answered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature",
+          "model",
+          "calls",
+          "prompt_tokens",
+          "completion_tokens",
+          "cost_usd",
+          "avg_latency_ms"
+        ],
+        "title": "UsageFeature"
+      },
       "UserOut": {
         "properties": {
           "id": {
@@ -2945,6 +3621,11 @@
             ],
             "title": "Role"
           },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "description": "A temporary account with sample data"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -2957,6 +3638,7 @@
           "email",
           "full_name",
           "role",
+          "is_demo",
           "created_at"
         ],
         "title": "UserOut"

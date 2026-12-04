@@ -91,6 +91,34 @@ sequenceDiagram
 `interview_sessions` and `turns` hold what the app shows. The saved states of LangGraph hold only what the
 agent needs to go on, and all but the last one are deleted when the interview ends.
 
+## Path of a spoken answer
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant B as Browser
+    participant A as API
+    participant S as Speech model
+    B->>U: reads the question aloud
+    U->>B: speaks
+    B->>B: recording to WAV, 16 kHz mono
+    B->>A: POST /answer-audio
+    A->>A: check format and length, in memory
+    A->>S: transcribe
+    A-->>B: text
+    U->>B: corrects the text
+    B->>A: POST /answer, mode voice
+```
+
+From there on it is a typed answer.
+
+## Practice and progress
+
+Interviews and practice both write to `topic_mastery`: a score per topic, and when it is due again. The
+daily set takes five questions from the three topics that need it most (`practice.pick`). The dashboard and
+the admin page are calculated with SQL when they are opened. Nothing is counted in advance, so nothing can
+get out of step.
+
 ## The web client
 
 ```mermaid
@@ -116,8 +144,8 @@ flowchart LR
 |---|---|
 | `src/app/` | routes, layouts with the login guard, error pages |
 | `src/features/` | one folder per screen, with its queries |
-| `src/components/ui/` | buttons, fields, cards, scores, loading and error states |
-| `src/lib/` | API client, tokens, event streams, formatting |
+| `src/components/ui/` | buttons, fields, cards, scores, charts, loading and error states |
+| `src/lib/` | API client, tokens, event streams, recordings, formatting |
 
 ## Who does what on the server
 
@@ -138,5 +166,8 @@ flowchart LR
 | `services/matcher.py` | skill names, match score, gaps, what to focus on |
 | `services/interviewer.py` | the interview graph, its saved state, one request at a time |
 | `services/evaluator.py` | rubric, scores, ideal answer with sources, topic mastery |
-| `services/reports.py` | the report, and turns as the API shows them |
+| `services/reports.py` | the report, turns as the API shows them, dashboard, usage figures |
+| `services/speech.py` | checks a recording and turns it into text |
+| `services/practice.py` | the daily set and when a topic comes back |
+| `services/demo.py` | accounts with sample data for visitors |
 | `services/mail.py` | password-reset email |

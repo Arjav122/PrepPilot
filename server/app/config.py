@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     openai_chat_model: str = "gpt-6-luna"
     openai_eval_model: str = "gpt-6.1-terra"
     openai_embed_model: str = "text-embedding-3-small"
+    openai_stt_model: str = "gpt-transcribe"
     llm_timeout_seconds: float = 30
     llm_max_retries: int = 3
     price_per_1k_input_chat: float = 0.0001
@@ -39,9 +40,12 @@ class Settings(BaseSettings):
     price_per_1k_input_eval: float = 0.001
     price_per_1k_output_eval: float = 0.005
     price_per_1k_input_embed: float = 0.00002
+    price_per_minute_stt: float = 0.0045
 
     max_resume_mb: int = 5
+    max_audio_seconds: int = 120
     max_sessions_per_day: int = 5
+    demo_max_sessions_per_day: int = 3
     reranker: Literal["local", "none"] = "local"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
@@ -51,6 +55,9 @@ class Settings(BaseSettings):
     rate_limit_register: str = "5/hour"
     rate_limit_analysis: str = "20/hour"
     rate_limit_answer: str = "30/minute"
+    rate_limit_audio_upload: str = "10/minute"
+    rate_limit_practice: str = "30/day"
+    rate_limit_demo: str = "5/hour"
     rate_limit_forgot_password: str = "3/hour"  # noqa: S105  (a limit, not a password)
 
     smtp_host: str = "127.0.0.1"

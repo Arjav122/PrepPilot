@@ -1,4 +1,6 @@
-import { LoaderCircle, LogOut, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { CircleUser, LoaderCircle, Menu, Plus } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { useEffect } from "react";
 import {
   Link,
@@ -12,7 +14,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
-import { useSignOut, type ReturnState } from "@/features/auth/queries";
+import { meQuery, useSignOut, type ReturnState } from "@/features/auth/queries";
 import { useServerWaking } from "@/lib/api";
 import { useSignedIn } from "@/lib/auth";
 import { cn } from "@/lib/format";
@@ -111,48 +113,122 @@ export function AuthLayout() {
   );
 }
 
+const pages = [
+  ["/app", "Dashboard"],
+  ["/app/practice", "Practice"],
+  ["/app/history", "History"],
+] as const;
+
 export function AppLayout() {
   const signedIn = useSignedIn();
-  const signOut = useSignOut();
   const location = useLocation();
   if (!signedIn) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-
-  const link = ({ isActive }: { isActive: boolean }) =>
-    cn(
-      "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium",
-      isActive ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface hover:text-foreground",
-    );
   return (
     <div className="min-h-dvh">
       <SkipLink />
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
-          <Link
-            to="/app"
-            aria-label="PrepPilot dashboard"
-            className="max-sm:w-7 max-sm:overflow-hidden"
-          >
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:px-6">
+          <Link to="/app" aria-label="PrepPilot dashboard">
             <Logo />
           </Link>
-          <nav aria-label="Main" className="flex flex-1 gap-1">
-            <NavLink to="/app" end className={link}>
-              Dashboard
-            </NavLink>
-            <NavLink to="/app/setup" className={link}>
-              <Plus className="size-4" aria-hidden />
-              New interview
-            </NavLink>
+          <nav aria-label="Main" className="ml-4 flex gap-1 max-md:hidden">
+            {pages.map(([to, name]) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/app"}
+                className={({ isActive }) =>
+                  cn(
+                    "inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium",
+                    isActive
+                      ? "bg-accent-soft text-accent"
+                      : "text-muted hover:bg-surface hover:text-foreground",
+                  )
+                }
+              >
+                {name}
+              </NavLink>
+            ))}
           </nav>
-          <Button variant="ghost" size="sm" onClick={signOut} aria-label="Log out">
-            <LogOut aria-hidden />
-            <span className="max-sm:hidden">Log out</span>
+          <Button asChild size="sm" className="ml-auto">
+            <Link to="/app/setup">
+              <Plus aria-hidden />
+              New interview
+            </Link>
           </Button>
+          <AccountMenu />
         </div>
       </header>
+      <DemoNotice />
       <main id="main" className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>
     </div>
+  );
+}
+
+/** The account, and on small screens also the pages that do not fit into the header. */
+function AccountMenu() {
+  const me = useQuery(meQuery);
+  const signOut = useSignOut();
+  const item =
+    "flex h-9 cursor-pointer items-center rounded-md px-3 text-sm outline-none data-highlighted:bg-surface";
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <Button variant="ghost" size="sm" aria-label="Menu" className="px-2">
+          <CircleUser className="size-5! max-md:hidden" aria-hidden />
+          <Menu className="size-5! md:hidden" aria-hidden />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={6}
+          className="z-40 w-56 rounded-xl border bg-background p-1.5 shadow-lg"
+        >
+          {me.data && (
+            <DropdownMenu.Label className="truncate border-b px-3 pt-1 pb-2 text-sm text-muted">
+              {me.data.full_name}
+            </DropdownMenu.Label>
+          )}
+          <div className="border-b py-1 md:hidden">
+            {pages.map(([to, name]) => (
+              <DropdownMenu.Item key={to} asChild className={item}>
+                <Link to={to}>{name}</Link>
+              </DropdownMenu.Item>
+            ))}
+          </div>
+          <DropdownMenu.Item asChild className={cn(item, "mt-1")}>
+            <Link to="/app/settings">Settings</Link>
+          </DropdownMenu.Item>
+          {me.data?.role === "admin" && (
+            <DropdownMenu.Item asChild className={item}>
+              <Link to="/admin">Admin</Link>
+            </DropdownMenu.Item>
+          )}
+          <DropdownMenu.Item className={item} onSelect={() => void signOut()}>
+            Log out
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+function DemoNotice() {
+  const me = useQuery(meQuery);
+  const signOut = useSignOut("/register");
+  if (!me.data?.is_demo) return null;
+  return (
+    <aside aria-label="Demo account" className="border-b bg-accent-soft">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm sm:px-6">
+        <p>This is a demo with sample data. It is deleted after a day.</p>
+        <Button size="sm" variant="secondary" onClick={() => void signOut()}>
+          Create your own account
+        </Button>
+      </div>
+    </aside>
   );
 }
 
