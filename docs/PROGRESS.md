@@ -5,8 +5,8 @@ Read this first in every session, after `CLAUDE.md`.
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation | Done, `v0.0.0` |
-| 1 | Backend core, auth, first deploy | Built; first deploy waits for accounts (issue 9) |
-| 2 | Knowledge base, hybrid retrieval | Not started |
+| 1 | Backend core, auth, first deploy | Done, `v0.1.0`; first deploy waits for accounts (issue 9) |
+| 2 | Knowledge base, hybrid retrieval | In progress |
 | 3 | Resume/JD parsing, match | Not started |
 | 4 | Interviewer agent, evaluator | Not started |
 | 5 | Frontend core, MVP deploy | Not started |
@@ -51,6 +51,18 @@ Not done in this phase, on purpose:
 - `services/speech.py` moves to Phase 6, where the voice routes use it (decision 7 is still open).
 - The OpenAI code was tested against a fake HTTP server, not the real API. It needs one real call
   once a key is in `.env`.
+
+## Phase 2: Knowledge base, hybrid retrieval
+
+- [x] Ten topic notes, 80 questions, five interview presets
+- [ ] Qdrant collections: dense and BM25 vectors, payload indexes, aliases
+- [ ] `scripts/ingest.py`: only changed text is embedded, alias switch, `--rebuild`
+- [ ] Retriever: RRF fusion, filters, exclusions, cross-encoder, MMR, cache
+- [ ] `eval/retrieval_set.json` draft with 50 queries
+- [ ] Model files in the Docker image, memory measured with the reranker loaded
+- [ ] Tests, docs, study guide
+- [ ] PR with green CI
+- [ ] **Owner reviews the notes and questions**
 
 ## Next steps
 
