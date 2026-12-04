@@ -28,6 +28,7 @@ CANDIDATES = 30  # from the hybrid search
 FINALISTS = 10  # kept after reranking
 MMR_LAMBDA = 0.7  # 1 = only relevance, 0 = only variety
 CACHE_SECONDS = 3600
+RERANK_THREADS = 4  # the default is all cores of the host, also in a container that may use fewer
 
 
 @dataclass(frozen=True)
@@ -183,11 +184,13 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 @lru_cache
 def reranker() -> TextCrossEncoder:
-    return TextCrossEncoder(get_settings().rerank_model)
+    return TextCrossEncoder(get_settings().rerank_model, threads=RERANK_THREADS)
 
 
 def _rerank(query: str, documents: list[str]) -> list[float]:
-    return list(reranker().rerank(query, documents))
+    # One pair at a time: in a batch, every text is padded to the longest one. Measured with 30
+    # passages, a batch of 1 was faster than 64 and used a third of the memory (decision 17).
+    return list(reranker().rerank(query, documents, batch_size=1))
 
 
 async def _texts(db: AsyncSession, kind: Kind, ids: list[UUID]) -> dict[UUID, str]:
