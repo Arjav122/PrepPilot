@@ -12,6 +12,7 @@ import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { meQuery } from "@/features/auth/queries";
 import { api, unwrap, type Schemas } from "@/lib/api";
 import { formatDate, formatDay } from "@/lib/format";
+import { QuizReview } from "./quiz-review";
 
 type Day = Schemas["UsageDay"];
 
@@ -77,6 +78,7 @@ function Admin() {
       ) : (
         <UsageReport usage={usage.data} />
       )}
+      <QuizReview />
       <Knowledge />
     </div>
   );
@@ -180,9 +182,10 @@ function Knowledge() {
     mutationFn: () => unwrap(api.POST("/api/v1/admin/reingest")),
     onSuccess: (result) =>
       toast.success(
-        result.rebuilt
-          ? `Version ${result.version}: ${result.chunks} notes and ${result.questions} questions`
-          : "Nothing has changed since the last time",
+        result.rebuilt ? "The search index is new" : "The search index was up to date already",
+        {
+          description: `${result.chunks} notes, ${result.questions} questions, ${result.quiz_questions} quiz questions`,
+        },
       ),
     onError: (error) => toast.error(error.message),
   });
@@ -192,7 +195,8 @@ function Knowledge() {
         Knowledge base
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Reads the notes and questions again. Only changed texts are sent to the embedding model.
+        Reads the notes, questions and quizzes again. Only changed texts are sent to the embedding
+        model.
       </p>
       <Button
         variant="secondary"

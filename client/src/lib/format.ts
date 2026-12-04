@@ -36,6 +36,9 @@ const TOPIC_NAMES: Record<string, string> = {
   project: "Your projects",
 };
 
+/** Topics with notes, questions and quizzes. */
+export const TOPICS = Object.keys(TOPIC_NAMES).filter((topic) => topic !== "project");
+
 export function topicName(topic: string): string {
   return TOPIC_NAMES[topic] ?? topic;
 }

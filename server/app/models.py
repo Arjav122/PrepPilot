@@ -5,7 +5,6 @@ from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
-    ARRAY,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -15,7 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -211,17 +210,24 @@ class QuizItem(Base):
 
 class QuizAttempt(Base):
     __tablename__ = "quiz_attempts"
-    __table_args__ = (Index(None, "user_id", "created_at"),)
+    __table_args__ = (one_of("mode", "practice", "timed"), Index(None, "user_id", "created_at"))
 
     id: Mapped[IdPk]
     user_id: Mapped[OwnerId]
     topic: Mapped[str] = mapped_column(String(60))
     difficulty: Mapped[str] = mapped_column(String(10))
+    mode: Mapped[str] = mapped_column(String(10))
     item_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID))
-    answers: Mapped[JsonList | None]
-    score: Mapped[int | None]
+    # One entry per item: the position in `options`, -1 for "no answer", null while it is open.
+    answers: Mapped[JsonList]
+    score: Mapped[int | None]  # correct answers
     time_taken_s: Mapped[int | None]
     created_at: Mapped[CreatedAt]
+    finished_at: Mapped[Timestamp | None]
+
+    @property
+    def questions(self) -> int:
+        return len(self.item_ids)
 
 
 # --- Interviews ---

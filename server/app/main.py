@@ -23,6 +23,8 @@ from app.routes import (
     interviews,
     jobs,
     practice,
+    questions,
+    quizzes,
     resumes,
     system,
     users,
@@ -103,7 +105,9 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_error)
 
     app.include_router(system.router)
-    for module in (auth, users, resumes, jobs, interviews, practice, dashboard, admin):
+    for module in (auth, users, resumes, jobs, interviews, practice, questions, quizzes):
+        app.include_router(module.router, prefix="/api/v1")
+    for module in (dashboard, admin):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

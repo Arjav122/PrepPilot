@@ -593,6 +593,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description Important ones first. With `q` a search, which returns only its best results.
+         */
+        get: operations["list_questions_api_v1_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Question
+         * @description With the model answer, so ask for it when the user wants to see it.
+         */
+        get: operations["read_question_api_v1_questions__question_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/bookmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Bookmark */
+        put: operations["save_bookmark_api_v1_questions__question_id__bookmark_put"];
+        post?: never;
+        /** Delete Bookmark */
+        delete: operations["delete_bookmark_api_v1_questions__question_id__bookmark_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Quizzes */
+        get: operations["list_quizzes_api_v1_quizzes_get"];
+        put?: never;
+        /**
+         * Create Quiz
+         * @description Can have fewer questions than asked for. New ones are written only in practice mode.
+         */
+        post: operations["create_quiz_api_v1_quizzes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{quiz_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Quiz
+         * @description Correct answers are included once the user may see them.
+         */
+        get: operations["read_quiz_api_v1_quizzes__quiz_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{quiz_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Question
+         * @description Final. In practice mode the result comes at once, otherwise after the last answer.
+         */
+        post: operations["answer_question_api_v1_quizzes__quiz_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{quiz_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Wrong Answers
+         * @description A new quiz in practice mode with the questions that were answered wrongly.
+         */
+        post: operations["retry_wrong_answers_api_v1_quizzes__quiz_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -653,6 +792,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/quiz-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quiz Items
+         * @description Questions written by the AI, with their answers and sources.
+         */
+        get: operations["list_quiz_items_api_v1_admin_quiz_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/quiz-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Review Quiz Item
+         * @description Approved questions are also used in timed quizzes, rejected ones never again.
+         */
+        patch: operations["review_quiz_item_api_v1_admin_quiz_items__item_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -702,6 +881,26 @@ export interface components {
              */
             file: string;
         };
+        /** BookmarkOut */
+        BookmarkOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_revise" | "done";
+            /** Note */
+            note: string | null;
+        };
+        /** BookmarkUpdate */
+        BookmarkUpdate: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_revise" | "done";
+            /** Note */
+            note?: string | null;
+        };
         /** Dashboard */
         Dashboard: {
             /**
@@ -718,7 +917,7 @@ export interface components {
             interviews_this_week: number;
             /**
              * Streak Days
-             * @description Days in a row with an interview or practice
+             * @description Days in a row with an interview, practice or a quiz
              */
             streak_days: number;
             /**
@@ -728,6 +927,13 @@ export interface components {
             practised_today: number;
             /** Recent */
             recent: components["schemas"]["InterviewSummary"][];
+            /** Recent Quizzes */
+            recent_quizzes: components["schemas"]["QuizSummary"][];
+            /**
+             * To Revise
+             * @description Questions on the revision list
+             */
+            to_revise: number;
         };
         /** Education */
         Education: {
@@ -785,6 +991,8 @@ export interface components {
             chunks: number;
             /** Questions */
             questions: number;
+            /** Quiz Questions */
+            quiz_questions: number;
             /** Embedded */
             embedded: number;
             /**
@@ -1047,10 +1255,43 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PageOut[QuestionSummary] */
+        PageOut_QuestionSummary_: {
+            /** Items */
+            items: components["schemas"]["QuestionSummary"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PageOut[QuizSummary] */
+        PageOut_QuizSummary_: {
+            /** Items */
+            items: components["schemas"]["QuizSummary"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PageOut[ResumeSummary] */
         PageOut_ResumeSummary_: {
             /** Items */
             items: components["schemas"]["ResumeSummary"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PageOut[ReviewItem] */
+        PageOut_ReviewItem_: {
+            /** Items */
+            items: components["schemas"]["ReviewItem"][];
             /** Total */
             total: number;
             /** Limit */
@@ -1154,6 +1395,194 @@ export interface components {
              */
             summary: string;
         };
+        /** QuestionDetail */
+        QuestionDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Topic */
+            topic: string;
+            /** Difficulty */
+            difficulty: string;
+            /**
+             * Importance
+             * @description How common it is in interviews, by our own judgement
+             */
+            importance: string;
+            /** Text */
+            text: string;
+            bookmark: components["schemas"]["BookmarkOut"] | null;
+            /** Key Points */
+            key_points: string[];
+            /** Model Answer */
+            model_answer: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** QuestionSummary */
+        QuestionSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Topic */
+            topic: string;
+            /** Difficulty */
+            difficulty: string;
+            /**
+             * Importance
+             * @description How common it is in interviews, by our own judgement
+             */
+            importance: string;
+            /** Text */
+            text: string;
+            bookmark: components["schemas"]["BookmarkOut"] | null;
+        };
+        /** QuizAnswer */
+        QuizAnswer: {
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /**
+             * Choice
+             * @description Position in `options`, or null if the time ran out
+             */
+            choice: number | null;
+        };
+        /** QuizCreate */
+        QuizCreate: {
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "dsa" | "dbms" | "os" | "cn" | "oop" | "python" | "javascript_web" | "ml_basics" | "system_design" | "hr";
+            /**
+             * Difficulty
+             * @default mixed
+             */
+            difficulty: ("easy" | "medium" | "hard") | "mixed";
+            /**
+             * Count
+             * @default 5
+             */
+            count: number;
+            /**
+             * Mode
+             * @default practice
+             * @enum {string}
+             */
+            mode: "practice" | "timed";
+        };
+        /** QuizOut */
+        QuizOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Topic */
+            topic: string;
+            /** Difficulty */
+            difficulty: string;
+            /** Mode */
+            mode: string;
+            /**
+             * Score
+             * @description Correct answers, empty until it is finished
+             */
+            score: number | null;
+            /** Time Taken S */
+            time_taken_s: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Questions */
+            questions: components["schemas"]["QuizQuestion"][];
+        };
+        /** QuizQuestion */
+        QuizQuestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Difficulty */
+            difficulty: string;
+            /** Text */
+            text: string;
+            /** Options */
+            options: string[];
+            /**
+             * Seconds
+             * @description Time to answer, only in timed mode
+             */
+            seconds: number | null;
+            /**
+             * Generated
+             * @description Written by the AI
+             */
+            generated: boolean;
+            /** Answered */
+            answered: boolean;
+            /**
+             * Choice
+             * @description Empty also if the time ran out
+             */
+            choice: number | null;
+            /** @description Empty until the user may see it */
+            result: components["schemas"]["QuizResult"] | null;
+        };
+        /** QuizResult */
+        QuizResult: {
+            /** Correct Choice */
+            correct_choice: number;
+            /** Explanation */
+            explanation: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** QuizSummary */
+        QuizSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Topic */
+            topic: string;
+            /** Difficulty */
+            difficulty: string;
+            /** Mode */
+            mode: string;
+            /**
+             * Score
+             * @description Correct answers, empty until it is finished
+             */
+            score: number | null;
+            /** Time Taken S */
+            time_taken_s: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Questions
+             * @description How many
+             */
+            questions: number;
+        };
         /** Readiness */
         Readiness: {
             /** Ready */
@@ -1254,6 +1683,43 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * ReviewItem
+         * @description A quiz question with its answer, for the review.
+         */
+        ReviewItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Topic */
+            topic: string;
+            /** Difficulty */
+            difficulty: string;
+            /** Stem */
+            stem: string;
+            /** Options */
+            options: string[];
+            /** Correct Index */
+            correct_index: number;
+            /** Explanation */
+            explanation: string;
+            /** Origin */
+            origin: string;
+            /** Review Status */
+            review_status: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** ReviewUpdate */
+        ReviewUpdate: {
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "approved" | "rejected";
         };
         /** Scores */
         Scores: {
@@ -2603,6 +3069,301 @@ export interface operations {
             };
         };
     };
+    list_questions_api_v1_questions_get: {
+        parameters: {
+            query?: {
+                topic?: ("dsa" | "dbms" | "os" | "cn" | "oop" | "python" | "javascript_web" | "ml_basics" | "system_design" | "hr") | null;
+                role?: ("sde" | "backend" | "frontend" | "data_analyst" | "ml_engineer") | null;
+                difficulty?: ("easy" | "medium" | "hard") | null;
+                importance?: ("high" | "medium" | "low") | null;
+                status?: ("to_revise" | "done") | null;
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut_QuestionSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_question_api_v1_questions__question_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_bookmark_api_v1_questions__question_id__bookmark_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookmarkUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookmarkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_bookmark_api_v1_questions__question_id__bookmark_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_quizzes_api_v1_quizzes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut_QuizSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_quiz_api_v1_quizzes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_quiz_api_v1_quizzes__quiz_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quiz_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_question_api_v1_quizzes__quiz_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quiz_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_wrong_answers_api_v1_quizzes__quiz_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quiz_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_dashboard_api_v1_dashboard_get: {
         parameters: {
             query?: never;
@@ -2670,6 +3431,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestResult"];
+                };
+            };
+        };
+    };
+    list_quiz_items_api_v1_admin_quiz_items_get: {
+        parameters: {
+            query?: {
+                review_status?: "pending" | "approved" | "rejected";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut_ReviewItem_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_quiz_item_api_v1_admin_quiz_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

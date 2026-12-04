@@ -21,7 +21,7 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | 401 | not logged in, or the token is invalid; refresh, then log in again |
 | 403 | logged in, but not an admin |
 | 404 | does not exist, or belongs to someone else |
-| 409 | conflicts with what exists: a registered email, a question that was answered, an interview still at work |
+| 409 | conflicts with what exists: a registered email, a question that was answered, no quiz questions, an interview still at work |
 | 413 / 422 | body or file too large / not valid, or a document we cannot use |
 | 429 | rate limit |
 | 503 | a service we depend on is down |
@@ -59,13 +59,30 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | `GET /interviews/{id}/report` | owner | 409 while it is active |
 | `GET /practice/today` | user | five questions, with the result of those answered today |
 | `POST /practice/{question_id}/answer` | user | `{text}`; scores, feedback, ideal answer, sources; 30 per day |
-| `GET /dashboard` | user | score trend, topics, this week, streak, last interviews |
+| `GET /questions` | user | filters `topic`, `role`, `difficulty`, `importance`, `status` (own mark), search `q` (the best 10) |
+| `GET /questions/{id}` | user | with key points, model answer and notes |
+| `PUT`, `DELETE /questions/{id}/bookmark` | user | `{status, note?}`, status is `to_revise` or `done`; PUT replaces both |
+| `POST /quizzes` | user | `{topic, difficulty?, count?, mode?}`; can return fewer questions than asked for; 20 per hour, with retries |
+| `GET /quizzes`, `GET /quizzes/{id}` | owner | one quiz comes with its questions, see below |
+| `POST /quizzes/{id}/answer` | owner | `{question_id, choice}`, choice is 0 to 3, or null when the time is over; final |
+| `POST /quizzes/{id}/retry` | owner | a new quiz with the wrong ones, in practice mode |
+| `GET /dashboard` | user | score trend, topics, this week, streak, revision list, last interviews and quizzes |
 | `GET /admin/usage?days=14` | admin | calls, cost and cache hits per day, and by feature; up to 90 days |
+| `GET /admin/quiz-items?review_status=pending` | admin | quiz questions written by the AI, with answers |
+| `PATCH /admin/quiz-items/{id}` | admin | `{review_status}`: `approved` or `rejected` |
 | `POST /admin/reingest` | admin | reads `server/knowledge/` again, see `deployment.md` |
 | `GET /health` | public | the process runs |
 | `GET /ready` | public | Postgres, Qdrant and, if configured, Redis answer |
 
-Stream, answer, skip and hint share a limit of 30 a minute.
+Stream, answer, skip and hint share a limit of 30 a minute. So do searches and revealed answers in the
+question bank.
+
+## Quizzes
+
+`result` of a question holds the right option, the explanation and the notes. It is `null` until the user may
+see it: in `practice` mode after the answer, in `timed` mode after the last answer. `choice` and
+`correct_choice` are positions in `options`, which have another order in every quiz. `seconds` is for the
+clock in the browser, the server does not check it.
 
 ## Spoken answers
 

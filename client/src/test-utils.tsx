@@ -112,3 +112,18 @@ export const ANSWERED: Partial<Turn> = {
   ideal_answer: "- It is sorted. [1]\n- Writes get slower.",
   sources: [{ number: 1, source: "dbms.md#Indexes", content: "A **b-tree** finds rows." }],
 };
+
+export function quizSummary(changes: Partial<Schemas["QuizSummary"]> = {}): Schemas["QuizSummary"] {
+  return {
+    id: "z1",
+    topic: "dbms",
+    difficulty: "mixed",
+    mode: "practice",
+    score: null,
+    time_taken_s: null,
+    created_at: "2026-12-04T10:00:00Z",
+    finished_at: "2026-12-04T10:05:00Z",
+    questions: 5,
+    ...changes,
+  };
+}

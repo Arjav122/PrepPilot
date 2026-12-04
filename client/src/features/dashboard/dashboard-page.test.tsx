@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { Schemas } from "@/lib/api";
-import { fakeApi, interview, renderApp } from "@/test-utils";
+import { fakeApi, interview, quizSummary, renderApp } from "@/test-utils";
 
 function dashboard(changes: Partial<Schemas["Dashboard"]> = {}): Schemas["Dashboard"] {
   return {
@@ -11,6 +11,8 @@ function dashboard(changes: Partial<Schemas["Dashboard"]> = {}): Schemas["Dashbo
     streak_days: 0,
     practised_today: 0,
     recent: [],
+    recent_quizzes: [],
+    to_revise: 0,
     ...changes,
   };
 }
@@ -83,4 +85,25 @@ test("a failed first load can be repeated", async () => {
   renderApp("/app");
   expect(await screen.findByRole("alert")).toHaveTextContent("Down");
   expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+});
+
+test("shows the revision list and the last quizzes", async () => {
+  fakeApi({
+    "GET /dashboard": () =>
+      dashboard({
+        to_revise: 4,
+        recent_quizzes: [
+          quizSummary({ id: "z1", score: 3 }),
+          quizSummary({ id: "z2", topic: "os", finished_at: null }),
+        ],
+      }),
+  });
+  renderApp("/app");
+  const list = await screen.findByRole("link", { name: "Open the list" });
+  expect(list).toHaveAttribute("href", "/app/questions?status=to_revise");
+  expect(screen.getByRole("link", { name: /Databases.*3 of 5/ })).toHaveAttribute(
+    "href",
+    "/app/quizzes/z1",
+  );
+  expect(screen.getByRole("link", { name: /Operating systems.*Continue/ })).toBeInTheDocument();
 });

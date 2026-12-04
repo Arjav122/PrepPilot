@@ -366,6 +366,104 @@ class PracticeQuestion(ResponseBody):
     result: PracticeResult | None = Field(description="Empty until it is answered")
 
 
+# --- Question bank ---
+
+Topic = Literal[
+    "dsa",
+    "dbms",
+    "os",
+    "cn",
+    "oop",
+    "python",
+    "javascript_web",
+    "ml_basics",
+    "system_design",
+    "hr",
+]
+BookmarkStatus = Literal["to_revise", "done"]
+
+
+class BookmarkUpdate(RequestBody):
+    status: BookmarkStatus
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+
+
+class BookmarkOut(ResponseBody):
+    status: BookmarkStatus
+    note: str | None
+
+
+class QuestionSummary(ResponseBody):
+    id: UUID
+    topic: str
+    difficulty: str
+    importance: str = Field(description="How common it is in interviews, by our own judgement")
+    text: str
+    bookmark: BookmarkOut | None
+
+
+class QuestionDetail(QuestionSummary):
+    key_points: list[str]
+    model_answer: str
+    sources: list[SourceOut]
+
+
+# --- Quizzes ---
+
+QuizMode = Literal["practice", "timed"]
+
+
+class QuizCreate(RequestBody):
+    topic: Topic
+    difficulty: Difficulty | Literal["mixed"] = "mixed"
+    count: int = Field(5, ge=5, le=15)
+    mode: QuizMode = "practice"
+
+
+class QuizAnswer(RequestBody):
+    question_id: UUID
+    choice: Annotated[int, Field(ge=0, le=3)] | None = Field(
+        description="Position in `options`, or null if the time ran out"
+    )
+
+
+class QuizResult(ResponseBody):
+    correct_choice: int
+    explanation: str
+    sources: list[SourceOut]
+
+
+class QuizQuestion(ResponseBody):
+    id: UUID
+    difficulty: str
+    text: str
+    options: list[str]
+    seconds: int | None = Field(description="Time to answer, only in timed mode")
+    generated: bool = Field(description="Written by the AI")
+    answered: bool
+    choice: int | None = Field(description="Empty also if the time ran out")
+    result: QuizResult | None = Field(description="Empty until the user may see it")
+
+
+class QuizBase(ResponseBody):
+    id: UUID
+    topic: str
+    difficulty: str
+    mode: str
+    score: int | None = Field(description="Correct answers, empty until it is finished")
+    time_taken_s: int | None
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class QuizOut(QuizBase):
+    questions: list[QuizQuestion]
+
+
+class QuizSummary(QuizBase):
+    questions: int = Field(description="How many")
+
+
 # --- Dashboard ---
 
 
@@ -388,9 +486,11 @@ class Dashboard(ResponseBody):
     trend: list[TrendPoint] = Field(description="The last 20 finished interviews, oldest first")
     mastery: list[Mastery] = Field(description="Weakest topic first")
     interviews_this_week: int
-    streak_days: int = Field(description="Days in a row with an interview or practice")
+    streak_days: int = Field(description="Days in a row with an interview, practice or a quiz")
     practised_today: int = Field(description="Questions answered in practice mode")
     recent: list[InterviewSummary]
+    recent_quizzes: list[QuizSummary]
+    to_revise: int = Field(description="Questions on the revision list")
 
 
 # --- Admin ---
@@ -421,10 +521,30 @@ class Usage(ResponseBody):
     interviews: int = Field(description="Started in this time")
 
 
+class ReviewItem(ResponseBody):
+    """A quiz question with its answer, for the review."""
+
+    id: UUID
+    topic: str
+    difficulty: str
+    stem: str
+    options: list[str]
+    correct_index: int
+    explanation: str
+    origin: str
+    review_status: str
+    sources: list[SourceOut]
+
+
+class ReviewUpdate(RequestBody):
+    review_status: Literal["approved", "rejected"]
+
+
 class IngestResult(ResponseBody):
     version: int
     chunks: int
     questions: int
+    quiz_questions: int
     embedded: int
     rebuilt: bool = Field(description="False if nothing had changed")
 

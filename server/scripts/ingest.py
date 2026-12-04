@@ -11,17 +11,18 @@ import asyncio
 import hashlib
 import json
 import sys
-from dataclasses import dataclass
+from collections.abc import Collection
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from pydantic import BaseModel, ConfigDict, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal, engine
-from app.models import KnowledgeChunk, Question
+from app.models import KnowledgeChunk, Question, QuizItem
 from app.services import llm, vectorstore
 from app.services.retriever import question_text
 from app.services.vectorstore import KINDS, Kind, Point
@@ -47,11 +48,26 @@ class QuestionEntry(BaseModel):
     meta: dict[str, Any] = {}
 
 
+class QuizEntry(BaseModel):
+    """One entry of quizzes.json. The first option is the correct one; every quiz shuffles them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    topic: str
+    difficulty: Literal["easy", "medium", "hard"]
+    question: str
+    options: list[str] = Field(min_length=4, max_length=4)
+    explanation: str
+    sources: list[str] = Field(min_length=1)  # "dbms.md#Indexes"
+
+
 @dataclass(frozen=True)
 class Report:
     version: int
     chunks: int
     questions: int
+    quiz_questions: int  # usable ones, not part of the search index
     embedded: int  # texts sent to the embedding model
     rebuilt: bool  # False if the index was already up to date
 
@@ -101,6 +117,26 @@ def read_questions(file: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def read_quizzes(file: Path, sources: Collection[str]) -> list[dict[str, Any]]:
+    rows = []
+    for entry in TypeAdapter(list[QuizEntry]).validate_json(file.read_bytes()):
+        if len(set(entry.options)) != 4 or not set(entry.sources) <= set(sources):
+            raise ValueError(f"{entry.key} has equal options or an unknown source")
+        rows.append(
+            {
+                "id": uuid5(NAMESPACE_URL, f"preppilot:quiz:{entry.key}"),
+                "topic": entry.topic,
+                "difficulty": entry.difficulty,
+                "stem": entry.question,
+                "options": entry.options,
+                "correct_index": 0,
+                "explanation": entry.explanation,
+                "source_ids": [chunk_id(source) for source in entry.sources],
+            }
+        )
+    return rows
+
+
 def _hash(content: str) -> str:
     return hashlib.sha256(content.encode()).hexdigest()
 
@@ -114,15 +150,33 @@ async def ingest(db: AsyncSession, *, folder: Path = KNOWLEDGE, rebuild: bool = 
     old_version = await db.scalar(select(func.max(KnowledgeChunk.kb_version))) or 0
     if not rebuild:
         chunks = read_notes(folder / "notes")
-        await _sync(db, KnowledgeChunk, [{**c, "kb_version": old_version} for c in chunks])
+        changed = await _sync(
+            db, KnowledgeChunk, [{**c, "kb_version": old_version} for c in chunks]
+        )
         await _sync(db, Question, read_questions(folder / "questions.json"))
+        quizzes = read_quizzes(folder / "quizzes.json", [chunk["source"] for chunk in chunks])
+        await _sync_quizzes(db, quizzes, old_version)
+        await db.execute(
+            update(QuizItem)
+            .where(QuizItem.origin == "generated", QuizItem.review_status == "approved")
+            .where(QuizItem.source_ids.overlap(list(changed)))
+            .values(review_status="pending")  # the note it was checked against is different now
+        )
 
     documents = await _documents(db)
     live = {kind: {} if rebuild else await vectorstore.live_points(kind) for kind in KINDS}
-    counts = {kind: len(documents[kind]) for kind in KINDS}
+    usable = select(func.count()).where(QuizItem.review_status == "approved")
+    report = Report(
+        version=old_version,
+        chunks=len(documents["kb_chunks"]),
+        questions=len(documents["kb_questions"]),
+        quiz_questions=await db.scalar(usable) or 0,
+        embedded=0,
+        rebuilt=False,
+    )
     if not rebuild and all(_fingerprints(documents[k]) == _fingerprints(live[k]) for k in KINDS):
         await db.commit()
-        return Report(old_version, counts["kb_chunks"], counts["kb_questions"], 0, False)
+        return report
 
     version = max(old_version, await vectorstore.newest_version()) + 1
     embedded = 0
@@ -144,13 +198,14 @@ async def ingest(db: AsyncSession, *, folder: Path = KNOWLEDGE, rebuild: bool = 
     await db.execute(update(KnowledgeChunk).values(kb_version=version))
     await db.commit()
     await vectorstore.delete_other_versions(version)
-    return Report(version, counts["kb_chunks"], counts["kb_questions"], embedded, True)
+    return replace(report, version=version, embedded=embedded, rebuilt=True)
 
 
 async def _sync[T: (KnowledgeChunk, Question)](
     db: AsyncSession, model: type[T], rows: list[dict[str, Any]]
-) -> None:
-    """Make the table equal to the files: insert, update what changed, delete what is gone."""
+) -> set[UUID]:
+    """Make the table equal to the files. Returns the rows that were changed or deleted."""
+    changed = set()
     existing = {row.id: row for row in await db.scalars(select(model))}
     for values in rows:
         row = existing.pop(values["id"], None)
@@ -159,8 +214,27 @@ async def _sync[T: (KnowledgeChunk, Question)](
         elif row.content_hash != values["content_hash"]:
             for name, value in values.items():
                 setattr(row, name, value)
+            changed.add(row.id)
     for row in existing.values():
         await db.delete(row)
+    await db.flush()
+    return changed | set(existing)
+
+
+async def _sync_quizzes(db: AsyncSession, rows: list[dict[str, Any]], version: int) -> None:
+    """Like `_sync`, but nothing is deleted, because finished quizzes still show old questions."""
+    query = select(QuizItem).where(QuizItem.origin == "curated")
+    existing = {item.id: item for item in await db.scalars(query)}
+    for values in rows:
+        item = existing.pop(values["id"], None)
+        if item is None:
+            item = QuizItem(origin="curated", review_status="approved", kb_version=version)
+            db.add(item)
+        for name, value in values.items():
+            setattr(item, name, value)
+        item.review_status = "approved"
+    for item in existing.values():
+        item.review_status = "rejected"
     await db.flush()
 
 
@@ -215,8 +289,12 @@ async def main(rebuild: bool) -> None:
         report = await ingest(db, rebuild=rebuild)
     await engine.dispose()
     print(f"Knowledge base version {report.version}: {report.chunks} chunks, ", end="")
-    print(f"{report.questions} questions.")
-    print(f"Embedded {report.embedded} texts." if report.rebuilt else "Already up to date.")
+    print(f"{report.questions} questions, {report.quiz_questions} quiz questions.")
+    print(
+        f"Embedded {report.embedded} texts."
+        if report.rebuilt
+        else "The search index was up to date."
+    )
 
 
 if __name__ == "__main__":

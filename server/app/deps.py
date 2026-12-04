@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import InterviewSession, JobDescription, Match, Resume, User
+from app.models import InterviewSession, JobDescription, Match, QuizAttempt, Resume, User
 from app.security import AuthError, decode_token
 
 logger = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ async def require_admin(user: CurrentUser) -> User:
     return user
 
 
-async def get_owned[T: (Resume, JobDescription, Match, InterviewSession)](
+async def get_owned[T: (Resume, JobDescription, Match, InterviewSession, QuizAttempt)](
     db: AsyncSession, model: type[T], id_: UUID, user: User
 ) -> T:
     """The caller's own row. Someone else's id looks the same as one that does not exist."""

@@ -1,6 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { fakeApi, renderApp, user as person } from "@/test-utils";
+import { fakeApi, page, renderApp, user as person } from "@/test-utils";
 
 test("shows cost, calls and the share of the cache", async () => {
   fakeApi({
@@ -24,6 +25,7 @@ test("shows cost, calls and the share of the cache", async () => {
       users: 3,
       interviews: 2,
     }),
+    "GET /admin/quiz-items": () => page([]),
   });
   renderApp("/admin");
   const cache = (await screen.findByText("Cache hits")).parentElement as HTMLElement;
@@ -39,4 +41,46 @@ test("does not exist for everyone else", async () => {
   renderApp("/admin");
   expect(await screen.findByText("This page does not exist")).toBeInTheDocument();
   expect(calls).toEqual([]);
+});
+
+test("questions by the AI can be approved and rejected", async () => {
+  const user = userEvent.setup();
+  let items = ["What is a key?", "What is a view?"].map((stem, index) => ({
+    id: `q${index}`,
+    topic: "dbms",
+    difficulty: "easy",
+    stem,
+    options: ["First", "Second", "Third", "Fourth"],
+    correct_index: 1,
+    explanation: "Because of the notes.",
+    origin: "generated",
+    review_status: "pending",
+    sources: [{ number: 1, source: "dbms.md#Indexes", content: "Text" }],
+  }));
+  const review = (id: string) => () => {
+    const item = items.find((other) => other.id === id);
+    items = items.filter((other) => other.id !== id);
+    return item;
+  };
+  const calls = fakeApi({
+    "GET /users/me": () => person({ role: "admin" }),
+    "GET /admin/usage": () => ({ days: [], features: [], users: 0, interviews: 0 }),
+    "GET /admin/quiz-items": () => page(items),
+    "PATCH /admin/quiz-items/q0": review("q0"),
+    "PATCH /admin/quiz-items/q1": review("q1"),
+  });
+  renderApp("/admin");
+  const first = await screen.findByRole("listitem", { name: "What is a key?" });
+  expect(within(first).getByText("(correct)").closest("li")).toHaveTextContent("Second");
+  await user.click(within(first).getByRole("button", { name: "Approve" }));
+  await waitFor(() => expect(first).not.toBeInTheDocument());
+
+  const second = screen.getByRole("listitem", { name: "What is a view?" });
+  await user.click(within(second).getByRole("button", { name: "Reject" }));
+  expect(await screen.findByText("Nothing to review.")).toBeInTheDocument();
+  const sent = calls.filter((call) => call.route.startsWith("PATCH"));
+  expect(sent.map((call) => call.body)).toEqual([
+    { review_status: "approved" },
+    { review_status: "rejected" },
+  ]);
 });

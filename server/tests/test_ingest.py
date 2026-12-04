@@ -1,6 +1,7 @@
 """Files -> Postgres -> Qdrant: only what changed is embedded, and a failure changes nothing."""
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -10,11 +11,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal
-from app.models import KnowledgeChunk, Question
+from app.models import KnowledgeChunk, Question, QuizItem
 from app.services import llm, vectorstore
 from app.services.vectorstore import SearchError
-from scripts.ingest import KNOWLEDGE, chunk_id, ingest, question_id, read_notes, read_questions
-from tests.conftest import NOTES, QUESTIONS, KnowledgeFiles
+from scripts.ingest import (
+    KNOWLEDGE,
+    chunk_id,
+    ingest,
+    question_id,
+    read_notes,
+    read_questions,
+    read_quizzes,
+)
+from tests.conftest import NOTES, QUESTIONS, QUIZZES, KnowledgeFiles
 
 
 async def collections() -> set[str]:
@@ -137,6 +146,77 @@ async def test_other_collections_are_left_alone(kb: KnowledgeFiles, db: AsyncSes
         await qdrant.delete_collection(name)
 
 
+async def test_quiz_questions_follow_the_file(kb: KnowledgeFiles, db: AsyncSession) -> None:
+    items = {item.stem: item for item in await db.scalars(select(QuizItem))}
+    assert len(items) == 5
+    assert {item.review_status for item in items.values()} == {"approved"}
+    assert items["Question five?"].source_ids == [chunk_id("os.md#Deadlocks")]
+
+    # Nothing is deleted, because finished quizzes show old questions. No new index is needed.
+    kb.write(NOTES, QUESTIONS, [{**QUIZZES[0], "explanation": "Better."}, *QUIZZES[2:]])
+    report = await ingest(db, folder=kb.folder)
+    assert not report.rebuilt
+    async with SessionLocal() as fresh:
+        items = {item.stem: item for item in await fresh.scalars(select(QuizItem))}
+    assert items["Question one?"].explanation == "Better."
+    assert items["Question two?"].review_status == "rejected"
+
+    kb.write(NOTES, QUESTIONS)
+    await ingest(db, folder=kb.folder)
+    async with SessionLocal() as fresh:
+        assert set(await fresh.scalars(select(QuizItem.review_status))) == {"approved"}
+
+
+async def test_a_changed_note_sends_its_generated_questions_back_to_review(
+    kb: KnowledgeFiles, db: AsyncSession
+) -> None:
+    def item(stem: str, source: str, status: str) -> QuizItem:
+        return QuizItem(
+            topic="os",
+            difficulty="easy",
+            stem=stem,
+            options=["a", "b", "c", "d"],
+            correct_index=0,
+            explanation="",
+            source_ids=[chunk_id(source)],
+            origin="generated",
+            review_status=status,
+            kb_version=1,
+        )
+
+    db.add_all(
+        [
+            item("changed", "dbms.md#Indexes", "approved"),
+            item("deleted", "os.md#Deadlocks", "approved"),
+            item("same", "dbms.md#Transactions", "approved"),
+            item("bad anyway", "dbms.md#Indexes", "rejected"),
+        ]
+    )
+    await db.commit()
+    kb.write({"dbms.md": NOTES["dbms.md"].replace("slows down writes", "needs space")}, QUESTIONS)
+    await ingest(db, folder=kb.folder)
+
+    async with SessionLocal() as fresh:
+        generated = select(QuizItem).where(QuizItem.origin == "generated")
+        found = {item.stem: item.review_status for item in await fresh.scalars(generated)}
+    assert found == {
+        "changed": "pending",
+        "deleted": "pending",
+        "same": "approved",
+        "bad anyway": "rejected",
+    }
+
+
+@pytest.mark.parametrize(
+    "change", [{"sources": ["dbms.md#Nothing"]}, {"options": ["a", "a", "b", "c"]}]
+)
+def test_broken_quiz_question_is_refused(tmp_path: Path, change: dict[str, Any]) -> None:
+    file = tmp_path / "quizzes.json"
+    file.write_text(json.dumps([{**QUIZZES[0], **change}]), encoding="utf-8")
+    with pytest.raises(ValueError, match="one has equal options or an unknown source"):
+        read_quizzes(file, ["dbms.md#Indexes"])
+
+
 def test_long_section_is_refused(tmp_path: Path) -> None:
     (tmp_path / "os.md").write_text("# OS\n\n## Everything\n\n" + "word " * 401, encoding="utf-8")
     with pytest.raises(ValueError, match="Everything is too long"):
@@ -154,6 +234,7 @@ def test_real_content_is_consistent() -> None:
     """The files in knowledge/ load, ids are unique, and questions and presets use known topics."""
     chunks = read_notes(KNOWLEDGE / "notes")
     questions = read_questions(KNOWLEDGE / "questions.json")
+    quizzes = read_quizzes(KNOWLEDGE / "quizzes.json", [chunk["source"] for chunk in chunks])
     presets = json.loads((KNOWLEDGE / "presets.json").read_text(encoding="utf-8"))
 
     topics = {chunk["topic"] for chunk in chunks}
@@ -161,6 +242,8 @@ def test_real_content_is_consistent() -> None:
     assert len({chunk["id"] for chunk in chunks}) == len(chunks)
     assert len({question["id"] for question in questions}) == len(questions)
     assert {question["topic"] for question in questions} <= topics
+    assert len({quiz["id"] for quiz in quizzes}) == len({quiz["stem"] for quiz in quizzes}) == 100
+    assert Counter(quiz["topic"] for quiz in quizzes) == dict.fromkeys(topics, 10)
     assert {role for question in questions for role in question["role_tags"]} <= roles
     for preset in presets:
         assert len(preset["topics"]) == len(preset["difficulties"]) == preset["num_questions"]

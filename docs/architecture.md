@@ -46,9 +46,9 @@ version of the knowledge base, so an ingest makes old entries irrelevant.
 
 ## Path of an ingest
 
-1. Read `knowledge/`: one chunk per `##` section, one row per question.
+1. Read `knowledge/`: one chunk per `##` section, one row per question and quiz question.
 2. Write the changes to Postgres, not committed yet.
-3. Compare with the live index. If nothing differs, stop.
+3. Compare with the live index, which does not hold the quiz questions. If nothing differs, commit and stop.
 4. Embed only new or changed text and fill new collections, `kb_chunks_v{n}` and `kb_questions_v{n}`.
 5. Point both aliases at them in one step, commit Postgres, delete the old collections.
 
@@ -114,10 +114,27 @@ From there on it is a typed answer.
 
 ## Practice and progress
 
-Interviews and practice both write to `topic_mastery`: a score per topic, and when it is due again. The
-daily set takes five questions from the three topics that need it most (`practice.pick`). The dashboard and
+Interviews, practice and quizzes write to `topic_mastery`: a score per topic, and when it is due again. The
+daily set takes up to two questions from the revision list, and the rest from the three topics that need it
+most (`practice.pick`). The dashboard and
 the admin page are calculated with SQL when they are opened. Nothing is counted in advance, so nothing can
 get out of step.
+
+## Path of a quiz
+
+```mermaid
+flowchart TB
+    new[POST /quizzes] --> have{"enough questions of<br/>this topic and difficulty?"}
+    have -->|yes| quiz[quiz]
+    have -->|"no, practice mode"| write[model writes from 3 notes]
+    write --> rules{fixed rules} --> solve{"second call finds<br/>the same answer?"}
+    solve -->|yes| pending["stored as pending"] --> quiz
+    pending -.-> admin["admin approves: also for timed quizzes"]
+    quiz --> answer["POST /answer, one per question"]
+    answer -->|last one| score[score and topic mastery]
+```
+
+The right option leaves the server only after the answer, in timed mode after the last one (decision 41).
 
 ## The web client
 
@@ -169,5 +186,7 @@ flowchart LR
 | `services/reports.py` | the report, turns as the API shows them, dashboard, usage figures |
 | `services/speech.py` | checks a recording and turns it into text |
 | `services/practice.py` | the daily set and when a topic comes back |
+| `services/questions.py` | the question bank: list, search, answer, marks |
+| `services/quizzes.py` | quizzes: choosing, checking answers, writing new questions |
 | `services/demo.py` | accounts with sample data for visitors |
 | `services/mail.py` | password-reset email |

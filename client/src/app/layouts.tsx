@@ -116,6 +116,8 @@ export function AuthLayout() {
 const pages = [
   ["/app", "Dashboard"],
   ["/app/practice", "Practice"],
+  ["/app/questions", "Questions"],
+  ["/app/quizzes", "Quizzes"],
   ["/app/history", "History"],
 ] as const;
 
@@ -131,7 +133,7 @@ export function AppLayout() {
           <Link to="/app" aria-label="PrepPilot dashboard">
             <Logo />
           </Link>
-          <nav aria-label="Main" className="ml-4 flex gap-1 max-md:hidden">
+          <nav aria-label="Main" className="ml-4 flex gap-1 max-[52rem]:hidden">
             {pages.map(([to, name]) => (
               <NavLink
                 key={to}
@@ -177,8 +179,8 @@ function AccountMenu() {
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <Button variant="ghost" size="sm" aria-label="Menu" className="px-2">
-          <CircleUser className="size-5! max-md:hidden" aria-hidden />
-          <Menu className="size-5! md:hidden" aria-hidden />
+          <CircleUser className="size-5! max-[52rem]:hidden" aria-hidden />
+          <Menu className="size-5! min-[52rem]:hidden" aria-hidden />
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -192,7 +194,7 @@ function AccountMenu() {
               {me.data.full_name}
             </DropdownMenu.Label>
           )}
-          <div className="border-b py-1 md:hidden">
+          <div className="border-b py-1 min-[52rem]:hidden">
             {pages.map(([to, name]) => (
               <DropdownMenu.Item key={to} asChild className={item}>
                 <Link to={to}>{name}</Link>
