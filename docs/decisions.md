@@ -304,3 +304,54 @@ One section per decision: context, decision, alternatives, consequences.
   knowledge (hard to explain).
 - **Consequences:** after about five answers the first one hardly counts. Practice mode (Phase 6) adds when
   a topic is due again.
+
+## 30. TypeScript 5.9 and ESLint 9 instead of the newest majors
+
+- **Context:** rule 10 of the brief asks for current versions. TypeScript 7 and ESLint 10 exist.
+- **Decision:** stay one major behind for both. typescript-eslint, openapi-typescript and the accessibility
+  rules did not support the new ones when the client was set up.
+- **Alternatives:** upgrade and give up type-aware linting and generated API types.
+- **Consequences:** upgrade when these three packages allow it. Nothing in our code depends on the old
+  versions.
+
+## 31. One token refresh at a time, across all tabs
+
+- **Context:** a refresh token works once, and using it twice ends all sessions (decision 10). A page sends
+  several requests at once, and people open several tabs.
+- **Decision:** the refresh runs inside `navigator.locks`, a lock the browser shares between all tabs of
+  a site. The token is read from localStorage after getting the lock, so a waiting tab finds the new one.
+- **Alternatives:** a shared promise (works within one tab only), a grace period on the server in which the
+  old token still works (weakens the theft detection), or an httpOnly cookie. The cookie is safer against
+  scripts, but Vercel and Render are different sites, so browsers would treat it as a third-party cookie.
+  With one own domain for both, it would be the better choice.
+- **Consequences:** a script injected into our page could read the refresh token. The defences are the
+  content security policy, React's escaping, no raw HTML, and short sessions.
+
+## 32. The content security policy is a meta tag
+
+- **Context:** the policy must name the API address, which differs between laptop and production and is
+  known when the client is built.
+- **Decision:** the Vite build writes the policy into `index.html`. The other security headers come from
+  `vercel.json` and `nginx.conf`.
+- **Alternatives:** a header in `vercel.json`, where the address would have to be written by hand.
+- **Consequences:** `frame-ancestors` does not work in a meta tag, so `X-Frame-Options: DENY` covers that.
+  Inline styles are allowed, because dialogs and toasts position themselves with them.
+
+## 33. Feedback first, then the next question
+
+- **Context:** the server could stream the next question right after the score.
+- **Decision:** the user reads the feedback and presses "Next question". Only the first one comes by itself.
+- **Alternatives:** continue at once, like a real interviewer. The feedback would scroll away while the
+  timer of the next question already runs.
+- **Consequences:** an interview feels a little less like a call. Voice mode (Phase 6) may choose
+  differently.
+
+## 34. Server data lives in TanStack Query, and there is no global store
+
+- **Context:** the pages share data such as the interview and the list of resumes.
+- **Decision:** one query per resource. Answers of the API are written into that cache, so the interview
+  room draws what the server returned and never guesses. A failed background refresh keeps the old data on
+  the screen. Form drafts and timers are in component state or sessionStorage.
+- **Alternatives:** Redux or Zustand, which would be a second copy of the server's data to keep in step.
+- **Consequences:** the cache is cleared when the user signs out, so the next user of the computer sees
+  nothing of it.

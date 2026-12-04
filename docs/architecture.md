@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    web["React client (Phase 5)"] -->|JSON and SSE| api
+    web["React client"] -->|JSON and SSE| api
     subgraph api["FastAPI"]
         mw[middleware] --> routes --> services
         routes --> deps[deps: user, limits, db session]
@@ -91,7 +91,35 @@ sequenceDiagram
 `interview_sessions` and `turns` hold what the app shows. The saved states of LangGraph hold only what the
 agent needs to go on, and all but the last one are deleted when the interview ends.
 
-## Who does what
+## The web client
+
+```mermaid
+flowchart LR
+    page["page in features/"] --> query["TanStack Query"]
+    page --> sse["sse.ts"]
+    query --> api["api.ts"]
+    sse --> api
+    api --> auth["auth.ts: tokens"]
+    api -->|JSON or events| server[API]
+    openapi["server/scripts/export_openapi.py"] -.->|openapi.json, schema.d.ts| api
+```
+
+- **Types come from the server.** `export_openapi.py` writes `client/openapi.json`, and
+  `npm run api` turns it into TypeScript. CI does the same and fails if the result differs.
+- **Every request goes through `authFetch`.** It adds the access token, gets a new one if it expired, and
+  repeats the request once. Only one tab refreshes at a time (decision 31).
+- **Streams use `fetch`**, because the browser's `EventSource` cannot send an `Authorization` header.
+- **Each page is its own file** that is loaded when needed. Layouts decide who may see a page. That is only
+  for convenience: the API checks every request itself.
+
+| Folder | Job |
+|---|---|
+| `src/app/` | routes, layouts with the login guard, error pages |
+| `src/features/` | one folder per screen, with its queries |
+| `src/components/ui/` | buttons, fields, cards, scores, loading and error states |
+| `src/lib/` | API client, tokens, event streams, formatting |
+
+## Who does what on the server
 
 | File | Job |
 |---|---|
