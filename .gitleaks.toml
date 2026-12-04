@@ -1,0 +1,6 @@
+title = "PrepPilot secret scan"
+
+# Use every built-in gitleaks rule. Add allowlist entries here only for proven
+# false positives, each with a comment saying why it is safe.
+[extend]
+useDefault = true

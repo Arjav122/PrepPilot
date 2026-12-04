@@ -1,1 +1,91 @@
 # PrepPilot
+
+**Your AI co-pilot for interview prep.**
+
+[![CI](https://github.com/Arjav122/PrepPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Arjav122/PrepPilot/actions/workflows/ci.yml)
+
+PrepPilot runs mock interviews grounded in your own resume, the job description you are
+targeting, and a curated knowledge base. An interviewer agent asks questions, follows up on
+shallow answers, scores each answer against a rubric and shows an ideal answer with citations.
+
+> **Status: under construction.** The foundation is in place; the features below are planned
+> and are built phase by phase. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
+
+## Planned features
+
+- Resume and job description match score with a skill-gap report
+- Mock interviews: technical, HR, mixed, project deep-dive and DSA approach
+- Text and voice modes, with speaking analytics in voice mode
+- Rubric scoring, feedback and ideal answers that cite their sources
+- Daily practice with spaced repetition, a question bank and quizzes
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| API | Python 3.12, FastAPI, SQLAlchemy, Alembic |
+| Data | PostgreSQL (source of truth), Qdrant (hybrid search), Redis (optional) |
+| AI | OpenAI behind one provider interface, LangGraph, a local cross-encoder reranker |
+| Web | React, TypeScript, Vite, Tailwind CSS |
+| Delivery | Docker Compose, GitHub Actions, Render, Vercel, Supabase |
+
+## Quick start (PowerShell)
+
+Needs Docker Desktop.
+
+```powershell
+git clone https://github.com/Arjav122/PrepPilot.git
+cd PrepPilot
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+| What | Where |
+|---|---|
+| API docs | http://127.0.0.1:8000/docs |
+| Health check | http://127.0.0.1:8000/health |
+| Qdrant dashboard | http://127.0.0.1:6333/dashboard |
+| Mailpit inbox | http://127.0.0.1:8025 |
+
+Add Redis with `docker compose --profile redis up --build`.
+
+### Run the checks without Docker
+
+Needs [uv](https://docs.astral.sh/uv/).
+
+```powershell
+cd server
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest
+```
+
+If the clone is inside a OneDrive folder, keep the virtual environment outside it so OneDrive
+does not sync thousands of files. Run this once, then open a new terminal:
+
+```powershell
+[Environment]::SetEnvironmentVariable("UV_PROJECT_ENVIRONMENT", "$HOME\.venvs\preppilot", "User")
+```
+
+That setting applies to every uv project of your Windows user; if you have others, set
+`$env:UV_PROJECT_ENVIRONMENT` in the terminal instead.
+
+## Results
+
+TBD (measured in Phase 8). No number appears here until it comes from a real run.
+
+## Documentation
+
+- [Progress](docs/PROGRESS.md)
+- [Decisions](docs/decisions.md)
+- [Study guides](docs/learn/)
+
+## Acknowledgements
+
+Built with AI-assisted development tools (Claude Code); design decisions, reviews and testing by me.
+
+## License
+
+[MIT](LICENSE)
