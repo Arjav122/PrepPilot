@@ -11,7 +11,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 4 | Interviewer agent, evaluator | Done, `v0.4.0` |
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
 | 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
-| 6.5 | Important questions, quizzes | In progress |
+| 6.5 | Important questions, quizzes | Done, `v0.6.5` |
 | 6.6 | DSA round, speaking analytics, resume bullets | Not started |
 | 7 | Hardening, e2e | Not started |
 | 8 | Evaluation | Not started |
@@ -127,14 +127,23 @@ tested against a fake OpenAI server. Try one recording when the live site gets t
 
 ## Phase 6.5: Important questions, quizzes
 
-- [ ] Question bank API: filters, search, answer on request, bookmarks, revision list
-- [ ] Quiz API: practice and timed mode, the right answer stays on the server, retry wrong ones
-- [ ] 100 quiz questions written by hand from the notes, loaded by the ingest script
-- [ ] New quiz questions written by the model from the notes, checked twice, reviewed by an admin
-- [ ] Practice prefers the revision list; the dashboard shows it and the latest quizzes
-- [ ] Pages: question bank, quizzes, quiz, admin review
-- [ ] Checked in a real browser at phone, tablet and desktop width
-- [ ] Docs, study guide, PR with green CI, quiz questions loaded on the live site
+- [x] Question bank API: filters, search, answer on request, bookmarks, revision list
+- [x] Quiz API: practice and timed mode, the right answer stays on the server, retry wrong ones
+- [x] 100 quiz questions based on the notes, loaded by the ingest script
+- [x] New quiz questions written by the model from the notes, checked twice, reviewed by an admin
+- [x] Practice prefers the revision list; the dashboard shows it and the latest quizzes
+- [x] Pages: question bank, quizzes, quiz, admin review
+- [x] Checked in a real browser at phone, tablet and desktop width
+- [x] Docs, study guide, PR with green CI
+- [ ] Quiz questions loaded on the live site (`deployment.md`, step 5)
+- [ ] Owner has looked through `server/knowledge/quizzes.json`
+
+Found in the browser and fixed: the header was too wide for a tablet with five links; taking a mark away also
+deleted the note without a way back; after loading only quiz questions, the admin page said that nothing had
+changed.
+
+**Not tried: new questions by the real model.** It costs money. The path is tested against a fake OpenAI
+server. How many questions pass the checks, and how good they are, belongs to Phase 8.
 
 ## First runs with the real model (2026-12-04)
 
@@ -159,9 +168,11 @@ Two things only showed up on the live site, and both are fixed:
 
 ## Next steps
 
-1. Start `phase-6.5-questions-quizzes` from `main`: the bank of important questions, then quizzes
-   (`CLAUDE.md`, 8.8 and 8.9).
-2. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
+1. Load the quiz questions on the live site (`deployment.md`, step 5 or the admin page). Until then, a quiz
+   there says that there are no questions yet.
+2. Start `phase-6.6-dsa-delivery-bullets` from `main`: DSA round, speaking analytics, resume bullets
+   (`CLAUDE.md`, 8.10 to 8.12). The owner reviews the DSA problems.
+3. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 
 ## Remember for later phases

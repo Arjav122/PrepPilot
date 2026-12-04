@@ -25,6 +25,9 @@ Working today:
   follow-ups
 - Rubric scores, feedback and ideal answers that cite their sources
 - A report with scores per question and topic, and what to do next
+- A bank of common interview questions with search, answers, notes and a revision list
+- Multiple-choice quizzes, with or without a clock; the model can add questions, which are checked twice and
+  reviewed
 - Daily practice with spaced repetition, and a dashboard with score trend, weak topics and streak
 - A demo without an account: every visitor gets private sample data
 - Export or delete everything you stored; usage and cost figures for the admin
@@ -32,7 +35,6 @@ Working today:
 Planned:
 
 - Speaking analytics, and a DSA approach round
-- A question bank and quizzes
 - Better resume bullets for a job
 
 | Setup | Feedback |
@@ -42,6 +44,10 @@ Planned:
 | Dashboard | Voice interview |
 |---|---|
 | ![Streak, score trend and topics](docs/assets/dashboard.png) | ![A question with the microphone button](docs/assets/voice.png) |
+
+| Quiz | Question bank |
+|---|---|
+| ![An answered question with explanation and note](docs/assets/quiz.png) | ![A revealed answer with key points and notes](docs/assets/questions.png) |
 
 The pictures show sample data and the offline AI provider, which gives simple canned feedback.
 
@@ -78,7 +84,7 @@ Add Redis with `docker compose --profile redis up --build`.
 
 To look around without signing up, press **Try the demo** on the first page.
 
-Load the knowledge base (notes and questions) once the stack is running, and again after editing
+Load the knowledge base (notes, questions and quizzes) once the stack is running, and again after editing
 anything in `server/knowledge/`:
 
 ```powershell

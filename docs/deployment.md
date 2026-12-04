@@ -115,7 +115,8 @@ password leaves Render:
 If the Qdrant cluster is gone, create a new one and write `scripts.ingest --rebuild`.
 
 After the first time there is an easier way: merge the changed notes, wait for the deploy, and press
-**Update the knowledge base** on the admin page (step 9).
+**Update the knowledge base** on the admin page (step 9). Its message names how many notes, questions and quiz
+questions there are now.
 
 ## 6. Vercel
 

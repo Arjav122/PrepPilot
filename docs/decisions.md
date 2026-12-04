@@ -428,3 +428,68 @@ One section per decision: context, decision, alternatives, consequences.
   cache works the same.
 - **Consequences:** the number says how often an embedding was saved. It says nothing about the cost of
   scoring, which is the largest part.
+
+## 41. Quiz answers are sent one by one
+
+- **Context:** the brief has `POST /quizzes/{id}/submit` with all answers. Practice mode shows the explanation
+  after each question, so the right option would have to be in the browser before the end.
+- **Decision:** `POST /quizzes/{id}/answer` for one question, in both modes. The right option comes back in
+  practice mode with the answer, in timed mode after the last one. The quiz finishes by itself.
+- **Alternatives:** one submit for timed mode and single answers for practice mode, which is two ways to do
+  the same. Or one submit for both, with the solutions in the browser.
+- **Consequences:** one request per question. A reload goes on where it was. The seconds per question are
+  counted in the browser, so the timed score is honest only if the user is.
+
+The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/questions/important` and
+`/quizzes/history`. Looking at an answer is not logged, because nothing would use it.
+
+## 42. 100 quiz questions are in the repository, the model adds more
+
+- **Context:** quizzes must work offline, in tests and on the live site without a paid model.
+- **Decision:** `knowledge/quizzes.json` has ten questions per topic, each with the note that proves it. The
+  ingest script loads them as approved. The model writes new ones only if a practice quiz has too few of the
+  chosen difficulty. If it cannot, other difficulties fill the gap, or the quiz is shorter.
+- **Alternatives:** questions written by the model only, as a script run once. They would need the same
+  review, and the first user of an empty topic would wait.
+- **Consequences:** the fake provider writes no questions at all, since random text would look like a bug. A
+  timed quiz uses only reviewed questions.
+
+## 43. A generated question has to be solved by a second call
+
+- **Context:** models write questions with two right answers, or with an answer that is not in the source.
+- **Decision:** fixed rules first, then a cheaper model gets the notes and the question without the marked
+  option and names all correct ones. Only exact agreement counts. What passes waits for an admin and is used in
+  practice mode until then, with a label. 20 generations a day for all users together.
+- **Alternatives:** asking "is this answer supported?", which models tend to confirm. Or only a person, so new
+  questions would appear days later.
+- **Consequences:** two calls per generation. How many questions pass, and how many of those are good, is
+  TBD (measured in Phase 8).
+
+## 44. Quiz questions are never deleted
+
+- **Context:** a finished quiz shows its questions again. Notes and quiz questions change.
+- **Decision:** what disappears from `quizzes.json` becomes `rejected`. Generated questions go back to
+  `pending` when a note they cite changes or disappears. `kb_version` only records when a question was
+  written.
+- **Alternatives:** copying questions and options into each attempt, or using only questions of the newest
+  `kb_version`, which would throw away all of them for one corrected typing error.
+- **Consequences:** a corrected question also looks corrected in old quizzes, while their score stays.
+
+## 45. The search in the question bank is simpler than the one for interviews
+
+- **Context:** the retriever can rerank and diversify. A person who searches wants fast results.
+- **Decision:** the same hybrid search, without the cross-encoder and without MMR, at most ten results. The
+  filter for the user's own marks is applied afterwards, because the index holds no user data.
+- **Alternatives:** all stages, as in interviews. Or a plain text search in Postgres, which misses other
+  wordings.
+- **Consequences:** with a filter on marks, a search can return less than there is. 30 searches or revealed
+  answers a minute per user.
+
+## 46. A weak quiz brings the topic back, a good one does not push it away
+
+- **Context:** quizzes change the score of a topic, like interviews and practice. Only practice moves the date
+  of the next review (decision 37).
+- **Decision:** with half or less correct, the topic is due at once. Otherwise the date stays.
+- **Alternatives:** treating a quiz like a practice answer. Choosing one of four is easier than explaining, so
+  a good quiz would hide a topic for weeks too early.
+- **Consequences:** the daily practice can contain a topic a few minutes after a bad quiz.

@@ -33,6 +33,12 @@ erDiagram
         uuid id PK
         jsonb options "exactly 4"
         int correct_index "0 to 3"
+        string review_status "pending, approved, rejected"
+    }
+    quiz_attempts {
+        uuid id PK
+        uuid_array item_ids
+        jsonb answers "one per item, null is open"
     }
     users {
         uuid id PK
@@ -67,6 +73,7 @@ Migration 0002 creates them, and their `thread_id` is the id of an interview ses
 | resume or job description | its matches are deleted; interview sessions stay, with an empty reference |
 | interview session | its turns are deleted, and a trigger deletes the saved agent state |
 | question (removed from `questions.json`) | its bookmarks and practice answers are deleted, so never rename the key of a question |
+| quiz question (removed from `quizzes.json`) | it stays and becomes `rejected`, because finished quizzes show it |
 
 ## Commands
 
