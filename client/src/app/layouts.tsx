@@ -116,6 +116,8 @@ export function AuthLayout() {
 const pages = [
   ["/app", "Dashboard"],
   ["/app/practice", "Practice"],
+  ["/app/questions", "Questions"],
+  ["/app/quizzes", "Quizzes"],
   ["/app/history", "History"],
 ] as const;
 

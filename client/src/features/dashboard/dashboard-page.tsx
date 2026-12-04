@@ -7,6 +7,7 @@ import { ScoreBar } from "@/components/ui/score";
 import { Stat, Stats } from "@/components/ui/stat";
 import { EmptyState, ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { InterviewList } from "@/features/history/interview-list";
+import { QuizList } from "@/features/quizzes/quiz-list";
 import type { Schemas } from "@/lib/api";
 import { formatDate, formatDay, TYPE_NAMES } from "@/lib/format";
 import { dashboardQuery } from "./queries";
@@ -28,7 +29,7 @@ export function Component() {
           </Loading>
         ) : query.isLoadingError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : query.data.recent.length === 0 && query.data.mastery.length === 0 ? (
+        ) : isEmpty(query.data) ? (
           <EmptyState
             title="No interviews yet"
             text="Add your resume, choose a round and answer your first question in a few minutes."
@@ -44,6 +45,10 @@ export function Component() {
       </div>
     </>
   );
+}
+
+function isEmpty(data: Schemas["Dashboard"]) {
+  return [data.recent, data.recent_quizzes, data.mastery].every((list) => list.length === 0);
 }
 
 function Overview({ data }: { data: Schemas["Dashboard"] }) {
@@ -62,6 +67,18 @@ function Overview({ data }: { data: Schemas["Dashboard"] }) {
           note={
             <Link to="/app/practice" className="text-accent underline">
               {practised === 0 ? "Start" : practised < DAILY_QUESTIONS ? "Continue" : "Look back"}
+            </Link>
+          }
+        />
+        <Stat
+          label="To revise"
+          value={String(data.to_revise)}
+          note={
+            <Link
+              to={data.to_revise > 0 ? "/app/questions?status=to_revise" : "/app/questions"}
+              className="text-accent underline"
+            >
+              {data.to_revise > 0 ? "Open the list" : "Find questions"}
             </Link>
           }
         />
@@ -118,6 +135,20 @@ function Overview({ data }: { data: Schemas["Dashboard"] }) {
             </Link>
           </div>
           <InterviewList interviews={data.recent} />
+        </section>
+      )}
+
+      {data.recent_quizzes.length > 0 && (
+        <section aria-labelledby="quizzes">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="quizzes" className="font-semibold">
+              Last quizzes
+            </h2>
+            <Link to="/app/quizzes" className="text-sm text-accent underline">
+              All quizzes
+            </Link>
+          </div>
+          <QuizList quizzes={data.recent_quizzes} />
         </section>
       )}
     </div>

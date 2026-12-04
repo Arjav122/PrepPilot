@@ -21,10 +21,10 @@ export function historyQuery(page: number) {
   });
 }
 
-/** After an interview was started or finished, all pages about progress are out of date. */
+/** After an interview or quiz was started or finished, all pages about progress are out of date. */
 export async function forgetProgress(queryClient: QueryClient) {
   await Promise.all(
-    ["dashboard", "history", "practice"].map((key) =>
+    ["dashboard", "history", "practice", "quizzes"].map((key) =>
       queryClient.invalidateQueries({ queryKey: [key] }),
     ),
   );

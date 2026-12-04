@@ -12,6 +12,7 @@ import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { meQuery } from "@/features/auth/queries";
 import { api, unwrap, type Schemas } from "@/lib/api";
 import { formatDate, formatDay } from "@/lib/format";
+import { QuizReview } from "./quiz-review";
 
 type Day = Schemas["UsageDay"];
 
@@ -77,6 +78,7 @@ function Admin() {
       ) : (
         <UsageReport usage={usage.data} />
       )}
+      <QuizReview />
       <Knowledge />
     </div>
   );
@@ -192,7 +194,8 @@ function Knowledge() {
         Knowledge base
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Reads the notes and questions again. Only changed texts are sent to the embedding model.
+        Reads the notes, questions and quizzes again. Only changed texts are sent to the embedding
+        model.
       </p>
       <Button
         variant="secondary"
