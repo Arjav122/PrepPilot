@@ -8,17 +8,30 @@ PrepPilot runs mock interviews grounded in your own resume, the job description 
 targeting, and a curated knowledge base. An interviewer agent asks questions, follows up on
 shallow answers, scores each answer against a rubric and shows an ideal answer with citations.
 
-> **Status: under construction.** Accounts, resume and job matching, hybrid search and complete text
-> interviews with a report work today, through the API. The web app comes next. The features below are
-> built phase by phase, see [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: under construction.** The journey from sign-up to the interview report works in the
+> browser on your own computer. It is not online yet. The rest is built phase by phase, see
+> [docs/PROGRESS.md](docs/PROGRESS.md).
 
-## Planned features
+## Features
+
+Working today:
 
 - Resume and job description match score with a skill-gap report
-- Mock interviews: technical, HR, mixed, project deep-dive and DSA approach
-- Text and voice modes, with speaking analytics in voice mode
-- Rubric scoring, feedback and ideal answers that cite their sources
+- Text interviews: technical, HR, mixed and project deep-dive, with streamed questions and follow-ups
+- Rubric scores, feedback and ideal answers that cite their sources
+- A report with scores per question and topic, and what to do next
+
+Planned:
+
+- Voice interviews with speaking analytics, and a DSA approach round
 - Daily practice with spaced repetition, a question bank and quizzes
+- Better resume bullets for a job
+
+| Setup | Feedback |
+|---|---|
+| ![Resume, match score and interview presets](docs/assets/setup.png) | ![Scores, feedback and a strong answer](docs/assets/feedback.png) |
+
+The pictures show the offline AI provider, which gives simple canned feedback.
 
 ## Tech stack
 
@@ -43,6 +56,7 @@ docker compose up --build
 
 | What | Where |
 |---|---|
+| **The app** | http://127.0.0.1:5173 |
 | API docs | http://127.0.0.1:8000/docs |
 | Are all services up? | http://127.0.0.1:8000/ready |
 | Qdrant dashboard | http://127.0.0.1:6333/dashboard |
@@ -73,6 +87,25 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run pytest --cov
+```
+
+The web client needs Node.js 24:
+
+```powershell
+cd client
+npm install
+npm run lint
+npm run format:check
+npm run types
+npm test
+npm run build
+```
+
+`npm run dev` starts it with live reload on http://127.0.0.1:5173, after
+`docker compose stop client`. After changing a route or schema of the API, update the client's types:
+
+```powershell
+cd server; uv run python -m scripts.export_openapi; cd ../client; npm run api
 ```
 
 If the clone is inside a OneDrive folder, keep the virtual environment outside it so OneDrive

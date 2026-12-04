@@ -9,7 +9,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 2 | Knowledge base, hybrid retrieval | Done, `v0.2.0` |
 | 3 | Resume/JD parsing, match | Done, `v0.3.0` |
 | 4 | Interviewer agent, evaluator | Done, `v0.4.0` |
-| 5 | Frontend core, MVP deploy | Not started |
+| 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live deploy waits for accounts (issues 9 and 30) |
 | 6 | Voice, practice, dashboard, settings, admin | Not started |
 | 6.5 | Important questions, quizzes | Not started |
 | 6.6 | DSA round, speaking analytics, resume bullets | Not started |
@@ -97,18 +97,35 @@ provider. One real resume and job description should be parsed before Phase 4 re
 Not verified in this phase: the prompts for questions and scores have never run on the real model. The
 follow-up limits in `evaluator.is_shallow` are a first guess until then.
 
+## Phase 5: Frontend core, MVP deploy
+
+- [x] Client setup: Vite, Tailwind, strict TypeScript, type-aware lint, API types generated from the server
+- [x] Session: token refresh once for all requests and tabs, return to the wanted page after login
+- [x] Landing, sign-up, login, forgotten password, reset, error pages, notice while the server wakes up
+- [x] Setup page: upload, job description, match report, presets or an own mix
+- [x] Interview room: streamed question, timer, hint, skip, feedback, end early, continue after a reload
+- [x] Report page, and a simple list of interviews (the charts come in Phase 6)
+- [x] 26 client tests; CI jobs for the client, the API types and the client image
+- [x] Whole journey checked in a real browser against Docker, at 375, 768 and 1280 pixels
+- [x] Docs, study guide, PR with green CI
+- [ ] Client on Vercel, API on Render (needs accounts, `deployment.md`). The milestone "works on the live
+      URL" is open until then.
+
+Found in the browser and fixed, each with a test: a pasted job was ignored without a click on "Use this
+job"; logging out landed on the login page; a failed refresh replaced a loaded page with an error; the
+"waking up" notice was missing after a reload.
+
 ## Next steps
 
-1. Start `phase-5-frontend-core` from `main`.
+1. Start `phase-6-voice-practice` from `main`, with everything except voice output (decision 7).
 2. **Owner:** allow small real OpenAI runs (a few cents at most): one ingest with real embeddings, one
    resume and job description through the parser, and one short interview.
 3. **Owner:** create the Supabase, Qdrant Cloud and Render accounts (`deployment.md`, issue 9), and a Vercel
-   account. The MVP deploy at the end of Phase 5 needs them.
+   account. The site cannot go online without them.
 
 ## Remember for later phases
 
-- **Phase 5:** only one browser tab may refresh tokens at a time (decision 10). Decide how to send
-  email from Render (`deployment.md`).
+- **Before launch:** decide how to send email from Render (`deployment.md`).
 - **Phase 6:** everyone shares the demo user, so it must not be able to change its password, be
   deleted, or be reset by email.
 
