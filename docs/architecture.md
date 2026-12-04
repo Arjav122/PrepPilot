@@ -52,6 +52,45 @@ version of the knowledge base, so an ingest makes old entries irrelevant.
 4. Embed only new or changed text and fill new collections, `kb_chunks_v{n}` and `kb_questions_v{n}`.
 5. Point both aliases at them in one step, commit Postgres, delete the old collections.
 
+## Path of an interview
+
+```mermaid
+flowchart LR
+    start([create]) --> plan --> ready
+    ready -->|stream opened| ask --> wait
+    wait -->|hint| hint --> wait
+    wait -->|answer or skip| evaluate --> decide
+    decide -->|follow-up| ready
+    decide -->|next question| ready
+    decide -->|last one done| finish --> stop([report])
+```
+
+This is the LangGraph graph in `interviewer.py`. It pauses in `ready` and `wait` with `interrupt()`, and
+its state is saved in Postgres after every step, under the id of the interview. A restart of the server or
+a reload of the page continues where it was.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant G as Graph
+    participant P as Postgres
+    B->>A: GET /stream
+    A->>P: claim the interview (busy_until)
+    A->>G: resume "ready"
+    G-->>B: token, token, token
+    G->>P: save turn and state, then pause
+    A-->>B: question
+    B->>A: POST /answer
+    A->>P: claim (a second click gets 409)
+    A->>G: resume "wait" with the answer
+    G->>P: save scores, mastery and state
+    A-->>B: scores, feedback, ideal answer, sources
+```
+
+`interview_sessions` and `turns` hold what the app shows. The saved states of LangGraph hold only what the
+agent needs to go on, and all but the last one are deleted when the interview ends.
+
 ## Who does what
 
 | File | Job |
@@ -69,4 +108,7 @@ version of the knowledge base, so an ingest makes old entries irrelevant.
 | `scripts/ingest.py` | files to Postgres to Qdrant |
 | `services/parser.py` | uploaded file to text, text to structured resume or job |
 | `services/matcher.py` | skill names, match score, gaps, what to focus on |
+| `services/interviewer.py` | the interview graph, its saved state, one request at a time |
+| `services/evaluator.py` | rubric, scores, ideal answer with sources, topic mastery |
+| `services/reports.py` | the report, and turns as the API shows them |
 | `services/mail.py` | password-reset email |

@@ -241,3 +241,66 @@ One section per decision: context, decision, alternatives, consequences.
 - **Alternatives:** recorded answers, which work only for the recorded input.
 - **Consequences:** tests, end-to-end tests and a demo without a key show a sensible match. It is no
   replacement for the model: it knows only listed words and finds at most one project.
+
+## 24. The questions are planned before the interview, without a model
+
+- **Context:** an interview should cover its topics, not repeat questions, and start a little easier.
+- **Decision:** the preset or type gives topic and difficulty of each question. A search in the question
+  bank, with the skills missing for the job as the query, picks the question. The model only says it in
+  its own words. If nothing fits, the difficulty gives way first, then the role, then "not asked in the
+  last seven days".
+- **Alternatives:** letting the model invent the plan (cost, waiting time, questions without a reviewed
+  answer), or choosing each question only when it is needed.
+- **Consequences:** starting costs one small embedding call per topic. The brief's plan cache (24 hours)
+  is left out: it would hand the same questions to someone who starts again, which the plan is meant to
+  avoid.
+
+## 25. Our code decides about follow-ups and scores
+
+- **Context:** the model could return "ask a follow-up" and an overall score itself.
+- **Decision:** it returns four ratings, feedback and the most important missing point. A fixed rule
+  decides about the follow-up, and fixed weights give the overall score.
+- **Alternatives:** the model decides, which differs between runs and is harder to test.
+- **Consequences:** the rule is one line and has a table of test cases. Its limits (3 and 5) are a first
+  guess. Phase 8 shows whether the ratings of the real model fit them.
+
+## 26. A lease instead of a lock while the model works
+
+- **Context:** the brief suggests `FOR UPDATE` on the session. The lock lives as long as its transaction,
+  and a model call takes seconds. Each would occupy one of few database connections.
+- **Decision:** one atomic `UPDATE` sets `busy_until` five minutes ahead. Other requests get a 409. The
+  holder clears it at the end, and after a crash it runs out.
+- **Alternatives:** the row lock (simple, but the pool would be empty with a few users), or a lock in Redis
+  (optional in our setup).
+- **Consequences:** after a crash an interview can be blocked for up to five minutes.
+
+## 27. LangGraph's tables are created by our migration and cleaned by a trigger
+
+- **Context:** LangGraph creates its tables with `setup()`. They have no link to a user.
+- **Decision:** migration 0002 calls `setup()`. A trigger deletes the saved state with its interview, so
+  deleting an account removes it too. After an interview only the last state is kept. The export does
+  not contain these tables, because everything personal in them is also in the turns and resumes.
+- **Alternatives:** `setup()` at each start (the app would need the right to create tables), or deleting
+  in code (easy to forget in one place).
+- **Consequences:** a test compares the migrations in the library with those in the database. If an update
+  adds one, the test fails and asks for a new migration of ours.
+
+## 28. Streaming with SSE, and questions finish in the background
+
+- **Context:** questions appear while they are written. Browsers reload and lose connections.
+- **Decision:** `GET /stream` sends events. The graph runs in its own task and writes to a queue that the
+  response reads. If the browser leaves, the task still finishes and saves the question.
+- **Alternatives:** WebSockets (two directions, which we do not need, and harder to run behind proxies), or
+  stopping the work with the connection, which was the first version. In Docker it left the interview
+  blocked for a moment after a reload and paid for the same question twice.
+- **Consequences:** a stream opened during the work waits up to 30 seconds for it. Feedback comes as the
+  normal response of `POST /answer`, not as an event, so a failed request can simply be sent again.
+
+## 29. Mastery is a moving average
+
+- **Context:** each answer should change how well a topic is known, recent ones more.
+- **Decision:** new mastery = old + 0.3 × (score − old), from 0 to 100, in one SQL statement.
+- **Alternatives:** the mean of all answers (early mistakes would stay for ever), or a statistical model of
+  knowledge (hard to explain).
+- **Consequences:** after about five answers the first one hardly counts. Practice mode (Phase 6) adds when
+  a topic is due again.

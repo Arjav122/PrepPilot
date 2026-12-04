@@ -52,13 +52,18 @@ erDiagram
 - Uniqueness: email, one match per resume and JD, one turn per index in a session, one bookmark per
   user and question, one mastery row per user and topic.
 
+## Tables we do not model
+
+`checkpoints`, `checkpoint_blobs`, `checkpoint_writes` and `checkpoint_migrations` belong to LangGraph.
+Migration 0002 creates them, and their `thread_id` is the id of an interview session (decision 27).
+
 ## What happens on delete
 
 | Deleted | Effect |
 |---|---|
 | user | all owned rows are deleted (`CASCADE`); `usage_logs` rows stay with an empty `user_id`, so cost totals stay right |
 | resume or job description | its matches are deleted; interview sessions stay, with an empty reference |
-| interview session | its turns are deleted |
+| interview session | its turns are deleted, and a trigger deletes the saved agent state |
 | question (removed from `questions.json`) | its bookmarks are deleted, so never rename the key of a question |
 
 ## Commands

@@ -21,7 +21,7 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | 401 | not logged in, or the token is invalid; refresh, then log in again |
 | 403 | logged in, but not an admin |
 | 404 | does not exist, or belongs to someone else |
-| 409 | conflicts with what exists, for example a registered email |
+| 409 | conflicts with what exists: a registered email, a question that was answered, an interview still at work |
 | 413 / 422 | body or file too large / not valid, or a document we cannot use |
 | 429 | rate limit |
 | 503 | a service we depend on is down |
@@ -46,5 +46,31 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | `GET /jobs`, `GET`, `DELETE /jobs/{id}` | owner | deleting also deletes its matches |
 | `POST /matches` | owner of both | `{resume_id, jd_id}`; 201 when calculated, 200 when it existed; 20 new ones per hour |
 | `GET /matches/{id}` | owner | score, matched and missing skills, three lines on what to focus on |
+| `GET /interviews/presets` | user | ready-made interviews |
+| `POST /interviews` | user | `{preset}` or `{type, role, difficulty, num_questions}`, plus `resume_id?`, `jd_id?`; 5 per day (India time) |
+| `GET /interviews`, `GET /interviews/{id}` | owner | one interview comes with its turns |
+| `GET /interviews/{id}/stream` | owner | the next question as events, see below |
+| `POST /interviews/{id}/answer` | owner | `{turn_id, text}`; scores, feedback, ideal answer, sources, `finished` |
+| `POST /interviews/{id}/skip` | owner | `{turn_id}`; counts as zero and shows the ideal answer |
+| `POST /interviews/{id}/hint` | owner | `{turn_id}`; one per question, one point less |
+| `POST /interviews/{id}/finish` | owner | ends it now; again returns the same report |
+| `GET /interviews/{id}/report` | owner | 409 while it is active |
 | `GET /health` | public | the process runs |
 | `GET /ready` | public | Postgres, Qdrant and, if configured, Redis answer |
+
+Stream, answer, skip and hint share a limit of 30 a minute.
+
+## The interview stream
+
+`GET /interviews/{id}/stream` answers with `text/event-stream`. Each `data` is JSON.
+
+| Event | Data | What to do |
+|---|---|---|
+| `token` | a piece of text | append it |
+| `question` | the finished turn | show it, then send answer, skip or hint with its `id` |
+| `done` | `{}` | load the report |
+| `error` | `{detail}` | show it; opening the stream again is safe |
+
+After a reload an open question arrives at once as `question`, without tokens. Comments (`: ping`) keep
+the connection alive. The browser's `EventSource` cannot send the `Authorization` header, so the client
+reads the stream with `fetch`.
