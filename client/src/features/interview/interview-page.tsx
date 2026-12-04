@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Volume2, VolumeX } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -8,10 +9,12 @@ import { Confirm } from "@/components/ui/confirm";
 import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { topicName } from "@/lib/format";
 import { AnswerForm } from "./answer-form";
+import { AnswerModeToggle, useAnswerMode } from "./answer-mode";
 import { Feedback } from "./feedback";
 import { interviewQuery, useInterviewActions, type Interview, type Turn } from "./queries";
 import { Timer } from "./timer";
 import { useQuestionStream } from "./use-question-stream";
+import { useSpeaker } from "./use-speaker";
 
 const SECONDS_PER_QUESTION = 180;
 
@@ -59,6 +62,15 @@ function Room({ interview }: { interview: Interview }) {
   const streaming = stream.status === "streaming";
   const open = turns.find((turn) => turn.id === interview.current_turn_id);
   const last = turns.at(-1);
+  const [mode, setMode] = useAnswerMode();
+  const { available, speaking, speak, stop } = useSpeaker();
+  const question = open && !streaming ? open.question : null;
+  useEffect(() => {
+    if (mode !== "voice" || question === null) return;
+    speak(question);
+    return stop;
+  }, [mode, question, speak, stop]);
+
   // A question and its follow-ups belong together and stay visible.
   const earlier = turns.filter((turn) => turn.number === last?.number && turn !== last);
   const done = open ? open.number - 1 : (last?.number ?? 0);
@@ -112,7 +124,24 @@ function Room({ interview }: { interview: Interview }) {
       </div>
 
       {stream.error && <ErrorState error={stream.error} onRetry={() => void stream.start()} />}
-      {open && !streaming && <AnswerForm key={open.id} turn={open} actions={actions} />}
+      {open && !streaming && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <AnswerModeToggle mode={mode} onChange={setMode} />
+            {available && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={speaking ? stop : () => speak(open.question)}
+              >
+                {speaking ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+                {speaking ? "Stop reading" : "Read the question"}
+              </Button>
+            )}
+          </div>
+          <AnswerForm key={open.id} turn={open} mode={mode} actions={actions} onRecord={stop} />
+        </>
+      )}
       {last && !open && !streaming && (
         <Review key={last.id} turn={last}>
           {!active ? (

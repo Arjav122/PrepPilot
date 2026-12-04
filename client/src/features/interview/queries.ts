@@ -65,6 +65,19 @@ export function useInterviewActions(id: string) {
         unwrap(api.POST("/api/v1/interviews/{interview_id}/answer", { params, body })),
       onSuccess: onResult,
     }),
+    transcribe: useMutation({
+      mutationFn: (wav: Blob) => {
+        const form = new FormData();
+        form.append("file", wav, "answer.wav");
+        return unwrap(
+          api.POST("/api/v1/interviews/{interview_id}/answer-audio", {
+            params,
+            body: { file: "" }, // only for the type, the next line sends the form
+            bodySerializer: () => form,
+          }),
+        );
+      },
+    }),
     skip: useMutation({
       mutationFn: (body: Schemas["TurnRequest"]) =>
         unwrap(api.POST("/api/v1/interviews/{interview_id}/skip", { params, body })),

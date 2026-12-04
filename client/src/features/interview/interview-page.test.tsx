@@ -34,6 +34,7 @@ test("from the first question to a follow-up", async () => {
   expect(calls.find((call) => call.route.endsWith("/answer"))?.body).toEqual({
     turn_id: "t1",
     text: "It is sorted.",
+    mode: "text",
   });
 
   await user.click(screen.getByRole("button", { name: "Next question" }));
