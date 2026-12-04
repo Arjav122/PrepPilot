@@ -24,7 +24,7 @@ Read this first in every session, after `CLAUDE.md`.
 - [x] Minimal API with `/health`, tests, and a multi-stage non-root image
 - [x] CI: server checks, full Docker stack, gitleaks over the whole history
 - [x] PR template, README skeleton, first decisions, study guide
-- [ ] CI green on the branch
+- [x] CI green on the branch (server checks, full Docker stack, secret scan)
 - [ ] `docker compose up` checked on the laptop (blocked, see below)
 - [ ] GitHub hygiene: description, topics, milestones, issues (needs `gh`)
 - [ ] PR opened, merged and tagged `v0.0.0` (needs `gh`)
