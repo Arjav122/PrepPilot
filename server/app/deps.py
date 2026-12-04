@@ -1,0 +1,123 @@
+"""Shared FastAPI dependencies: database session, current user, rate limits, pagination."""
+
+import logging
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Query, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from limits import RateLimitItem, parse
+from limits.aio.storage import MemoryStorage, RedisStorage
+from limits.aio.strategies import FixedWindowRateLimiter
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import get_settings
+from app.db import SessionLocal
+from app.models import User
+from app.security import AuthError, decode_token
+
+logger = logging.getLogger(__name__)
+
+# --- Database ---
+
+
+async def get_db() -> AsyncIterator[AsyncSession]:
+    """One session per request. Anything not committed is rolled back."""
+    async with SessionLocal() as session:
+        yield session
+
+
+Db = Annotated[AsyncSession, Depends(get_db)]
+
+# --- Who is calling ---
+
+bearer = HTTPBearer(auto_error=False)
+
+
+async def current_user(
+    db: Db, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+) -> User:
+    """Load the user from the database every time, so deactivation works at once."""
+    if credentials is None:
+        raise AuthError("Not authenticated")
+    user_id, _ = decode_token(credentials.credentials, "access")
+    user = await db.get(User, user_id)
+    if user is None or not user.is_active:
+        raise AuthError("Invalid or expired token")
+    return user
+
+
+CurrentUser = Annotated[User, Depends(current_user)]
+
+
+async def require_admin(user: CurrentUser) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Admin access required")
+    return user
+
+
+AdminUser = Annotated[User, Depends(require_admin)]
+
+# --- Rate limits ---
+
+
+@lru_cache
+def memory_limiter() -> FixedWindowRateLimiter:
+    return FixedWindowRateLimiter(MemoryStorage())
+
+
+@lru_cache
+def redis_limiter() -> FixedWindowRateLimiter | None:
+    url = get_settings().redis_url
+    if not url:
+        return None
+    storage = RedisStorage(f"async+{url}", implementation="redispy", socket_timeout=2)
+    return FixedWindowRateLimiter(storage)
+
+
+async def _hit(limiter: FixedWindowRateLimiter, limit: RateLimitItem, *key: str) -> float | None:
+    """Count one request. Returns the window's reset time if the limit is used up."""
+    if await limiter.hit(limit, *key):
+        return None
+    return (await limiter.get_window_stats(limit, *key)).reset_time
+
+
+async def enforce_limit(rate: str, scope: str, key: str) -> None:
+    """Raise 429 when `key` made more than `rate` requests, e.g. "10/minute", in this scope."""
+    limit = parse(rate)
+    try:
+        reset_time = await _hit(redis_limiter() or memory_limiter(), limit, scope, key)
+    except Exception:
+        # Redis is down: keep limiting per process rather than block everyone or stop limiting.
+        logger.warning("rate limit store failed, using memory", exc_info=True)
+        reset_time = await _hit(memory_limiter(), limit, scope, key)
+    if reset_time is not None:
+        wait = max(1, round(reset_time - time.time()))
+        raise HTTPException(
+            429, "Too many requests, please try again later", {"Retry-After": str(wait)}
+        )
+
+
+def limit_by_ip(scope: str, setting: str) -> Callable[[Request], Awaitable[None]]:
+    """Dependency for public routes. `setting` names the limit in config.py."""
+
+    async def check(request: Request) -> None:
+        ip = request.client.host if request.client else "unknown"
+        await enforce_limit(getattr(get_settings(), setting), scope, ip)
+
+    return check
+
+
+# --- Pagination ---
+
+
+@dataclass
+class Page:
+    limit: Annotated[int, Query(ge=1, le=100)] = 20
+    offset: Annotated[int, Query(ge=0)] = 0
+
+
+Pagination = Annotated[Page, Depends()]

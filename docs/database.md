@@ -1,0 +1,73 @@
+# Database
+
+PostgreSQL holds everything except vectors. Models are in `server/app/models.py`, migrations in
+`server/alembic/versions`. A test fails when the two differ.
+
+```mermaid
+erDiagram
+    users ||--o{ refresh_tokens : has
+    users ||--o{ password_resets : has
+    users ||--o{ resumes : owns
+    users ||--o{ job_descriptions : owns
+    users ||--o{ matches : owns
+    users ||--o{ bookmarks : owns
+    users ||--o{ quiz_attempts : owns
+    users ||--o{ interview_sessions : owns
+    users ||--o{ topic_mastery : has
+    users |o--o{ usage_logs : "may cause"
+    resumes ||--o{ matches : "compared in"
+    job_descriptions ||--o{ matches : "compared in"
+    resumes |o--o{ interview_sessions : "used in"
+    job_descriptions |o--o{ interview_sessions : "used in"
+    interview_sessions ||--o{ turns : contains
+    interview_sessions |o--o| turns : "current turn"
+    questions ||--o{ bookmarks : "saved in"
+    knowledge_chunks {
+        uuid id PK "same id in Qdrant"
+        text content
+        string content_hash
+    }
+    quiz_items {
+        uuid id PK
+        jsonb options "exactly 4"
+        int correct_index "0 to 3"
+    }
+    users {
+        uuid id PK
+        string email UK "lower case"
+        string role "user or admin"
+    }
+    turns {
+        uuid id PK
+        int index "unique per session"
+        jsonb scores
+    }
+```
+
+## Rules the database enforces
+
+- Ids are UUIDs, so they cannot be guessed or counted. Times are `timestamptz`.
+- Fixed sets of values (role, difficulty, status and so on), score ranges and "four options" are
+  CHECK constraints. A bug in the code cannot store an invalid value.
+- Uniqueness: email, one match per resume and JD, one turn per index in a session, one bookmark per
+  user and question, one mastery row per user and topic.
+
+## What happens on delete
+
+| Deleted | Effect |
+|---|---|
+| user | all owned rows are deleted (`CASCADE`); `usage_logs` rows stay with an empty `user_id`, so cost totals stay right |
+| resume or job description | its matches are deleted; interview sessions stay, with an empty reference |
+| interview session | its turns are deleted |
+
+## Commands
+
+```powershell
+cd server
+uv run alembic upgrade head                              # apply migrations
+uv run alembic revision --autogenerate -m "what changed" # then read and edit the file
+uv run alembic downgrade -1                              # undo the last one
+```
+
+Always read a generated migration. The first one left out the `current_turn_id` foreign key
+without any error, because two tables point at each other, so it was added by hand.

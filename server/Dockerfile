@@ -11,11 +11,13 @@ FROM python:3.12-slim
 RUN useradd --create-home --uid 10001 preppilot
 WORKDIR /srv
 COPY --from=build /srv/.venv ./.venv
+COPY alembic.ini ./
+COPY alembic ./alembic
 COPY app ./app
 ENV PATH=/srv/.venv/bin:$PATH PYTHONUNBUFFERED=1
 USER preppilot
 EXPOSE 8000
-HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \
   CMD ["python", "-c", "import os, urllib.request as r; r.urlopen('http://127.0.0.1:' + os.getenv('PORT', '8000') + '/health', timeout=2)"]
-# Hosts such as Render choose the port through PORT.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]
+# Migrations run first, so the code never meets an old schema. Hosts such as Render set PORT.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --no-access-log"]

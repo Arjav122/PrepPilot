@@ -75,3 +75,61 @@ One section per decision: context, decision, alternatives, consequences.
 - **Consequences:** voice quality depends on the user's browser. Speaking analytics skip the
   long-pause metric when the transcript has no timestamps, as the brief already allows.
 - **Status:** open. To be decided before Phase 6 starts; nothing earlier depends on it.
+
+## 8. Rate limits with `limits`, not `slowapi`
+
+- **Context:** the brief names slowapi. Login must also be limited per email, which is in the
+  request body, and slowapi's decorators choose the key before the body is read. Its Redis storage
+  is also synchronous, so each check would block the event loop.
+- **Decision:** use `limits`, the library slowapi is built on, through its async API. One function,
+  `enforce_limit(rate, scope, key)`, serves all limits. If Redis fails, it counts in memory.
+- **Alternatives:** slowapi for IP limits and custom code for email limits: two mechanisms for one
+  job.
+- **Consequences:** one dependency fewer and the same algorithm and storage. Fixed windows allow a
+  short burst of up to twice the limit around a window boundary, which is fine here.
+
+## 9. argon2id with 19 MB per hash
+
+- **Context:** the library default uses 64 MB per hash. The free host has 512 MB in total.
+- **Decision:** OWASP's minimum for argon2id: 19 MB, two passes, one thread.
+- **Alternatives:** the default, where a handful of simultaneous logins could exhaust the memory.
+- **Consequences:** still a recommended setting, and every hash stores its own parameters, so they
+  can be raised later without breaking existing passwords.
+
+## 10. Tokens: short JWTs plus single-use refresh tokens
+
+- **Context:** a stolen token should be useful for as short as possible.
+- **Decision:** access tokens last 15 minutes and are not stored. Refresh tokens last 7 days, are
+  stored by id and work once. If an old one is used again, someone has a copy, so all sessions of
+  that user end.
+- **Alternatives:** server-side sessions (simple to revoke, but a cookie across two domains is
+  awkward with Vercel and Render), or long-lived JWTs (cannot be revoked).
+- **Consequences:** after a password change, an access token that was already issued works for up to
+  15 minutes. Deactivating a user works at once, because the user is loaded on every request. Two
+  browser tabs refreshing with the same token would look like theft, so the client must let only one
+  tab refresh at a time (Phase 5).
+
+## 11. Registration says when an email is taken
+
+- **Context:** login and forgotten-password answers never reveal whether an account exists.
+- **Decision:** registration does, with a 409, because a user who forgot they have an account needs
+  to know. It is limited to 5 per hour per IP.
+- **Alternatives:** always answer "check your email", which needs email verification for everyone.
+- **Consequences:** someone can slowly test single addresses.
+
+## 12. Tests commit for real and empty the tables
+
+- **Context:** tests need isolation, but some check two requests at the same time.
+- **Decision:** every test starts by truncating all tables of a separate `_test` database, built by
+  the real migrations.
+- **Alternatives:** wrapping each test in a transaction that is rolled back. Faster, but everything
+  then shares one connection, so row locks and races cannot be tested.
+- **Consequences:** a few milliseconds more per test. The setup refuses to run on a database whose
+  name does not end in `_test`.
+
+## 13. httpx2 in tests
+
+- **Context:** the brief names httpx. The current OpenAI SDK and Starlette use its successor, httpx2.
+- **Decision:** use httpx2 in the tests, for calling our API and for faking OpenAI's HTTP answers.
+- **Alternatives:** both libraries side by side.
+- **Consequences:** the same API, one client library to know.

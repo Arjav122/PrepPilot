@@ -4,7 +4,19 @@ version = "0.0.0"
 description = "PrepPilot API: AI interview prep with hybrid RAG and a stateful interviewer agent"
 requires-python = "==3.12.*"
 dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "fastapi>=0.165.1",
+    "limits>=5.8.0",
+    "openai>=3.63.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.4",
+    "pydantic[email]>=2.14.4",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.34",
+    "qdrant-client>=1.20.0",
+    "redis>=8.2.0",
+    "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn>=0.55.0",
 ]
 
@@ -18,8 +30,13 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "S", "RUF"]
 
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"] # the migrations folder has the same name as the library
+
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"] # assert is how pytest works
+# assert is how pytest works, and test passwords are not secrets
+"tests/*" = ["S101", "S105", "S106", "S107"]
+"tests/conftest.py" = ["S101", "E402"] # environment variables are set before the imports
 
 [tool.mypy]
 strict = true
@@ -29,14 +46,21 @@ files = ["app", "tests"]
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
+# One event loop for the whole run, because the database pool is tied to its loop.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
+    "httpx2>=2.17.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
+
+[tool.coverage.run]
+source = ["app"]
+concurrency = ["thread", "greenlet"] # SQLAlchemy's async engine runs in greenlets
