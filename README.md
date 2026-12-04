@@ -8,8 +8,12 @@ PrepPilot runs mock interviews grounded in your own resume, the job description 
 targeting, and a curated knowledge base. An interviewer agent asks questions, follows up on
 shallow answers, scores each answer against a rubric and shows an ideal answer with citations.
 
-> **Status: under construction.** The journey from sign-up to the interview report works in the
-> browser on your own computer. It is not online yet. The rest is built phase by phase, see
+**Live: https://preppilot-peach.vercel.app** (free hosting: after a quiet time the first request takes
+about a minute)
+
+> **Status: under construction.** The journey from sign-up to the interview report works, online and on
+> your own computer. The live site still runs with the offline stand-in for the language model, so its
+> questions and scores are simple. The rest is built phase by phase, see
 > [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Features

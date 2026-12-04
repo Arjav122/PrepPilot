@@ -5,11 +5,11 @@ Read this first in every session, after `CLAUDE.md`.
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation | Done, `v0.0.0` |
-| 1 | Backend core, auth, first deploy | Done, `v0.1.0`; first deploy waits for accounts (issue 9) |
+| 1 | Backend core, auth, first deploy | Done, `v0.1.0` |
 | 2 | Knowledge base, hybrid retrieval | Done, `v0.2.0` |
 | 3 | Resume/JD parsing, match | Done, `v0.3.0` |
 | 4 | Interviewer agent, evaluator | Done, `v0.4.0` |
-| 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live deploy waits for accounts (issues 9 and 30) |
+| 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
 | 6 | Voice, practice, dashboard, settings, admin | Not started |
 | 6.5 | Important questions, quizzes | Not started |
 | 6.6 | DSA round, speaking analytics, resume bullets | Not started |
@@ -43,14 +43,12 @@ Read this first in every session, after `CLAUDE.md`.
 - [x] Docs, study guide, deployment steps
 - [x] Checked in Docker: register, profile, reset email in Mailpit, delete
 - [x] CI green on the branch (87 tests, 97% coverage of `app/` in the local run)
-- [ ] First deploy of API and database (needs accounts, see `deployment.md`)
+- [x] First deploy of API and database (2026-12-04, during Phase 5)
 - [x] PR, merge, tag `v0.1.0`
 
 Not done in this phase, on purpose:
 
-- `services/speech.py` moves to Phase 6, where the voice routes use it (decision 7 is still open).
-- The OpenAI code was tested against a fake HTTP server, not the real API. It needs one real call
-  once a key is in `.env`.
+- `services/speech.py` moves to Phase 6, where the voice routes use it.
 
 ## Phase 2: Knowledge base, hybrid retrieval
 
@@ -66,8 +64,6 @@ Not done in this phase, on purpose:
 
 Not done in this phase, on purpose:
 
-- The index holds vectors of the fake provider. Real embeddings need one ingest with
-  `LLM_PROVIDER=openai`, after the owner agrees to the cost (well under one cent).
 - `eval/run_eval.py` comes in Phase 8. No search quality numbers are published before that.
 
 ## Phase 3: Resume and JD parsing, match
@@ -104,8 +100,8 @@ The follow-up limits in `evaluator.is_shallow` are a first guess until Phase 8.
 - [x] 26 client tests; CI jobs for the client, the API types and the client image
 - [x] Whole journey checked in a real browser against Docker, at 375, 768 and 1280 pixels
 - [x] Docs, study guide, PR with green CI
-- [ ] Client on Vercel, API on Render (needs accounts, `deployment.md`). The milestone "works on the live
-      URL" is open until then.
+- [x] Client on Vercel, API on Render, data in Supabase and Qdrant Cloud
+- [x] Whole journey on the live URL: upload, match, interview with follow-ups, reload in the middle, report
 
 Found in the browser and fixed, each with a test: a pasted job was ignored without a click on "Use this
 job"; logging out landed on the login page; a failed refresh replaced a loaded page with an error; the
@@ -124,11 +120,19 @@ Phase 8.
 - Questions about projects were too general. The prompt now asks about one technology or feature of the
   project, and the model sees the questions asked earlier.
 
+## First deploy (2026-12-04)
+
+Two things only showed up on the live site, and both are fixed:
+
+- The per-IP rate limits could be dodged with an invented `X-Forwarded-For` header (decision 35).
+- In windows narrower than 640 pixels the logo in the app's header was squeezed away and half the name
+  was left. The browser tests of Phase 7 should look at the header at this width.
+
 ## Next steps
 
-1. **Owner, together with Claude:** create the accounts and put the app online (`deployment.md`, issues 9
-   and 30): Supabase, Qdrant Cloud, Render, Vercel.
-2. Then start `phase-6-voice-practice` from `main`. Voice output uses the browser's voice (decision 7).
+1. Start `phase-6-voice-practice` from `main`. Voice output uses the browser's voice (decision 7).
+2. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
+   interview, so set a monthly limit at OpenAI first.
 
 ## Remember for later phases
 

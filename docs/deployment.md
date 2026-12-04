@@ -1,8 +1,14 @@
 # Deployment
 
-Status: **not deployed yet.** These steps were written from the hosts' documentation on
-2026-12-04. Labels in the dashboards may differ a little; this file is corrected during the first
-real deploy.
+Status: **live since 2026-12-04**, with the offline stand-in for the language model.
+
+| | |
+|---|---|
+| Website | https://preppilot-peach.vercel.app |
+| API | https://preppilot-api-opgf.onrender.com |
+| Regions | API and Postgres in Singapore, vectors in Seoul (the closest free region) |
+
+Every merge into `main` deploys both. The steps below were corrected during the first deploy.
 
 | Part | Host | Free tier (2026-12-04) | Watch out |
 |---|---|---|---|
@@ -22,28 +28,30 @@ next one.
 
 1. Sign up at https://supabase.com and create a project. Pick the region closest to your users, and
    the same area for every other service.
-2. Let it generate the database password and save it in your password manager. A password with only
-   letters and digits avoids having to percent-encode it in the URL.
+2. Let it generate the database password and save it in your password manager.
 3. Turn off the Data API: project, **Integrations**, **Data API**, **Enable Data API** off. The app
    uses only the database. Left on, Supabase would offer our tables through a second public API.
 4. Check the Postgres version under project settings. If the major version is not 17, tell Claude,
    because local and CI use 17.
 5. Click **Connect** and copy the **Session pooler** string (port 5432). Not the direct one, which
    is IPv6 only on the free tier, and not the transaction pooler (port 6543).
-6. Put the password into it and add `?sslmode=require` at the end. This is `DATABASE_URL`.
+6. Remove `:[YOUR-PASSWORD]` from it and add `?sslmode=require` at the end. This is `DATABASE_URL`. The
+   password goes into a variable of its own, `PGPASSWORD`, which the Postgres driver reads by itself. So it
+   is pasted into an empty box, and special characters need no encoding.
 
 ## 2. Qdrant Cloud
 
 1. Sign up at https://cloud.qdrant.io and create a **free** cluster in a nearby region.
-2. Copy the cluster URL and add `:6333`. This is `QDRANT_URL`.
-3. On the cluster page, **API Keys**, **Create**. It is shown once. This is `QDRANT_API_KEY`. Note
-   the expiry date in your calendar.
+2. The key appears right after creating the cluster, and only once. This is `QDRANT_API_KEY`. Note the
+   expiry date in your calendar. A new one is made on the cluster page under **API Keys**.
+3. Copy the cluster URL and add `:6333`. This is `QDRANT_URL`.
 
 ## 3. Render
 
 1. Sign up at https://render.com with GitHub and allow access to the PrepPilot repository only.
-2. **New**, **Web Service**, choose the repository. Branch `main`, language **Docker**, root
-   directory `server`, instance type **Free**.
+2. **New**, **Web Service**, choose the repository. If the list is empty, the tab **Public Git Repository**
+   works too, including automatic deploys. Branch `main`, language **Docker**, root directory `server`.
+   Instance type **Free**: a paid one is preselected.
 3. Under advanced settings, health check path: `/health`. Not `/ready`: a database outage should not
    make Render restart the API. Set auto-deploy to run only after CI checks pass, if offered.
 4. Add the environment variables:
@@ -51,18 +59,14 @@ next one.
 | Variable | Value |
 |---|---|
 | `APP_ENV` | `production` |
-| `DATABASE_URL` | from step 1 |
+| `DATABASE_URL`, `PGPASSWORD` | from step 1 |
 | `QDRANT_URL`, `QDRANT_API_KEY` | from step 2 |
-| `JWT_SECRET` | output of the command below |
+| `JWT_SECRET` | click **Generate** next to the empty box |
 | `LLM_PROVIDER` | `fake` for now |
 | `RERANKER` | `none`: it needs far more CPU than the free tier has (decision 17) |
 | `CORS_ORIGINS`, `PUBLIC_APP_URL` | `http://127.0.0.1:5173` until step 6 |
 | `FORWARDED_ALLOW_IPS` | `*`, so the API knows that the visitor came over HTTPS |
 | `CLIENT_IP_HEADER` | `CF-Connecting-IP`, the visitor's address for the rate limits (decision 35) |
-
-```powershell
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
 
 5. Create the service. The container applies the migrations, then starts the API.
 
@@ -94,22 +98,22 @@ way.
 
 ## 5. Load the knowledge base
 
-Run this once from your laptop, and again after changing anything in `server/knowledge/`. It uses the
-code on your laptop and writes to the production stores. Put the production values into this
-terminal only, not into `.env`, and close the terminal afterwards:
+Do this once, after changing anything in `server/knowledge/`, and after changing `LLM_PROVIDER`, because
+vectors of two models cannot be mixed (decision 16). The API loads it itself while starting, so no
+password leaves Render:
 
-```powershell
-cd server
-$env:DATABASE_URL = Read-Host "Supabase DATABASE_URL"
-$env:QDRANT_URL = Read-Host "Qdrant Cloud URL"
-$env:QDRANT_API_KEY = Read-Host "Qdrant Cloud key"
-$env:LLM_PROVIDER = "fake"
-uv run python -m scripts.ingest
+1. Render, **Settings**, **Docker Command**, and save this. Render splits the text itself, so it must have
+   no quotes:
+
+```text
+/bin/sh -c alembic upgrade head && python -m scripts.ingest && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --no-access-log
 ```
 
-`LLM_PROVIDER` must be the same as on Render. Run it again after changing it there, because vectors
-of two models cannot be mixed (decision 16). If the Qdrant cluster is gone, create a new one and add
-`--rebuild`.
+2. Wait until the log says `Knowledge base version …` and the deploy is live.
+3. Empty the field again and save. Otherwise every start takes longer.
+
+If the Qdrant cluster is gone, create a new one and write `scripts.ingest --rebuild`. An admin button
+replaces these steps in Phase 6.
 
 ## 6. Vercel
 
@@ -120,8 +124,15 @@ of two models cannot be mixed (decision 16). If the Qdrant cluster is gone, crea
 3. Add the environment variable `VITE_API_URL` with the Render address, for example
    `https://YOUR-SERVICE.onrender.com`, without a slash at the end. It is public: it ends up in the page.
 4. **Deploy**, and copy the address of the site.
-5. Back in Render, set `CORS_ORIGINS` and `PUBLIC_APP_URL` to that address, without a slash at the end.
-   Render restarts the API. Without this step the browser blocks every request.
+5. Back in Render, set `CORS_ORIGINS` and `PUBLIC_APP_URL` to that address, without a slash at the end, and
+   save with **Save, rebuild, and deploy**. Without this step the browser blocks every request. Check it
+   with the command below; it must print the website's address. In the first deploy the API still used the
+   old value after this, and **Manual Deploy**, **Deploy latest commit** helped.
+
+```powershell
+curl.exe -si "$api/health" -H "Origin: https://YOUR-SITE.vercel.app" | Select-String "allow-origin"
+```
+
 
 Vercel also builds a preview for every pull request. Previews have other addresses, which the API does
 not accept, so only the main site works. That is intended.
@@ -133,6 +144,14 @@ not accept, so only the main site works. That is intended.
 3. Start an interview, answer two questions, press "End interview" and read the report.
 4. Reload during a question. The same question must come back.
 5. Open the site on a phone.
+
+## 8. Switch to the real model
+
+Costs money per interview. Do it when the owner decides to.
+
+1. At https://platform.openai.com, set a monthly spending limit for the project of the key.
+2. In Render, add `OPENAI_API_KEY` and change `LLM_PROVIDER` to `openai`.
+3. Load the knowledge base again (step 5).
 
 ## Email
 
