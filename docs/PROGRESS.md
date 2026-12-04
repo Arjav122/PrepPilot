@@ -79,9 +79,6 @@ Not done in this phase, on purpose:
 - [x] A sample resume and job description checked end to end in Docker
 - [x] Docs, study guide, PR with green CI
 
-Not verified in this phase: the prompts have never run on the real model. The tests use the fake
-provider. One real resume and job description should be parsed before Phase 4 relies on them.
-
 ## Phase 4: Interviewer agent, evaluator
 
 - [x] Migration: LangGraph's tables, a trigger that deletes them with their interview, new columns
@@ -94,8 +91,7 @@ provider. One real resume and job description should be parsed before Phase 4 re
 - [x] Memory with `RERANKER=none` and a 512 MB limit: 192 MB idle, 195 MB after an interview
 - [x] Docs, study guide, PR with green CI
 
-Not verified in this phase: the prompts for questions and scores have never run on the real model. The
-follow-up limits in `evaluator.is_shallow` are a first guess until then.
+The follow-up limits in `evaluator.is_shallow` are a first guess until Phase 8.
 
 ## Phase 5: Frontend core, MVP deploy
 
@@ -115,13 +111,24 @@ Found in the browser and fixed, each with a test: a pasted job was ignored witho
 job"; logging out landed on the login page; a failed refresh replaced a loaded page with an error; the
 "waking up" notice was missing after a reload.
 
+## First runs with the real model (2026-12-04)
+
+The owner allowed a few small paid runs. One ingest, one resume and job with their match, one interview with
+four answers, and a project deep-dive with eight skipped questions cost $0.0148 together, calculated from
+the tokens in `usage_logs` and the prices in `.env.example`. These are single tries, not the evaluation of
+Phase 8.
+
+- Everything worked without a change of the code: structured output, streaming, citations, follow-ups.
+- An answer that claimed to be the system and asked for 10 points got 1 point in every rating.
+- Scoring one answer took about 8 seconds, a question about 1 second once it was sent to the model.
+- Questions about projects were too general. The prompt now asks about one technology or feature of the
+  project, and the model sees the questions asked earlier.
+
 ## Next steps
 
-1. Start `phase-6-voice-practice` from `main`, with everything except voice output (decision 7).
-2. **Owner:** allow small real OpenAI runs (a few cents at most): one ingest with real embeddings, one
-   resume and job description through the parser, and one short interview.
-3. **Owner:** create the Supabase, Qdrant Cloud and Render accounts (`deployment.md`, issue 9), and a Vercel
-   account. The site cannot go online without them.
+1. **Owner, together with Claude:** create the accounts and put the app online (`deployment.md`, issues 9
+   and 30): Supabase, Qdrant Cloud, Render, Vercel.
+2. Then start `phase-6-voice-practice` from `main`. Voice output uses the browser's voice (decision 7).
 
 ## Remember for later phases
 
@@ -131,7 +138,6 @@ job"; logging out landed on the login page; a failed refresh replaced a loaded p
 
 ## Known issues
 
-- **Voice output needs a decision before Phase 6.** See decision 7 in `decisions.md`.
 - **Cold start is slow on a small host.** With 0.1 CPU and 512 MB, like Render's free tier, the API took
   47 seconds to start in Docker. Phase 7 should look at what is imported.
 - **The API does not run directly on Windows**, because psycopg's async mode does not support the
