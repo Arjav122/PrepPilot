@@ -36,6 +36,7 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | `POST /auth/logout` | public | always 204 |
 | `POST /auth/forgot-password` | public | always 202; 3 per hour per email |
 | `POST /auth/reset-password` | public | the link works once, for 30 minutes; ends all sessions |
+| `POST /auth/demo` | public | a new private account with sample data, deleted after a day; 5 per hour per IP |
 | `GET`, `PATCH /users/me` | user | profile |
 | `POST /users/me/password` | user | ends other sessions and returns new tokens |
 | `GET /users/me/export` | user | all stored data as JSON |
@@ -50,15 +51,27 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | `POST /interviews` | user | `{preset}` or `{type, role, difficulty, num_questions}`, plus `resume_id?`, `jd_id?`; 5 per day (India time) |
 | `GET /interviews`, `GET /interviews/{id}` | owner | one interview comes with its turns |
 | `GET /interviews/{id}/stream` | owner | the next question as events, see below |
-| `POST /interviews/{id}/answer` | owner | `{turn_id, text}`; scores, feedback, ideal answer, sources, `finished` |
+| `POST /interviews/{id}/answer` | owner | `{turn_id, text, mode?}`, mode is `text` or `voice`; scores, feedback, ideal answer, sources, `finished` |
+| `POST /interviews/{id}/answer-audio` | owner | multipart field `file`, WAV, see below; returns `{text, duration_s}` and changes nothing; 10 per minute |
 | `POST /interviews/{id}/skip` | owner | `{turn_id}`; counts as zero and shows the ideal answer |
 | `POST /interviews/{id}/hint` | owner | `{turn_id}`; one per question, one point less |
 | `POST /interviews/{id}/finish` | owner | ends it now; again returns the same report |
 | `GET /interviews/{id}/report` | owner | 409 while it is active |
+| `GET /practice/today` | user | five questions, with the result of those answered today |
+| `POST /practice/{question_id}/answer` | user | `{text}`; scores, feedback, ideal answer, sources; 30 per day |
+| `GET /dashboard` | user | score trend, topics, this week, streak, last interviews |
+| `GET /admin/usage?days=14` | admin | calls, cost and cache hits per day, and by feature; up to 90 days |
+| `POST /admin/reingest` | admin | reads `server/knowledge/` again, see `deployment.md` |
 | `GET /health` | public | the process runs |
 | `GET /ready` | public | Postgres, Qdrant and, if configured, Redis answer |
 
 Stream, answer, skip and hint share a limit of 30 a minute.
+
+## Spoken answers
+
+`answer-audio` accepts one format: WAV with one channel, 16 bits and 16,000 samples per second, at most
+120 seconds (decision 36). It only turns speech into text. The client shows the text, the user corrects
+it, and it is sent to `/answer` with `"mode": "voice"`. The recording is never stored.
 
 ## The interview stream
 

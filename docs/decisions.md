@@ -68,12 +68,13 @@ One section per decision: context, decision, alternatives, consequences.
   Realtime API, not `/v1/audio/speech`. `whisper-1`, the only model documented with word
   timestamps, shuts down on 26 February 2027.
 - **Decision:** make the browser's `speechSynthesis` the default voice (free, no server work; the
-  brief already has it as the fallback) and keep `synthesize()` in the provider interface so a
-  hosted voice can be added. `OPENAI_TTS_MODEL` is therefore empty by default.
+  brief already has it as the fallback). The audio route for questions, its settings and
+  `synthesize()` are left out: code that nothing calls would only have to be maintained.
 - **Alternatives:** (a) the Realtime API: better voice, but a more complex integration at a
   higher cost; (b) another vendor's text-to-speech: simple, but one more account and key.
 - **Consequences:** voice quality depends on the user's browser. Speaking analytics skip the
-  long-pause metric when the transcript has no timestamps, as the brief already allows.
+  long-pause metric when the transcript has no timestamps, as the brief already allows. A hosted
+  voice would need a new route and a cache for the sound.
 - **Status:** decided by the owner on 2026-12-04: the browser's voice.
 
 ## 8. Rate limits with `limits`, not `slowapi`
@@ -370,3 +371,60 @@ One section per decision: context, decision, alternatives, consequences.
   limits: registering and guessing one password for many accounts would be unlimited.
 - **Consequences:** The setting belongs to the host. After moving to another one, repeat the check in
   `docs/deployment.md`, step 4.
+
+## 36. Recordings are uploaded as WAV, and only turned into text
+
+- **Context:** transcription is paid by the minute. Browsers record WebM or MP4, where a small file can be
+  very long, and the server cannot see the length without decoding it. The brief has `answer-audio`
+  transcribe and score in one step.
+- **Decision:** the client converts the recording to WAV with 16 kHz, one channel and 16 bits. The server
+  accepts only that, so the size proves the length. The route returns the text. The user checks it and sends
+  it as an answer.
+- **Alternatives:** (a) decoding on the server with ffmpeg: a large program in the image that reads hostile
+  files; (b) trusting the length the client claims: anyone can claim one second; (c) scoring at once: a
+  misheard word would cost points.
+- **Consequences:** uploads are larger, up to 3.8 MB for two minutes. Pauses can later be measured from the
+  samples, without timestamps from the model (Phase 6.6).
+
+## 37. Practice repeats topics, not single questions
+
+- **Context:** the brief asks for a simplified SM-2 and five questions a day from weak topics.
+- **Decision:** each topic has an ease, an interval and a due date. The set mixes three topics. A good answer
+  before the topic is due does not move the date; a bad one does. Practice answers have their own table,
+  `practice_answers`, which the brief's data model does not have: without it there would be no feedback to
+  look back at, no streak and no way to avoid repeated questions.
+- **Alternatives:** a schedule per question, as in flashcard apps. With 80 questions and free answers it
+  would train the memory for our texts.
+- **Consequences:** one lucky answer can send a topic away for a while. It starts with one day, so the damage
+  is small. The set is cached under the date and the number of finished interviews, so a new interview
+  brings a new set that keeps what was answered today.
+
+## 38. Every visitor gets a private demo account
+
+- **Context:** the brief has one demo user with a password from the environment and a seed script.
+- **Decision:** `POST /auth/demo` creates a new account with a sample resume, job, match and three finished
+  interviews. It has no password and an address that cannot receive mail. New demo accounts delete those that
+  are older than a day. Five per hour and address, three interviews a day each.
+- **Alternatives:** the shared user. Each visitor would see what the others typed, the daily limit would be
+  used up by the first ones, and password, name and deletion would need special rules.
+- **Consequences:** no seeding, no secret (`DEMO_PASSWORD`, `scripts/seed_demo.py` and `ADMIN_EMAIL` are
+  gone). Opening the demo writes about 20 rows. The scores in the sample are written by hand in
+  `knowledge/demo.json`, and the notice on every page says that it is sample data.
+
+## 39. The first admin is made with one SQL statement
+
+- **Context:** someone has to be the first admin. The brief has `ADMIN_EMAIL` for a seed script.
+- **Decision:** `UPDATE users SET role = 'admin'` in the database (`deployment.md`, step 9).
+- **Alternatives:** giving the role to whoever registers with the configured address. We do not verify
+  addresses, so a stranger could register with it first.
+- **Consequences:** only people who can write to the database can make admins.
+
+## 40. The cache hit rate counts only what can be cached
+
+- **Context:** the usage table has a row per model call, and most features never look into the cache.
+- **Decision:** the rate on the admin page is hits divided by lookups, for searches and matches only. A search
+  answered from the cache writes a row too, with `cache_hit` and no cost.
+- **Alternatives:** hits divided by all calls. It would fall when people answer more questions, although the
+  cache works the same.
+- **Consequences:** the number says how often an embedding was saved. It says nothing about the cost of
+  scoring, which is the largest part.

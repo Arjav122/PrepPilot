@@ -21,21 +21,29 @@ about a minute)
 Working today:
 
 - Resume and job description match score with a skill-gap report
-- Text interviews: technical, HR, mixed and project deep-dive, with streamed questions and follow-ups
+- Interviews by text or voice: technical, HR, mixed and project deep-dive, with streamed questions and
+  follow-ups
 - Rubric scores, feedback and ideal answers that cite their sources
 - A report with scores per question and topic, and what to do next
+- Daily practice with spaced repetition, and a dashboard with score trend, weak topics and streak
+- A demo without an account: every visitor gets private sample data
+- Export or delete everything you stored; usage and cost figures for the admin
 
 Planned:
 
-- Voice interviews with speaking analytics, and a DSA approach round
-- Daily practice with spaced repetition, a question bank and quizzes
+- Speaking analytics, and a DSA approach round
+- A question bank and quizzes
 - Better resume bullets for a job
 
 | Setup | Feedback |
 |---|---|
 | ![Resume, match score and interview presets](docs/assets/setup.png) | ![Scores, feedback and a strong answer](docs/assets/feedback.png) |
 
-The pictures show the offline AI provider, which gives simple canned feedback.
+| Dashboard | Voice interview |
+|---|---|
+| ![Streak, score trend and topics](docs/assets/dashboard.png) | ![A question with the microphone button](docs/assets/voice.png) |
+
+The pictures show sample data and the offline AI provider, which gives simple canned feedback.
 
 ## Tech stack
 
@@ -67,6 +75,8 @@ docker compose up --build
 | Mailpit inbox | http://127.0.0.1:8025 |
 
 Add Redis with `docker compose --profile redis up --build`.
+
+To look around without signing up, press **Try the demo** on the first page.
 
 Load the knowledge base (notes and questions) once the stack is running, and again after editing
 anything in `server/knowledge/`:
