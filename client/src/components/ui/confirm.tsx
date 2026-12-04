@@ -1,19 +1,24 @@
 import { AlertDialog } from "radix-ui";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "./button";
+import { Field, Input } from "./field";
 
 interface Props {
   trigger: ReactNode;
   title: string;
   text: string;
   action: string;
+  /** Has to be typed first. For the few things that destroy a lot. */
+  word?: string;
   onConfirm: () => void;
 }
 
 /** Asks before something that cannot be undone. */
-export function Confirm({ trigger, title, text, action, onConfirm }: Props) {
+export function Confirm({ trigger, title, text, action, word, onConfirm }: Props) {
+  const [typed, setTyped] = useState("");
+  const ready = word === undefined || typed.trim().toLowerCase() === word;
   return (
-    <AlertDialog.Root>
+    <AlertDialog.Root onOpenChange={() => setTyped("")}>
       <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-foreground/30" />
@@ -22,12 +27,26 @@ export function Confirm({ trigger, title, text, action, onConfirm }: Props) {
           <AlertDialog.Description className="mt-2 text-sm text-muted">
             {text}
           </AlertDialog.Description>
+          {word !== undefined && (
+            <div className="mt-4">
+              <Field label={`Type "${word}" to confirm`}>
+                {(ids) => (
+                  <Input
+                    {...ids}
+                    value={typed}
+                    autoComplete="off"
+                    onChange={(event) => setTyped(event.target.value)}
+                  />
+                )}
+              </Field>
+            </div>
+          )}
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialog.Cancel asChild>
               <Button variant="secondary">Cancel</Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
-              <Button variant="danger" onClick={onConfirm}>
+              <Button variant="danger" disabled={!ready} onClick={onConfirm}>
                 {action}
               </Button>
             </AlertDialog.Action>

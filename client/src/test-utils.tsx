@@ -6,6 +6,7 @@ import { RouterProvider } from "react-router/dom";
 import { vi } from "vitest";
 import { routes } from "@/app/routes";
 import type { Interview, Turn } from "@/features/interview/queries";
+import type { Schemas } from "@/lib/api";
 import { saveTokens } from "@/lib/auth";
 
 type Handler = (body: unknown) => unknown;
@@ -14,6 +15,9 @@ type Handler = (body: unknown) => unknown;
 export function fakeApi(handlers: Record<string, Handler>) {
   const calls: { route: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
+    if (input.url.endsWith("/users/me") && input.method === "GET" && !handlers["GET /users/me"]) {
+      return Response.json(user()); // the header asks for it on every page
+    }
     const route = `${input.method} ${new URL(input.url).pathname.replace("/api/v1", "")}`;
     // jsdom cannot read a form with a file back, so only its type is recorded.
     const type = input.headers.get("Content-Type") ?? "";
@@ -46,6 +50,18 @@ export function renderApp(path: string, { signedIn = true } = {}) {
     </QueryClientProvider>,
   );
   return router;
+}
+
+export function user(changes: Partial<Schemas["UserOut"]> = {}): Schemas["UserOut"] {
+  return {
+    id: "u1",
+    email: "asha@example.com",
+    full_name: "Asha Rao",
+    role: "user",
+    is_demo: false,
+    created_at: "2026-12-01T10:00:00Z",
+    ...changes,
+  };
 }
 
 export function interview(changes: Partial<Interview> = {}): Interview {

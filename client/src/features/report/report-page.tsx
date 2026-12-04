@@ -41,7 +41,7 @@ export function Component() {
           </p>
         </div>
         <Button asChild>
-          <Link to="/app/setup">Practise again</Link>
+          <Link to="/app/setup">New interview</Link>
         </Button>
       </header>
 
@@ -102,6 +102,11 @@ function Summary({ report }: { report: Schemas["Report"] }) {
       <div className="space-y-4 text-sm">
         <Topics title="Strong" names={report.strengths} tone="good" />
         <Topics title="To practise" names={report.weak_topics} tone="weak" />
+        {report.weak_topics.length > 0 && (
+          <Button asChild size="sm" variant="secondary">
+            <Link to="/app/practice">Practise weak topics</Link>
+          </Button>
+        )}
         <div>
           <h2 className="font-medium">What to do next</h2>
           <ul className="mt-1.5 list-disc space-y-1 pl-4 text-muted">

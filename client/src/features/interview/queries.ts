@@ -1,13 +1,9 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { forgetProgress } from "@/features/dashboard/queries";
 import { api, unwrap, type Schemas } from "@/lib/api";
 
 export type Interview = Schemas["InterviewOut"];
 export type Turn = Schemas["TurnOut"];
-
-export const interviewsQuery = queryOptions({
-  queryKey: ["interviews"],
-  queryFn: () => unwrap(api.GET("/api/v1/interviews", { params: { query: { limit: 10 } } })),
-});
 
 export function interviewQuery(id: string) {
   return queryOptions({
@@ -48,14 +44,11 @@ export function useInterviewActions(id: string) {
       turns: [...interview.turns.filter((other) => other.id !== turn.id), turn],
     }));
   }
-  async function forgetLists() {
-    await queryClient.invalidateQueries({ queryKey: interviewsQuery.queryKey, exact: true });
-  }
   async function onResult({ turn, finished }: Schemas["AnswerResult"]) {
     showTurn(turn, false);
     if (!finished) return;
     update((interview) => ({ ...interview, status: "finished" }));
-    await forgetLists();
+    await forgetProgress(queryClient);
   }
 
   return {
@@ -93,7 +86,7 @@ export function useInterviewActions(id: string) {
       onSuccess: async (report) => {
         queryClient.setQueryData(reportQuery(id).queryKey, report);
         update((interview) => ({ ...interview, status: report.interview.status }));
-        await forgetLists();
+        await forgetProgress(queryClient);
       },
     }),
   };

@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScoreBar } from "@/components/ui/score";
+import { useStartDemo } from "@/features/auth/queries";
+import { useSignedIn } from "@/lib/auth";
 
 const steps = [
   {
@@ -13,7 +15,7 @@ const steps = [
   {
     icon: MessagesSquare,
     title: "Take the interview",
-    text: "Questions come from your projects, the job and a reviewed question bank. Shallow answers get a follow-up.",
+    text: "Questions come from your projects, the job and a reviewed question bank. Type or speak your answers. Shallow ones get a follow-up.",
   },
   {
     icon: Target,
@@ -36,6 +38,8 @@ const kinds = [
 ] as const;
 
 export function Component() {
+  const signedIn = useSignedIn();
+  const demo = useStartDemo();
   return (
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
@@ -48,13 +52,31 @@ export function Component() {
             follow-ups, scores every answer and shows you what a strong one looks like.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link to="/register">Start your first interview</Link>
-            </Button>
-            <Button asChild size="lg" variant="secondary">
-              <Link to="/login">Log in</Link>
-            </Button>
+            {signedIn ? (
+              <Button asChild size="lg">
+                <Link to="/app">Continue practising</Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild size="lg">
+                  <Link to="/register">Start your first interview</Link>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  loading={demo.isPending}
+                  onClick={() => demo.mutate()}
+                >
+                  Try the demo
+                </Button>
+              </>
+            )}
           </div>
+          {!signedIn && (
+            <p className="mt-3 text-sm text-muted">
+              The demo needs no account and comes with sample data.
+            </p>
+          )}
         </div>
         <Example />
       </section>

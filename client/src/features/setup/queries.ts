@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { interviewsQuery } from "@/features/interview/queries";
+import { forgetProgress } from "@/features/dashboard/queries";
 import { api, unwrap, type Schemas } from "@/lib/api";
 
 const query = { limit: 50 };
@@ -63,7 +63,7 @@ export function useCreateInterview() {
     mutationFn: (body: Schemas["InterviewCreate"]) =>
       unwrap(api.POST("/api/v1/interviews", { body })),
     onSuccess: async (interview) => {
-      await queryClient.invalidateQueries({ queryKey: interviewsQuery.queryKey, exact: true });
+      await forgetProgress(queryClient);
       await navigate(`/app/interview/${interview.id}`);
     },
   });

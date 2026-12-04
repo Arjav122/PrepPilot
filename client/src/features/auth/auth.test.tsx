@@ -37,9 +37,10 @@ test("logging out forgets the session even if the server is down", async () => {
     "GET /interviews": () => page([]),
     "POST /auth/logout": () => Response.error(),
   });
-  const router = renderApp("/app");
+  const router = renderApp("/app/history");
   expect(await screen.findByText("No interviews yet")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Log out" }));
+  await user.click(screen.getByRole("button", { name: "Menu" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Log out" }));
   expect(await screen.findByRole("link", { name: "Sign up" })).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/");
   expect(getRefreshToken()).toBeNull();
