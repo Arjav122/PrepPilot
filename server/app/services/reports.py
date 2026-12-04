@@ -67,7 +67,7 @@ def next_steps(report: dict[str, Any], notes: Sequence[str]) -> list[str]:
     """Concrete things to do next. `notes` are headings behind the weak answers."""
     steps = [f"Read the notes on: {', '.join(notes)}."] if notes else []
     if report["weak_topics"]:
-        steps.append(f"Practise {report['weak_topics'][0]} next.")
+        steps.append(f"Practise this topic next: {report['weak_topics'][0]}.")
     ratings = report["ratings"]
     if ratings:
         weakest = min(ratings, key=lambda name: ratings[name])
