@@ -8,7 +8,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 1 | Backend core, auth, first deploy | Done, `v0.1.0`; first deploy waits for accounts (issue 9) |
 | 2 | Knowledge base, hybrid retrieval | Done, `v0.2.0` |
 | 3 | Resume/JD parsing, match | Done, `v0.3.0` |
-| 4 | Interviewer agent, evaluator | Not started |
+| 4 | Interviewer agent, evaluator | In progress |
 | 5 | Frontend core, MVP deploy | Not started |
 | 6 | Voice, practice, dashboard, settings, admin | Not started |
 | 6.5 | Important questions, quizzes | Not started |
@@ -81,6 +81,17 @@ Not done in this phase, on purpose:
 
 Not verified in this phase: the prompts have never run on the real model. The tests use the fake
 provider. One real resume and job description should be parsed before Phase 4 relies on them.
+
+## Phase 4: Interviewer agent, evaluator
+
+- [ ] Migration: LangGraph's tables, a trigger that deletes them with their interview, new columns
+- [ ] `evaluator.py`: rubric, clamped scores, ideal answer with citations, topic mastery
+- [ ] `reports.py`: session report from the stored turns
+- [ ] `interviewer.py`: plan, ask, wait, evaluate, decide, finish; state saved in Postgres
+- [ ] Routes: presets, create, list, read, stream (SSE), answer, hint, skip, finish, report
+- [ ] Tests: follow-up rules, restart in the middle, failed model calls, double answers, injection
+- [ ] A full interview over HTTP in Docker, including a server restart
+- [ ] Docs, study guide, PR with green CI
 
 ## Next steps
 

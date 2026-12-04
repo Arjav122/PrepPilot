@@ -142,7 +142,7 @@ async def test_recent_source_ids(db: AsyncSession, account: Account) -> None:
         )
         db.add(session)
         await db.flush()
-        db.add(Turn(session_id=session.id, index=0, question="?", source_ids=[source]))
+        db.add(Turn(session_id=session.id, index=0, topic="os", question="?", source_ids=[source]))
     await db.commit()
 
     assert await recent_source_ids(db, account.user.id) == {new}

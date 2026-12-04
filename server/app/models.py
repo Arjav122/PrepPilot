@@ -253,6 +253,8 @@ class InterviewSession(Base):
     report: Mapped[JsonObject | None]
     created_at: Mapped[CreatedAt]
     finished_at: Mapped[Timestamp | None]
+    # Set while a request works on the interview, so that a second one is turned away.
+    busy_until: Mapped[Timestamp | None]
 
 
 class Turn(Base):
@@ -267,6 +269,7 @@ class Turn(Base):
         ForeignKey("interview_sessions.id", ondelete="CASCADE")
     )
     index: Mapped[int]
+    topic: Mapped[str] = mapped_column(String(60))
     question: Mapped[str] = mapped_column(Text)
     is_followup: Mapped[bool] = mapped_column(default=False, server_default="false")
     source_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID), server_default="{}")
@@ -274,6 +277,7 @@ class Turn(Base):
     answer_mode: Mapped[str | None] = mapped_column(String(5))
     delivery: Mapped[JsonObject | None]
     used_hint: Mapped[bool] = mapped_column(default=False, server_default="false")
+    hint: Mapped[str | None] = mapped_column(Text)
     skipped: Mapped[bool] = mapped_column(default=False, server_default="false")
     scores: Mapped[JsonObject | None]
     feedback: Mapped[str | None] = mapped_column(Text)
