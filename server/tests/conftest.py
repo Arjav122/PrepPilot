@@ -204,17 +204,47 @@ QUESTIONS = [
 ]
 
 
+def _quiz(key: str, topic: str, difficulty: str, source: str) -> dict[str, Any]:
+    return {
+        "key": key,
+        "topic": topic,
+        "difficulty": difficulty,
+        "question": f"Question {key}?",
+        "options": [f"Right {key}", "Wrong a", "Wrong b", "Wrong c"],
+        "explanation": f"Because of {key}.",
+        "sources": [source],
+    }
+
+
+QUIZZES = [
+    _quiz("one", "dbms", "easy", "dbms.md#Indexes"),
+    _quiz("two", "dbms", "easy", "dbms.md#Indexes"),
+    _quiz("three", "dbms", "medium", "dbms.md#Indexes"),
+    _quiz("four", "dbms", "hard", "dbms.md#Indexes"),
+    _quiz("five", "os", "medium", "os.md#Deadlocks"),
+]
+
+
 @dataclass
 class KnowledgeFiles:
     folder: Path
 
-    def write(self, notes: dict[str, str], questions: list[dict[str, Any]]) -> None:
+    def write(
+        self,
+        notes: dict[str, str],
+        questions: list[dict[str, Any]],
+        quizzes: list[dict[str, Any]] | None = None,
+    ) -> None:
+        """Without `quizzes`: those of QUIZZES that fit the notes."""
         (self.folder / "notes").mkdir(exist_ok=True)
         for old in (self.folder / "notes").iterdir():
             old.unlink()
         for name, content in notes.items():
             (self.folder / "notes" / name).write_text(content, encoding="utf-8")
-        (self.folder / "questions.json").write_text(json.dumps(questions), encoding="utf-8")
+        if quizzes is None:
+            quizzes = [quiz for quiz in QUIZZES if f"{quiz['topic']}.md" in notes]
+        for name, entries in (("questions", questions), ("quizzes", quizzes)):
+            (self.folder / f"{name}.json").write_text(json.dumps(entries), encoding="utf-8")
 
 
 @pytest.fixture

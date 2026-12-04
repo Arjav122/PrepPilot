@@ -1,0 +1,1604 @@
+[
+  {
+    "key": "cn-osi-router",
+    "topic": "cn",
+    "difficulty": "easy",
+    "question": "On which OSI layer do routers work?",
+    "options": [
+      "Network",
+      "Data link",
+      "Transport",
+      "Application"
+    ],
+    "explanation": "Routers forward packets between networks by IP address, which is the job of the network layer. Switches work on the data link layer.",
+    "sources": [
+      "cn.md#OSI and TCP/IP layers"
+    ]
+  },
+  {
+    "key": "cn-arp",
+    "topic": "cn",
+    "difficulty": "easy",
+    "question": "What is ARP used for?",
+    "options": [
+      "Finding the MAC address for a local IP address",
+      "Finding the IP address for a domain name",
+      "Giving an IP address to a new device",
+      "Finding the shortest route to a network"
+    ],
+    "explanation": "ARP maps a known local IP address to a MAC address. Names are translated by DNS.",
+    "sources": [
+      "cn.md#OSI and TCP/IP layers"
+    ]
+  },
+  {
+    "key": "cn-handshake",
+    "topic": "cn",
+    "difficulty": "easy",
+    "question": "In which order are the messages of the TCP handshake sent?",
+    "options": [
+      "SYN, SYN-ACK, ACK",
+      "SYN, ACK, SYN-ACK",
+      "ACK, SYN, SYN-ACK",
+      "SYN-ACK, SYN, ACK"
+    ],
+    "explanation": "The client sends SYN, the server answers SYN-ACK and the client confirms with ACK. Then both sides know that the other can send and receive.",
+    "sources": [
+      "cn.md#TCP versus UDP"
+    ]
+  },
+  {
+    "key": "cn-status-401",
+    "topic": "cn",
+    "difficulty": "easy",
+    "question": "A request without any login is refused. Which status code fits best?",
+    "options": [
+      "401",
+      "403",
+      "404",
+      "409"
+    ],
+    "explanation": "401 means not authenticated. 403 means that the server knows who you are, but you are not allowed to do this.",
+    "sources": [
+      "cn.md#HTTP and HTTPS"
+    ]
+  },
+  {
+    "key": "cn-udp-call",
+    "topic": "cn",
+    "difficulty": "medium",
+    "question": "Why do video calls often use UDP instead of TCP?",
+    "options": [
+      "A late packet is useless, so waiting for it only hurts",
+      "UDP encrypts the data without a handshake",
+      "UDP delivers packets in order with less overhead",
+      "TCP cannot send data in both directions at once"
+    ],
+    "explanation": "TCP holds back later data until a lost part has arrived again. In a call it is better to skip the lost moment.",
+    "sources": [
+      "cn.md#TCP versus UDP"
+    ]
+  },
+  {
+    "key": "cn-idempotent",
+    "topic": "cn",
+    "difficulty": "medium",
+    "question": "Which HTTP method is not idempotent?",
+    "options": [
+      "POST",
+      "PUT",
+      "DELETE",
+      "GET"
+    ],
+    "explanation": "Sending the same POST twice may create two things. Repeating GET, PUT or DELETE has the same effect as doing it once.",
+    "sources": [
+      "cn.md#HTTP and HTTPS"
+    ]
+  },
+  {
+    "key": "cn-jwt-secret",
+    "topic": "cn",
+    "difficulty": "medium",
+    "question": "Why should a signed JSON Web Token not contain secrets?",
+    "options": [
+      "Anyone who has the token can read what is in it",
+      "Its signature can be removed and replaced by anyone",
+      "Servers must store its content in a public table",
+      "Browsers always send it without encryption"
+    ],
+    "explanation": "The token is signed but not encrypted. The signature shows changes, but the content is readable.",
+    "sources": [
+      "cn.md#Cookies, sessions and tokens"
+    ]
+  },
+  {
+    "key": "cn-ttl",
+    "topic": "cn",
+    "difficulty": "medium",
+    "question": "You change the IP address of your domain, but some users still reach the old server. What is the most likely reason?",
+    "options": [
+      "Their DNS answer is cached until its TTL has passed",
+      "Their browser needs a new TLS certificate first",
+      "Their router keeps the old MAC address of the server",
+      "Their TCP connections are limited to one address"
+    ],
+    "explanation": "DNS answers are cached for their time to live. Lower the TTL some time before a planned move.",
+    "sources": [
+      "cn.md#DNS and what happens when you open a URL"
+    ]
+  },
+  {
+    "key": "cn-cors-curl",
+    "topic": "cn",
+    "difficulty": "hard",
+    "question": "A request works with curl, but the browser blocks the same request from your web page. Where is the right place to fix it?",
+    "options": [
+      "On the called server, which must allow the page's origin",
+      "In the page's code, which must send an Origin header",
+      "In the browser, where CORS should be switched off",
+      "On the DNS server, which must link both domains"
+    ],
+    "explanation": "CORS is enforced by the browser according to the answer of the called server. curl ignores it, so it says nothing about this problem.",
+    "sources": [
+      "cn.md#CORS and the same-origin policy"
+    ]
+  },
+  {
+    "key": "cn-sse-ws",
+    "topic": "cn",
+    "difficulty": "hard",
+    "question": "A server sends the text of an AI model to the browser piece by piece. The browser sends nothing during that time. What is the simplest fit?",
+    "options": [
+      "Server-sent events",
+      "WebSockets",
+      "Polling every second",
+      "gRPC streaming"
+    ],
+    "explanation": "The data goes in one direction only. Server-sent events do this over normal HTTP and reconnect automatically.",
+    "sources": [
+      "cn.md#REST, WebSockets and server-sent events"
+    ]
+  },
+  {
+    "key": "dbms-primary-key",
+    "topic": "dbms",
+    "difficulty": "easy",
+    "question": "What is always true for a primary key?",
+    "options": [
+      "It is unique and never null",
+      "It is a single number column",
+      "It points to another table",
+      "It is created from the row's content"
+    ],
+    "explanation": "A primary key identifies each row, so it must be unique and present. It may be text and may consist of several columns.",
+    "sources": [
+      "dbms.md#Keys and normalisation"
+    ]
+  },
+  {
+    "key": "dbms-durability",
+    "topic": "dbms",
+    "difficulty": "easy",
+    "question": "What does the D in ACID promise?",
+    "options": [
+      "Committed data survives a crash",
+      "Transactions do not see each other",
+      "Data is copied to several servers",
+      "All steps happen or none of them"
+    ],
+    "explanation": "D stands for durability. All or nothing is atomicity, and not seeing each other's work is isolation.",
+    "sources": [
+      "dbms.md#Transactions and ACID"
+    ]
+  },
+  {
+    "key": "dbms-left-join",
+    "topic": "dbms",
+    "difficulty": "easy",
+    "question": "What does a left join return for a left row without a match?",
+    "options": [
+      "The row, with NULL for the right columns",
+      "Nothing, because the row is dropped",
+      "The row, combined with every right row",
+      "An error, because the key is missing"
+    ],
+    "explanation": "A left join keeps all rows of the left table and fills the missing right values with NULL.",
+    "sources": [
+      "dbms.md#SQL joins, grouping and window functions"
+    ]
+  },
+  {
+    "key": "dbms-having",
+    "topic": "dbms",
+    "difficulty": "easy",
+    "question": "Which clause filters groups after GROUP BY?",
+    "options": [
+      "HAVING",
+      "WHERE",
+      "ORDER BY",
+      "LIMIT"
+    ],
+    "explanation": "WHERE filters single rows before they are grouped, HAVING filters the finished groups.",
+    "sources": [
+      "dbms.md#SQL joins, grouping and window functions"
+    ]
+  },
+  {
+    "key": "dbms-composite-index",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "question": "There is an index on (city, age). Which condition can generally not use it well?",
+    "options": [
+      "age = 30",
+      "city = 'Pune'",
+      "city = 'Pune' AND age = 30",
+      "city = 'Pune' AND age > 30"
+    ],
+    "explanation": "By the leftmost prefix rule, the index helps with city, or with city and age, but generally not with age alone.",
+    "sources": [
+      "dbms.md#Indexes"
+    ]
+  },
+  {
+    "key": "dbms-index-cost",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "question": "What is the price of adding many indexes to a table?",
+    "options": [
+      "Every insert, update and delete has more work to do",
+      "Every read has to look through all of the indexes",
+      "The table can no longer have any foreign keys",
+      "Transactions on the table lose their isolation"
+    ],
+    "explanation": "Each write must also maintain the indexes, and they need disk space. Reads only use the index that helps.",
+    "sources": [
+      "dbms.md#Indexes"
+    ]
+  },
+  {
+    "key": "dbms-optimistic",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "question": "When does optimistic locking with a version number fit well?",
+    "options": [
+      "When conflicts are rare",
+      "When conflicts are frequent",
+      "When nobody writes to the table",
+      "When reads must block all writes"
+    ],
+    "explanation": "Optimistic locking takes no lock and tries again after a conflict. With frequent conflicts this means many repeated attempts.",
+    "sources": [
+      "dbms.md#Isolation levels and locking"
+    ]
+  },
+  {
+    "key": "dbms-read-replica",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "question": "A user saves a profile and then sees the old version. Reads go to a replica. What is the best fix?",
+    "options": [
+      "Read this user's data from the primary after a change",
+      "Add an index to the profile table on the replica",
+      "Write every change to the replica and not the primary",
+      "Wrap the read on the replica in a transaction"
+    ],
+    "explanation": "Replication is usually asynchronous, so a replica can be slightly behind. What a user has just saved should be read from the primary.",
+    "sources": [
+      "dbms.md#Scaling a database"
+    ]
+  },
+  {
+    "key": "dbms-left-join-where",
+    "topic": "dbms",
+    "difficulty": "hard",
+    "question": "SELECT * FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.status = 'paid'. What happens to users without orders?",
+    "options": [
+      "They are missing from the result",
+      "They appear with NULL in the order columns",
+      "They appear once for each paid order",
+      "They cause an error in the comparison"
+    ],
+    "explanation": "For them o.status is NULL, and the comparison is not true. To keep these users, the condition belongs in the ON clause.",
+    "sources": [
+      "dbms.md#SQL joins, grouping and window functions"
+    ]
+  },
+  {
+    "key": "dbms-lost-update",
+    "topic": "dbms",
+    "difficulty": "hard",
+    "question": "Two requests read stock = 5 at the same time, and each writes 4. What prevents this mistake?",
+    "options": [
+      "Reading the row with SELECT ... FOR UPDATE",
+      "Adding a unique index on the stock column",
+      "Reading the row from a replica first",
+      "Using a left join to read the stock"
+    ],
+    "explanation": "This is a lost update. With the row lock, the second request waits, reads 4 and writes 3.",
+    "sources": [
+      "dbms.md#Isolation levels and locking"
+    ]
+  },
+  {
+    "key": "dsa-binary-search",
+    "topic": "dsa",
+    "difficulty": "easy",
+    "question": "How long does binary search take in a sorted array of n elements?",
+    "options": [
+      "O(log n)",
+      "O(1)",
+      "O(n)",
+      "O(n log n)"
+    ],
+    "explanation": "Each step halves the range that is left, so about log n steps are enough.",
+    "sources": [
+      "dsa.md#Sorting and binary search"
+    ]
+  },
+  {
+    "key": "dsa-stack",
+    "topic": "dsa",
+    "difficulty": "easy",
+    "question": "Which data structure fits for checking whether brackets match?",
+    "options": [
+      "Stack",
+      "Queue",
+      "Heap",
+      "Hash map"
+    ],
+    "explanation": "The bracket opened last must be closed first, which is exactly last in, first out.",
+    "sources": [
+      "dsa.md#Linked lists, stacks and queues"
+    ]
+  },
+  {
+    "key": "dsa-bst-inorder",
+    "topic": "dsa",
+    "difficulty": "easy",
+    "question": "Which traversal of a binary search tree gives the keys in sorted order?",
+    "options": [
+      "Inorder",
+      "Preorder",
+      "Postorder",
+      "Level order"
+    ],
+    "explanation": "Inorder visits the smaller keys on the left, then the node, then the larger keys on the right.",
+    "sources": [
+      "dsa.md#Trees, binary search trees and heaps"
+    ]
+  },
+  {
+    "key": "dsa-hash-average",
+    "topic": "dsa",
+    "difficulty": "easy",
+    "question": "What does a lookup in a hash map cost on average?",
+    "options": [
+      "O(1)",
+      "O(log n)",
+      "O(n)",
+      "O(n log n)"
+    ],
+    "explanation": "The hash leads directly to the right bucket. Only in the worst case, with all keys in one bucket, it is O(n).",
+    "sources": [
+      "dsa.md#Hash maps and sets"
+    ]
+  },
+  {
+    "key": "dsa-top-k",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "question": "You need the k largest of n numbers, and k is small. Which approach takes O(n log k)?",
+    "options": [
+      "A min-heap that holds k numbers",
+      "A max-heap that holds k numbers",
+      "A queue that holds k numbers",
+      "Sorting all of the n numbers"
+    ],
+    "explanation": "The top of the min-heap is the smallest of the k best, so it is the one to replace. Sorting everything takes O(n log n).",
+    "sources": [
+      "dsa.md#Trees, binary search trees and heaps"
+    ]
+  },
+  {
+    "key": "dsa-bfs-shortest",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "question": "When does breadth-first search find the shortest path?",
+    "options": [
+      "When all edges cost the same",
+      "When the graph has no cycles",
+      "When the edges have weights",
+      "When the graph is stored as a matrix"
+    ],
+    "explanation": "It visits the vertices by their number of edges from the start. With different weights, use Dijkstra's algorithm.",
+    "sources": [
+      "dsa.md#Graphs: BFS, DFS and shortest paths"
+    ]
+  },
+  {
+    "key": "dsa-stable-sort",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "question": "Which algorithm is stable and always takes O(n log n)?",
+    "options": [
+      "Merge sort",
+      "Quicksort",
+      "Heapsort",
+      "Insertion sort"
+    ],
+    "explanation": "Merge sort keeps equal elements in order, at the price of O(n) extra memory. Quicksort can become O(n²), and heapsort is not stable.",
+    "sources": [
+      "dsa.md#Sorting and binary search"
+    ]
+  },
+  {
+    "key": "dsa-sliding-window",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "question": "Which question is a typical case for a sliding window?",
+    "options": [
+      "The longest substring without repeated characters",
+      "The shortest path between two cells in a grid",
+      "The number of ways to pay an amount with coins",
+      "The k-th largest number in an unsorted array"
+    ],
+    "explanation": "It asks for a contiguous part. The window grows on the right and shrinks on the left as soon as a character repeats.",
+    "sources": [
+      "dsa.md#Arrays and strings: two pointers and sliding window"
+    ]
+  },
+  {
+    "key": "dsa-window-negative",
+    "topic": "dsa",
+    "difficulty": "hard",
+    "question": "You want the longest subarray with the sum k, and the array has negative numbers. Why does the usual sliding window fail?",
+    "options": [
+      "A larger window does not always have a larger sum",
+      "A window cannot start at a negative number",
+      "The window would need O(n²) memory for the sums",
+      "The elements must be sorted before they are added"
+    ],
+    "explanation": "Shrinking the window relies on sums that only grow with the window. Use prefix sums with a hash map instead.",
+    "sources": [
+      "dsa.md#Arrays and strings: two pointers and sliding window"
+    ]
+  },
+  {
+    "key": "dsa-recursion-space",
+    "topic": "dsa",
+    "difficulty": "hard",
+    "question": "A recursive function calls itself once with n - 1 until n is 0 and stores nothing else. How much memory does it use?",
+    "options": [
+      "O(n)",
+      "O(1)",
+      "O(log n)",
+      "O(n²)"
+    ],
+    "explanation": "Each of the n calls waits for the next one and keeps its place on the call stack.",
+    "sources": [
+      "dsa.md#Time and space complexity"
+    ]
+  },
+  {
+    "key": "hr-star",
+    "topic": "hr",
+    "difficulty": "easy",
+    "question": "What do the letters of STAR stand for?",
+    "options": [
+      "Situation, task, action, result",
+      "Strength, task, attitude, reason",
+      "Situation, team, answer, result",
+      "Story, target, action, review"
+    ],
+    "explanation": "The context first, then your goal, what you did, and what came of it.",
+    "sources": [
+      "hr.md#The STAR method"
+    ]
+  },
+  {
+    "key": "hr-star-longest",
+    "topic": "hr",
+    "difficulty": "easy",
+    "question": "Which part of a STAR answer should be the longest?",
+    "options": [
+      "Action",
+      "Situation",
+      "Task",
+      "Result"
+    ],
+    "explanation": "The interviewer wants to know what you did and why. One or two sentences are enough for the context.",
+    "sources": [
+      "hr.md#The STAR method"
+    ]
+  },
+  {
+    "key": "hr-intro-structure",
+    "topic": "hr",
+    "difficulty": "easy",
+    "question": "Which structure fits \"Tell me about yourself\"?",
+    "options": [
+      "Present, past, future",
+      "Childhood, school, family",
+      "Strengths, weaknesses, salary",
+      "Hobbies, grades, skills"
+    ],
+    "explanation": "Who you are professionally now, one or two relevant experiences, and why this position is the next step.",
+    "sources": [
+      "hr.md#Tell me about yourself"
+    ]
+  },
+  {
+    "key": "hr-pay-for-offer",
+    "topic": "hr",
+    "difficulty": "easy",
+    "question": "A company asks you to pay a fee before it sends your job offer. What does this mean?",
+    "options": [
+      "It is a sign of fraud",
+      "It is usual for campus placements",
+      "It is fine if it is paid back later",
+      "It is usual for remote jobs"
+    ],
+    "explanation": "An employer should never ask you to pay money for a job offer.",
+    "sources": [
+      "hr.md#Salary, relocation and offers"
+    ]
+  },
+  {
+    "key": "hr-weakness",
+    "topic": "hr",
+    "difficulty": "medium",
+    "question": "Which answer to the question about your weakness is the strongest?",
+    "options": [
+      "\"I started coding too early. Now I write down the requirements first.\"",
+      "\"I am a perfectionist, so my work is always a bit too good.\"",
+      "\"I cannot think of one that would matter for this position.\"",
+      "\"I find it hard to finish projects, but that is how I am.\""
+    ],
+    "explanation": "It is a real weakness that does not disqualify you, together with what you do about it.",
+    "sources": [
+      "hr.md#Strengths, weaknesses and failures"
+    ]
+  },
+  {
+    "key": "hr-only-we",
+    "topic": "hr",
+    "difficulty": "medium",
+    "question": "Your story says \"we built\" and \"we decided\" all the time. Why is this a problem?",
+    "options": [
+      "Your own part stays unclear",
+      "It sounds as if you led the team",
+      "It makes the story too short",
+      "It shows that the project failed"
+    ],
+    "explanation": "The interviewer is deciding about you. Say what the team did, and then clearly what you did.",
+    "sources": [
+      "hr.md#The STAR method"
+    ]
+  },
+  {
+    "key": "hr-silent-member",
+    "topic": "hr",
+    "difficulty": "medium",
+    "question": "A member of your project team stops contributing. What is a good first step?",
+    "options": [
+      "Talk to the person privately about the reasons",
+      "Tell the supervisor so that it is on record",
+      "Do the work yourself so that it gets done",
+      "Bring it up in front of the whole team"
+    ],
+    "explanation": "There is often a reason that can be solved, such as being stuck. Involve the supervisor only if talking does not help.",
+    "sources": [
+      "hr.md#Teamwork, conflict and leadership"
+    ]
+  },
+  {
+    "key": "hr-why-hire",
+    "topic": "hr",
+    "difficulty": "medium",
+    "question": "What is the best basis for an answer to \"Why should we hire you?\"",
+    "options": [
+      "Proof from your experience for two or three requirements",
+      "A comparison with the other applicants for the job",
+      "The number of companies that have invited you so far",
+      "Your wish to work for such a well-known company"
+    ],
+    "explanation": "You do not know the other applicants. Requirements of the job matched with proof are something you can show.",
+    "sources": [
+      "hr.md#Why this company, and your questions"
+    ]
+  },
+  {
+    "key": "hr-disagree-manager",
+    "topic": "hr",
+    "difficulty": "hard",
+    "question": "Your manager decides for a solution that you think is weaker, but it is neither unethical nor unlawful. Which behaviour do interviewers want to hear?",
+    "options": [
+      "Explain your reasons in private, then support the decision",
+      "Support the decision at once, without saying what you think",
+      "Build your own solution anyway and show it when it is done",
+      "Ask the other team members to vote on the two solutions"
+    ],
+    "explanation": "This is \"disagree and commit\": you speak up with reasons, and then you help to make the decision work.",
+    "sources": [
+      "hr.md#Teamwork, conflict and leadership"
+    ]
+  },
+  {
+    "key": "hr-salary-expectation",
+    "topic": "hr",
+    "difficulty": "hard",
+    "question": "You are asked for your salary expectation and have no other offer. What is the best answer?",
+    "options": [
+      "A researched range for the role and city, with a reason",
+      "An invented second offer that is a little higher",
+      "The lowest number that you could possibly live on",
+      "That money does not matter to you at all"
+    ],
+    "explanation": "A researched range is honest and easy to defend. An invented offer can be checked and can cost you the job.",
+    "sources": [
+      "hr.md#Salary, relocation and offers"
+    ]
+  },
+  {
+    "key": "javascript_web-const-object",
+    "topic": "javascript_web",
+    "difficulty": "easy",
+    "question": "What does const prevent?",
+    "options": [
+      "Assigning a new value to the variable",
+      "Changing a property of the object",
+      "Using the variable inside a function",
+      "Passing the variable to another function"
+    ],
+    "explanation": "const protects the variable, not the object behind it. Its properties can still change.",
+    "sources": [
+      "javascript_web.md#Scope, hoisting and closures"
+    ]
+  },
+  {
+    "key": "javascript_web-strict-equal",
+    "topic": "javascript_web",
+    "difficulty": "easy",
+    "question": "What is the difference between == and ===?",
+    "options": [
+      "== converts types before it compares",
+      "=== compares only the types",
+      "== compares only objects",
+      "=== ignores upper and lower case"
+    ],
+    "explanation": "1 == \"1\" is true because of the conversion, 1 === \"1\" is false. Use ===.",
+    "sources": [
+      "javascript_web.md#Scope, hoisting and closures"
+    ]
+  },
+  {
+    "key": "javascript_web-props",
+    "topic": "javascript_web",
+    "difficulty": "easy",
+    "question": "What is true for props in React?",
+    "options": [
+      "They come from the parent and are read-only",
+      "They belong to the component and can be changed",
+      "They are stored in the browser between visits",
+      "They start a new render when you assign to them"
+    ],
+    "explanation": "Props are passed in by the parent. What a component changes itself belongs in its state.",
+    "sources": [
+      "javascript_web.md#React: components, state and effects"
+    ]
+  },
+  {
+    "key": "javascript_web-defer",
+    "topic": "javascript_web",
+    "difficulty": "easy",
+    "question": "What does the attribute defer on a script tag do?",
+    "options": [
+      "The script loads in parallel and runs after parsing",
+      "The script loads only when the user scrolls to it",
+      "The script runs at once and stops the parsing",
+      "The script runs in a background thread"
+    ],
+    "explanation": "HTML parsing is not stopped, and deferred scripts run in their order. Scripts with async run as soon as they have loaded.",
+    "sources": [
+      "javascript_web.md#How the browser renders a page"
+    ]
+  },
+  {
+    "key": "javascript_web-microtask",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "question": "What is the order of the output? setTimeout(() => console.log(\"A\"), 0); Promise.resolve().then(() => console.log(\"B\")); console.log(\"C\");",
+    "options": [
+      "C, B, A",
+      "A, B, C",
+      "C, A, B",
+      "B, C, A"
+    ],
+    "explanation": "The running code finishes first. Then come the microtasks, such as promise callbacks, and only then the next task, the timer.",
+    "sources": [
+      "javascript_web.md#The event loop, promises and async/await"
+    ]
+  },
+  {
+    "key": "javascript_web-var-loop",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "question": "for (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0); What is printed?",
+    "options": [
+      "3, 3, 3",
+      "0, 1, 2",
+      "2, 2, 2",
+      "0, 0, 0"
+    ],
+    "explanation": "All three callbacks share one variable, which is 3 when they run. With let, each iteration has its own.",
+    "sources": [
+      "javascript_web.md#Scope, hoisting and closures"
+    ]
+  },
+  {
+    "key": "javascript_web-lost-this",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "question": "button.addEventListener(\"click\", user.save) runs, but this is wrong inside save. Why?",
+    "options": [
+      "The method is called without its object",
+      "Event listeners may not be async functions",
+      "The method was not declared with const",
+      "The button was created before the user"
+    ],
+    "explanation": "this depends on how a function is called. Passing the method loses the object; use an arrow function or bind.",
+    "sources": [
+      "javascript_web.md#this, prototypes and classes"
+    ]
+  },
+  {
+    "key": "javascript_web-promise-all",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "question": "You need two API responses that do not depend on each other. What is the fastest correct way?",
+    "options": [
+      "Start both and wait with Promise.all",
+      "Write two awaits, one after the other",
+      "Put the await inside a forEach callback",
+      "Use Promise.race to collect both results"
+    ],
+    "explanation": "Two awaits after each other take as long as both together. Promise.race gives you only the first result.",
+    "sources": [
+      "javascript_web.md#The event loop, promises and async/await"
+    ]
+  },
+  {
+    "key": "javascript_web-react-push",
+    "topic": "javascript_web",
+    "difficulty": "hard",
+    "question": "A React component calls items.push(x) and then setItems(items). Why does the list on the screen not change?",
+    "options": [
+      "The reference is the same, so React sees no change",
+      "The push has not finished when setItems is called",
+      "The state can only hold numbers and strings",
+      "The list needs an effect before it can be drawn"
+    ],
+    "explanation": "React compares references. Create a new array instead: setItems([...items, x]).",
+    "sources": [
+      "javascript_web.md#React: components, state and effects"
+    ]
+  },
+  {
+    "key": "javascript_web-ts-runtime",
+    "topic": "javascript_web",
+    "difficulty": "hard",
+    "question": "const user: User = await response.json() compiles without errors. What does TypeScript guarantee about the data?",
+    "options": [
+      "Nothing, because types do not exist at runtime",
+      "It has all the required fields of User",
+      "It has the right fields, but maybe wrong values",
+      "It throws an error if a field is missing"
+    ],
+    "explanation": "Types are checked before the program runs and then removed. Data from outside must be validated separately.",
+    "sources": [
+      "javascript_web.md#TypeScript basics"
+    ]
+  },
+  {
+    "key": "ml_basics-classification",
+    "topic": "ml_basics",
+    "difficulty": "easy",
+    "question": "Which task is a classification?",
+    "options": [
+      "Deciding whether an email is spam",
+      "Predicting the price of a flat",
+      "Grouping customers without known groups",
+      "Reducing a hundred columns to ten"
+    ],
+    "explanation": "A classification predicts a category. A price is a regression, and the other two are unsupervised learning.",
+    "sources": [
+      "ml_basics.md#Types of learning and the workflow"
+    ]
+  },
+  {
+    "key": "ml_basics-overfitting",
+    "topic": "ml_basics",
+    "difficulty": "easy",
+    "question": "A model is very good on the training data and clearly worse on new data. What is this called?",
+    "options": [
+      "Overfitting",
+      "Underfitting",
+      "Data augmentation",
+      "Regularisation"
+    ],
+    "explanation": "The model has learned the noise of the training data. An underfitted model is bad on both.",
+    "sources": [
+      "ml_basics.md#Overfitting, underfitting and regularisation"
+    ]
+  },
+  {
+    "key": "ml_basics-recall",
+    "topic": "ml_basics",
+    "difficulty": "easy",
+    "question": "Which question does recall answer?",
+    "options": [
+      "How many of the real positives were found?",
+      "How many of the reported positives are right?",
+      "How many of all predictions are right?",
+      "How many of the negatives were found?"
+    ],
+    "explanation": "Recall looks at the really positive cases. The share of reported positives that are right is precision.",
+    "sources": [
+      "ml_basics.md#Evaluation metrics"
+    ]
+  },
+  {
+    "key": "ml_basics-embedding",
+    "topic": "ml_basics",
+    "difficulty": "easy",
+    "question": "What is an embedding of a text?",
+    "options": [
+      "A vector that represents its meaning",
+      "A shorter version written by a model",
+      "A list of its most important words",
+      "A compressed copy that can be unpacked"
+    ],
+    "explanation": "Texts with a similar meaning have similar vectors, which makes it possible to search by meaning.",
+    "sources": [
+      "ml_basics.md#Language models, embeddings and RAG"
+    ]
+  },
+  {
+    "key": "ml_basics-accuracy",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "question": "1% of all transactions are fraud. Why is 99% accuracy no success?",
+    "options": [
+      "A model that never reports fraud reaches it too",
+      "Accuracy can only be used for regression",
+      "The model has to be overfitted to reach it",
+      "Fraud can only be measured with the ROC curve"
+    ],
+    "explanation": "With imbalanced classes, accuracy hides the rare class. Look at precision and recall.",
+    "sources": [
+      "ml_basics.md#Evaluation metrics"
+    ]
+  },
+  {
+    "key": "ml_basics-test-set",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "question": "Why should the test data be used only once, at the end?",
+    "options": [
+      "Choosing models by it makes its result too optimistic",
+      "The model gets slower each time it reads the data",
+      "The test data is deleted after the first evaluation",
+      "The training data would become imbalanced by it"
+    ],
+    "explanation": "Every decision based on the test data adapts the model to it. Choose with validation data.",
+    "sources": [
+      "ml_basics.md#Types of learning and the workflow"
+    ]
+  },
+  {
+    "key": "ml_basics-lasso",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "question": "Which regularisation can remove features completely by setting their weights to zero?",
+    "options": [
+      "L1 (lasso)",
+      "L2 (ridge)",
+      "Dropout",
+      "Early stopping"
+    ],
+    "explanation": "L1 can set weights to exactly zero and so selects features. L2 only makes them smaller.",
+    "sources": [
+      "ml_basics.md#Overfitting, underfitting and regularisation"
+    ]
+  },
+  {
+    "key": "ml_basics-forest-boosting",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "question": "How does gradient boosting differ from a random forest?",
+    "options": [
+      "Each tree corrects the errors of those before it",
+      "All trees are trained on the same rows in parallel",
+      "It uses one deep tree instead of many small ones",
+      "It works only for data without missing values"
+    ],
+    "explanation": "A random forest averages independent trees and reduces variance. Boosting trains small trees one after the other.",
+    "sources": [
+      "ml_basics.md#Common models: linear models, trees and ensembles"
+    ]
+  },
+  {
+    "key": "ml_basics-leakage-scaling",
+    "topic": "ml_basics",
+    "difficulty": "hard",
+    "question": "You scale a column with the mean of the whole data set and then split it into training and test data. What is wrong?",
+    "options": [
+      "Information from the test data gets into the training",
+      "The test data no longer has a mean of exactly zero",
+      "The scaled column can no longer be used by a tree",
+      "The training data gets smaller than the test data"
+    ],
+    "explanation": "This is data leakage. Fit the scaling on the training data only, best in a pipeline.",
+    "sources": [
+      "ml_basics.md#Types of learning and the workflow",
+      "ml_basics.md#Data preparation and imbalanced classes"
+    ]
+  },
+  {
+    "key": "ml_basics-hybrid-search",
+    "topic": "ml_basics",
+    "difficulty": "hard",
+    "question": "Users search your notes for error codes such as \"ORA-01555\". The search by embeddings misses them. What helps most?",
+    "options": [
+      "Adding keyword search such as BM25",
+      "Raising the temperature of the model",
+      "Using longer chunks for the notes",
+      "Fine-tuning the model on the notes"
+    ],
+    "explanation": "Embeddings often miss exact terms, names and codes. Hybrid search combines both kinds of search.",
+    "sources": [
+      "ml_basics.md#Language models, embeddings and RAG"
+    ]
+  },
+  {
+    "key": "oop-encapsulation",
+    "topic": "oop",
+    "difficulty": "easy",
+    "question": "An account offers deposit and withdraw instead of a public balance. Which idea is this?",
+    "options": [
+      "Encapsulation",
+      "Inheritance",
+      "Polymorphism",
+      "Overloading"
+    ],
+    "explanation": "The state is protected, and rules such as \"never below zero\" are checked in one place.",
+    "sources": [
+      "oop.md#Classes, objects and the four pillars"
+    ]
+  },
+  {
+    "key": "oop-object-class",
+    "topic": "oop",
+    "difficulty": "easy",
+    "question": "What is an object?",
+    "options": [
+      "A concrete instance of a class",
+      "A class without any methods",
+      "A template for other classes",
+      "A method that creates classes"
+    ],
+    "explanation": "The class describes data and behaviour. Each object has its own values.",
+    "sources": [
+      "oop.md#Classes, objects and the four pillars"
+    ]
+  },
+  {
+    "key": "oop-has-a",
+    "topic": "oop",
+    "difficulty": "easy",
+    "question": "Which relation is best expressed by composition?",
+    "options": [
+      "A car has an engine",
+      "A savings account is an account",
+      "A dog is an animal",
+      "A circle is a shape"
+    ],
+    "explanation": "Composition means \"has a\". The other three are \"is a\" relations, which inheritance expresses.",
+    "sources": [
+      "oop.md#Composition over inheritance"
+    ]
+  },
+  {
+    "key": "oop-singleton",
+    "topic": "oop",
+    "difficulty": "easy",
+    "question": "What does the singleton pattern ensure?",
+    "options": [
+      "A class has only one instance",
+      "A class has only one method",
+      "An object can be used only once",
+      "An object cannot be changed"
+    ],
+    "explanation": "It is often criticised, because it is a hidden global state. Passing a shared object is usually better.",
+    "sources": [
+      "oop.md#Common design patterns"
+    ]
+  },
+  {
+    "key": "oop-overload-override",
+    "topic": "oop",
+    "difficulty": "medium",
+    "question": "What is the difference between overloading and overriding?",
+    "options": [
+      "Overloading is chosen at compile time, overriding at runtime",
+      "Overloading needs a subclass, overriding needs an interface",
+      "Overloading changes the method's name, overriding keeps it",
+      "Overloading works only for static methods, overriding for all"
+    ],
+    "explanation": "Overloaded methods have different parameters. An overridden method replaces the inherited one, and the actual object decides.",
+    "sources": [
+      "oop.md#Overloading, overriding and dynamic dispatch"
+    ]
+  },
+  {
+    "key": "oop-abstract-interface",
+    "topic": "oop",
+    "difficulty": "medium",
+    "question": "Several closely related classes share fields and finished methods, and differ in one step. What fits best in Java?",
+    "options": [
+      "An abstract class",
+      "An interface",
+      "A singleton",
+      "A static class"
+    ],
+    "explanation": "An abstract class can hold state and finished methods. An interface has no instance fields.",
+    "sources": [
+      "oop.md#Abstract classes and interfaces"
+    ]
+  },
+  {
+    "key": "oop-strategy",
+    "topic": "oop",
+    "difficulty": "medium",
+    "question": "Shipping costs are calculated in different ways, and the way is chosen at runtime. Which pattern is this?",
+    "options": [
+      "Strategy",
+      "Observer",
+      "Adapter",
+      "Builder"
+    ],
+    "explanation": "Strategy puts interchangeable algorithms behind one interface.",
+    "sources": [
+      "oop.md#Common design patterns"
+    ]
+  },
+  {
+    "key": "oop-dependency-injection",
+    "topic": "oop",
+    "difficulty": "medium",
+    "question": "Why should an order service receive its repository instead of creating a MySQL connection itself?",
+    "options": [
+      "It can then be tested with a fake repository",
+      "It can then run without any database at all",
+      "It can then be used only once per request",
+      "It can then inherit from the repository"
+    ],
+    "explanation": "The service depends on an abstraction and not on a concrete database. This is dependency inversion.",
+    "sources": [
+      "oop.md#SOLID principles"
+    ]
+  },
+  {
+    "key": "oop-square-rectangle",
+    "topic": "oop",
+    "difficulty": "hard",
+    "question": "Square inherits from Rectangle, and setting its width also changes its height. Which principle is violated?",
+    "options": [
+      "Liskov substitution",
+      "Single responsibility",
+      "Interface segregation",
+      "Dependency inversion"
+    ],
+    "explanation": "Code that is written for rectangles gets a surprise when it receives a square, so the subclass cannot replace the base class.",
+    "sources": [
+      "oop.md#SOLID principles",
+      "oop.md#Composition over inheritance"
+    ]
+  },
+  {
+    "key": "oop-virtual-destructor",
+    "topic": "oop",
+    "difficulty": "hard",
+    "question": "In C++, a Derived object is deleted through a pointer to Base, and Base has no virtual destructor. What goes wrong?",
+    "options": [
+      "The destructor of Derived does not run correctly",
+      "The program does not compile without a cast",
+      "Both destructors run twice for the same object",
+      "The object is moved to the stack and kept there"
+    ],
+    "explanation": "Without virtual, the declared type of the pointer decides. Resources of the subclass may never be released.",
+    "sources": [
+      "oop.md#Overloading, overriding and dynamic dispatch"
+    ]
+  },
+  {
+    "key": "os-thread-share",
+    "topic": "os",
+    "difficulty": "easy",
+    "question": "What does each thread of a process have for itself?",
+    "options": [
+      "Its stack",
+      "Its heap",
+      "Its global variables",
+      "Its open files"
+    ],
+    "explanation": "Threads share the heap, global variables and open files. Stack, registers and program counter are their own.",
+    "sources": [
+      "os.md#Processes and threads"
+    ]
+  },
+  {
+    "key": "os-mutex",
+    "topic": "os",
+    "difficulty": "easy",
+    "question": "What is a mutex used for?",
+    "options": [
+      "Letting only one thread into a critical section",
+      "Waking a thread up after a fixed time",
+      "Counting how many threads a process has",
+      "Sharing memory between two processes"
+    ],
+    "explanation": "The thread that locks the mutex must unlock it again. The others wait until then.",
+    "sources": [
+      "os.md#Synchronisation: race conditions, mutexes and semaphores"
+    ]
+  },
+  {
+    "key": "os-page-fault",
+    "topic": "os",
+    "difficulty": "easy",
+    "question": "What happens at a page fault?",
+    "options": [
+      "The needed page is loaded into memory",
+      "The process is always ended with an error",
+      "The page table is written again from zero",
+      "The processor switches to another core"
+    ],
+    "explanation": "The page is not in memory, so the operating system loads it and repeats the instruction.",
+    "sources": [
+      "os.md#Virtual memory and paging"
+    ]
+  },
+  {
+    "key": "os-stack-overflow",
+    "topic": "os",
+    "difficulty": "easy",
+    "question": "What is the usual cause of a stack overflow?",
+    "options": [
+      "Recursion that goes too deep",
+      "A large file that was not closed",
+      "Too many objects on the heap",
+      "Two threads with the same lock"
+    ],
+    "explanation": "Each call needs space on the stack, and its size is limited.",
+    "sources": [
+      "os.md#Memory layout: stack and heap"
+    ]
+  },
+  {
+    "key": "os-round-robin",
+    "topic": "os",
+    "difficulty": "medium",
+    "question": "What happens if the time slice of round robin is much too short?",
+    "options": [
+      "Context switches take up most of the time",
+      "Long jobs are never able to finish",
+      "It behaves like first come, first served",
+      "Threads can no longer be interrupted"
+    ],
+    "explanation": "A context switch is pure overhead. With a slice that is too long, it behaves like first come, first served.",
+    "sources": [
+      "os.md#CPU scheduling"
+    ]
+  },
+  {
+    "key": "os-lock-order",
+    "topic": "os",
+    "difficulty": "medium",
+    "question": "All threads take their locks in the same order. Which condition of a deadlock does this break?",
+    "options": [
+      "Circular wait",
+      "Mutual exclusion",
+      "Hold and wait",
+      "No preemption"
+    ],
+    "explanation": "A cycle of waiting threads cannot form if everyone follows the same order.",
+    "sources": [
+      "os.md#Deadlocks"
+    ]
+  },
+  {
+    "key": "os-event-loop",
+    "topic": "os",
+    "difficulty": "medium",
+    "question": "One thread with an event loop serves thousands of connections. Which work is a problem for it?",
+    "options": [
+      "A long calculation",
+      "Waiting for a database",
+      "Reading from a slow network",
+      "Many clients that send nothing"
+    ],
+    "explanation": "While it calculates, the thread cannot serve any other task. Waiting costs almost nothing.",
+    "sources": [
+      "os.md#System calls, blocking and asynchronous I/O"
+    ]
+  },
+  {
+    "key": "os-counter-race",
+    "topic": "os",
+    "difficulty": "medium",
+    "question": "Two threads each run counter = counter + 1 a thousand times without a lock. What can the counter be at the end, starting at 0?",
+    "options": [
+      "Less than 2000, because increments can get lost",
+      "Exactly 2000, because each line is one step",
+      "More than 2000, because increments can repeat",
+      "Exactly 1000, because the threads take turns"
+    ],
+    "explanation": "The line is a read, an addition and a write. Two threads can read the same old value.",
+    "sources": [
+      "os.md#Synchronisation: race conditions, mutexes and semaphores"
+    ]
+  },
+  {
+    "key": "os-belady",
+    "topic": "os",
+    "difficulty": "hard",
+    "question": "With which page replacement can more memory lead to more page faults?",
+    "options": [
+      "First in, first out",
+      "Least recently used",
+      "With every strategy",
+      "With no strategy"
+    ],
+    "explanation": "This is Belady's anomaly. First in, first out throws out the oldest page, even if it is used all the time.",
+    "sources": [
+      "os.md#Virtual memory and paging"
+    ]
+  },
+  {
+    "key": "os-thrashing",
+    "topic": "os",
+    "difficulty": "hard",
+    "question": "A server runs many processes. Its CPU is hardly used, but the disk is busy with moving pages. What helps?",
+    "options": [
+      "Running fewer processes at the same time",
+      "Starting more processes to use the CPU",
+      "Giving each process a shorter time slice",
+      "Making the pages of the memory smaller"
+    ],
+    "explanation": "This is thrashing: the active processes need more memory than there is. More processes make it worse.",
+    "sources": [
+      "os.md#Virtual memory and paging"
+    ]
+  },
+  {
+    "key": "python-immutable",
+    "topic": "python",
+    "difficulty": "easy",
+    "question": "Which of these types is immutable?",
+    "options": [
+      "tuple",
+      "list",
+      "dict",
+      "set"
+    ],
+    "explanation": "A tuple cannot change after its creation. Lists, dictionaries and sets can.",
+    "sources": [
+      "python.md#Data types and mutability"
+    ]
+  },
+  {
+    "key": "python-is-equal",
+    "topic": "python",
+    "difficulty": "easy",
+    "question": "What does the operator is compare?",
+    "options": [
+      "Whether both names refer to the same object",
+      "Whether both objects have the same value",
+      "Whether both objects have the same type",
+      "Whether both names are in the same scope"
+    ],
+    "explanation": "is compares identity, == compares values. Use is only for None and similar single objects.",
+    "sources": [
+      "python.md#Data types and mutability"
+    ]
+  },
+  {
+    "key": "python-with-open",
+    "topic": "python",
+    "difficulty": "easy",
+    "question": "What is the advantage of with open(path) as file?",
+    "options": [
+      "The file is closed even if an error occurs",
+      "The file is read into memory all at once",
+      "The file cannot be changed by other programs",
+      "The file is created again on every access"
+    ],
+    "explanation": "The context manager runs the cleanup in every case.",
+    "sources": [
+      "python.md#Decorators and context managers"
+    ]
+  },
+  {
+    "key": "python-kwargs",
+    "topic": "python",
+    "difficulty": "easy",
+    "question": "What does **kwargs collect in a function definition?",
+    "options": [
+      "Additional keyword arguments in a dictionary",
+      "Additional positional arguments in a tuple",
+      "The default values of all the parameters",
+      "The return values of the function in a list"
+    ],
+    "explanation": "*args collects the positional arguments in a tuple, **kwargs the keyword arguments in a dictionary.",
+    "sources": [
+      "python.md#Functions, classes and error handling"
+    ]
+  },
+  {
+    "key": "python-default-list",
+    "topic": "python",
+    "difficulty": "medium",
+    "question": "def add(x, items=[]): items.append(x); return items. What does the second call return after add(1) and add(2)?",
+    "options": [
+      "[1, 2]",
+      "[2]",
+      "[1]",
+      "An error"
+    ],
+    "explanation": "The default value is created once, when the function is defined, so all calls share the same list.",
+    "sources": [
+      "python.md#Data types and mutability"
+    ]
+  },
+  {
+    "key": "python-generator-once",
+    "topic": "python",
+    "difficulty": "medium",
+    "question": "g = (x * x for x in range(3)). What is the result of sum(g), and then of sum(g) again?",
+    "options": [
+      "5, then 0",
+      "5, then 5",
+      "5, then an error",
+      "14, then 0"
+    ],
+    "explanation": "0 + 1 + 4 is 5. A generator can be used only once, so it is empty the second time.",
+    "sources": [
+      "python.md#Iterators, generators and comprehensions"
+    ]
+  },
+  {
+    "key": "python-gil-cpu",
+    "topic": "python",
+    "difficulty": "medium",
+    "question": "Pure Python code calculates for a long time. What makes it faster in the standard version of CPython?",
+    "options": [
+      "Several processes",
+      "Several threads",
+      "asyncio with many tasks",
+      "A generator in place of a list"
+    ],
+    "explanation": "The GIL lets only one thread run Python code at a time. Each process has its own interpreter and its own GIL.",
+    "sources": [
+      "python.md#The GIL, threads, processes and asyncio"
+    ]
+  },
+  {
+    "key": "python-wraps",
+    "topic": "python",
+    "difficulty": "medium",
+    "question": "Why do you use functools.wraps inside a decorator?",
+    "options": [
+      "To keep the name and documentation of the function",
+      "To store the results of the function by argument",
+      "To make the function run in a separate thread",
+      "To allow the decorator to have parameters"
+    ],
+    "explanation": "Without it, the decorated function shows the name and documentation of the inner function.",
+    "sources": [
+      "python.md#Decorators and context managers"
+    ]
+  },
+  {
+    "key": "python-sleep-async",
+    "topic": "python",
+    "difficulty": "hard",
+    "question": "An async web handler calls time.sleep(5). What happens to the other requests of this process?",
+    "options": [
+      "They all wait, because the event loop is blocked",
+      "They go on, because sleeping releases the GIL",
+      "They go on, because each request has its own thread",
+      "They fail, because sleeping raises an error in async code"
+    ],
+    "explanation": "asyncio runs all tasks in one thread. Use await asyncio.sleep, or asyncio.to_thread for blocking calls.",
+    "sources": [
+      "python.md#The GIL, threads, processes and asyncio"
+    ]
+  },
+  {
+    "key": "python-shallow-copy",
+    "topic": "python",
+    "difficulty": "hard",
+    "question": "a = [[1], [2]]; b = a[:]; b[0].append(9); b.append([3]). What is a now?",
+    "options": [
+      "[[1, 9], [2]]",
+      "[[1], [2]]",
+      "[[1, 9], [2], [3]]",
+      "[[1], [2], [3]]"
+    ],
+    "explanation": "a[:] copies only the outer list. The inner lists are shared, so the 9 is visible in a, but the new element is not.",
+    "sources": [
+      "python.md#Data types and mutability"
+    ]
+  },
+  {
+    "key": "system_design-first-step",
+    "topic": "system_design",
+    "difficulty": "easy",
+    "question": "What should you do first when you get a design question?",
+    "options": [
+      "Clarify the requirements",
+      "Draw all the servers",
+      "Choose the database",
+      "Estimate the costs"
+    ],
+    "explanation": "Without the requirements you do not know what to design, and what you may leave out.",
+    "sources": [
+      "system_design.md#How to approach a design question"
+    ]
+  },
+  {
+    "key": "system_design-horizontal",
+    "topic": "system_design",
+    "difficulty": "easy",
+    "question": "What does horizontal scaling mean?",
+    "options": [
+      "Adding more machines",
+      "Buying a stronger machine",
+      "Moving data into a cache",
+      "Splitting a table into columns"
+    ],
+    "explanation": "A stronger machine is vertical scaling. It is simpler, but limited, and stays a single point of failure.",
+    "sources": [
+      "system_design.md#Load balancing and horizontal scaling"
+    ]
+  },
+  {
+    "key": "system_design-cache-aside",
+    "topic": "system_design",
+    "difficulty": "easy",
+    "question": "With cache-aside, what does the application do after a cache miss?",
+    "options": [
+      "It reads the database and stores the result in the cache",
+      "It returns an error and lets the client try again",
+      "It writes the database and the cache at the same time",
+      "It waits until another server has filled the cache"
+    ],
+    "explanation": "The application looks into the cache first and fills it itself when something is missing.",
+    "sources": [
+      "system_design.md#Caching"
+    ]
+  },
+  {
+    "key": "system_design-status-429",
+    "topic": "system_design",
+    "difficulty": "easy",
+    "question": "Which answer fits for a client that sends too many requests?",
+    "options": [
+      "429 with a Retry-After header",
+      "503 with an empty body",
+      "401 with a login form",
+      "301 to a slower server"
+    ],
+    "explanation": "429 means too many requests, and Retry-After tells the client when to try again.",
+    "sources": [
+      "system_design.md#Rate limiting"
+    ]
+  },
+  {
+    "key": "system_design-stateless",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "question": "Users are logged out whenever the load balancer sends them to another server. What is the best fix?",
+    "options": [
+      "Keep the sessions in a shared store such as Redis",
+      "Give every application server a larger memory",
+      "Copy the database to each application server",
+      "Use a load balancer that works on layer 4"
+    ],
+    "explanation": "Application servers should be stateless. Then any server can answer any request.",
+    "sources": [
+      "system_design.md#Load balancing and horizontal scaling"
+    ]
+  },
+  {
+    "key": "system_design-idempotent-worker",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "question": "A queue delivers each message at least once. What does this mean for the workers?",
+    "options": [
+      "Handling a message twice must do no harm",
+      "Every message must be confirmed before it is read",
+      "Only one worker may run at the same time",
+      "Messages must always be handled in their order"
+    ],
+    "explanation": "If a worker crashes before it confirms, the message comes again. Workers must be idempotent.",
+    "sources": [
+      "system_design.md#Message queues and asynchronous work"
+    ]
+  },
+  {
+    "key": "system_design-jitter",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "question": "Why do you add a random part to the waiting time before a retry?",
+    "options": [
+      "So that not all clients retry at the same moment",
+      "So that the server cannot recognise the client",
+      "So that the total number of retries gets smaller",
+      "So that the operation becomes idempotent"
+    ],
+    "explanation": "Without this jitter, many clients that failed together come back together and overload the service again.",
+    "sources": [
+      "system_design.md#Reliability: timeouts, retries and monitoring"
+    ]
+  },
+  {
+    "key": "system_design-token-bucket",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "question": "Which rate limit allows short bursts, but limits the average?",
+    "options": [
+      "Token bucket",
+      "Leaky bucket",
+      "Fixed window",
+      "Sliding window log"
+    ],
+    "explanation": "The bucket is refilled steadily, and saved tokens can be spent at once. A leaky bucket lets requests out at a constant rate.",
+    "sources": [
+      "system_design.md#Rate limiting"
+    ]
+  },
+  {
+    "key": "system_design-replica-backup",
+    "topic": "system_design",
+    "difficulty": "hard",
+    "question": "Someone deletes a table by mistake. There are two read replicas, but no backups. What is the situation?",
+    "options": [
+      "The data is gone, because replicas copy the deletion",
+      "The data is safe, because replicas only answer reads",
+      "One replica still has it, because only one gets changes",
+      "It comes back as soon as the primary is restarted"
+    ],
+    "explanation": "Replication protects against a broken machine and not against mistakes. This is what backups are for.",
+    "sources": [
+      "system_design.md#Reliability: timeouts, retries and monitoring"
+    ]
+  },
+  {
+    "key": "system_design-shortener-302",
+    "topic": "system_design",
+    "difficulty": "hard",
+    "question": "A URL shortener should count every click. Which redirect do you choose, and why?",
+    "options": [
+      "302, because browsers do not store it permanently",
+      "301, because it is the fastest for the user",
+      "301, because browsers report it to the server later",
+      "302, because it contains the number of clicks"
+    ],
+    "explanation": "A 301 is permanent and cached by browsers, so later clicks never reach the server.",
+    "sources": [
+      "system_design.md#Example: URL shortener"
+    ]
+  }
+]
