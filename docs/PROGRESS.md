@@ -5,7 +5,7 @@ Read this first in every session, after `CLAUDE.md`.
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation | In review (not merged) |
-| 1 | Backend core, auth, first deploy | Not started |
+| 1 | Backend core, auth, first deploy | Built on its branch; not merged, not deployed |
 | 2 | Knowledge base, hybrid retrieval | Not started |
 | 3 | Resume/JD parsing, match | Not started |
 | 4 | Interviewer agent, evaluator | Not started |
@@ -29,15 +29,56 @@ Read this first in every session, after `CLAUDE.md`.
 - [ ] GitHub hygiene: description, topics, milestones, issues (needs `gh`)
 - [ ] PR opened, merged and tagged `v0.0.0` (needs `gh`)
 
+## Phase 1: Backend core, auth, system basics
+
+Branch `phase-1-backend-core` starts from `phase-0-foundation`, not `main`, because Phase 0 could not
+be merged without `gh`. Merge Phase 0 first, then merge `main` into this branch before its PR.
+
+- [x] Settings from env, refusing a weak JWT secret in production
+- [x] All tables, constraints and indexes; first migration; test that models and migrations match
+- [x] Passwords (argon2id), access tokens, single-use refresh tokens, reset links
+- [x] Request id, JSON logs, security headers, body size limit, plain 500s
+- [x] Rate limits for login, register, forgotten password and password change
+- [x] `/health`, `/ready`, auth routes, users routes (profile, password, export, delete)
+- [x] Provider interface for chat, streaming and embeddings (fake and OpenAI), usage and cost logging
+- [x] Cache with Redis and memory backends
+- [x] Access matrix: a route that is not listed in `test_access.py` fails the tests
+- [x] Docs, study guide, deployment steps
+- [x] Checked in Docker: register, profile, reset email in Mailpit, delete
+- [ ] CI green on the branch
+- [ ] First deploy of API and database (needs accounts, see `deployment.md`)
+- [ ] PR, merge, tag `v0.1.0` (needs `gh`)
+
+Not done in this phase, on purpose:
+
+- `services/speech.py` moves to Phase 6, where the voice routes use it (decision 7 is still open).
+- The OpenAI code was tested against a fake HTTP server, not the real API. It needs one real call
+  once a key is in `.env`.
+
 ## Next steps
 
-1. Install GitHub CLI and run `gh auth login` (owner).
-2. Set the repo description and topics; create milestones and issues; open the Phase 0 PR.
-3. When CI is green, squash-merge, tag `v0.0.0`, and start `phase-1-backend-core` from `main`.
+1. Install GitHub CLI and run `gh auth login` (owner). It was not found on the laptop on 2026-12-04;
+   GitHub Desktop is a different program.
+2. Set the repo description and topics; create milestones and issues; open the Phase 0 PR; when CI is
+   green, squash-merge and tag `v0.0.0`.
+3. Merge `main` into `phase-1-backend-core`, open its PR, merge, tag `v0.1.0`.
+4. Create the Supabase, Qdrant Cloud and Render accounts and deploy (owner, `deployment.md`).
+5. Start `phase-2-knowledge-base`.
+
+## Remember for later phases
+
+- **Phase 4:** LangGraph keeps its checkpoints in its own tables without a `user_id`. Deleting an
+  account must also delete the checkpoints of its sessions, and the export should cover them.
+- **Phase 5:** only one browser tab may refresh tokens at a time (decision 10). Decide how to send
+  email from Render (`deployment.md`).
+- **Phase 6:** everyone shares the demo user, so it must not be able to change its password, be
+  deleted, or be reset by email.
 
 ## Known issues
 
 - **Voice output needs a decision before Phase 6.** See decision 7 in `decisions.md`.
+- **The API does not run directly on Windows**, because psycopg's async mode does not support the
+  event loop uvicorn uses there. Run it in Docker. The tests do run on Windows.
 
 ## Run locally (PowerShell)
 
@@ -47,10 +88,12 @@ docker compose up --build
 ```
 
 ```powershell
+docker compose --profile redis up -d postgres qdrant redis
 cd server
+$env:TEST_REDIS_URL = "redis://127.0.0.1:6379/15"
 uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
-uv run pytest
+uv run pytest --cov
 ```

@@ -8,8 +8,8 @@ PrepPilot runs mock interviews grounded in your own resume, the job description 
 targeting, and a curated knowledge base. An interviewer agent asks questions, follows up on
 shallow answers, scores each answer against a rubric and shows an ideal answer with citations.
 
-> **Status: under construction.** The foundation is in place; the features below are planned
-> and are built phase by phase. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
+> **Status: under construction.** Accounts, sessions and the AI provider layer work today; the
+> features below are planned and are built phase by phase. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## Planned features
 
@@ -43,23 +43,26 @@ docker compose up --build
 | What | Where |
 |---|---|
 | API docs | http://127.0.0.1:8000/docs |
-| Health check | http://127.0.0.1:8000/health |
+| Are all services up? | http://127.0.0.1:8000/ready |
 | Qdrant dashboard | http://127.0.0.1:6333/dashboard |
 | Mailpit inbox | http://127.0.0.1:8025 |
 
 Add Redis with `docker compose --profile redis up --build`.
 
-### Run the checks without Docker
+### Run the checks
 
-Needs [uv](https://docs.astral.sh/uv/).
+Needs [uv](https://docs.astral.sh/uv/). The tests use real Postgres and Qdrant containers and the
+fake AI provider, so they cost nothing.
 
 ```powershell
+docker compose --profile redis up -d postgres qdrant redis
 cd server
+$env:TEST_REDIS_URL = "redis://127.0.0.1:6379/15"
 uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
-uv run pytest
+uv run pytest --cov
 ```
 
 If the clone is inside a OneDrive folder, keep the virtual environment outside it so OneDrive
@@ -79,6 +82,8 @@ TBD (measured in Phase 8). No number appears here until it comes from a real run
 ## Documentation
 
 - [Progress](docs/PROGRESS.md)
+- [Architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md)
+- [Deployment](docs/deployment.md)
 - [Decisions](docs/decisions.md)
 - [Study guides](docs/learn/)
 
