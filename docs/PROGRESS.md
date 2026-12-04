@@ -25,22 +25,18 @@ Read this first in every session, after `CLAUDE.md`.
 - [x] CI: server checks, full Docker stack, gitleaks over the whole history
 - [x] PR template, README skeleton, first decisions, study guide
 - [x] CI green on the branch (server checks, full Docker stack, secret scan)
-- [ ] `docker compose up` checked on the laptop (blocked, see below)
+- [x] `docker compose --profile redis up --build --wait` checked on the laptop: all five services healthy
 - [ ] GitHub hygiene: description, topics, milestones, issues (needs `gh`)
 - [ ] PR opened, merged and tagged `v0.0.0` (needs `gh`)
 
 ## Next steps
 
 1. Install GitHub CLI and run `gh auth login` (owner).
-2. Get Docker Desktop starting again (owner).
-3. Run `docker compose up --build --wait` on the laptop and check `/health`.
-4. Set the repo description and topics; create milestones and issues; open the Phase 0 PR.
-5. When CI is green, squash-merge, tag `v0.0.0`, and start `phase-1-backend-core` from `main`.
+2. Set the repo description and topics; create milestones and issues; open the Phase 0 PR.
+3. When CI is green, squash-merge, tag `v0.0.0`, and start `phase-1-backend-core` from `main`.
 
 ## Known issues
 
-- **Docker Desktop does not start on the laptop.** It stops on a stale socket file,
-  `%LOCALAPPDATA%\Docker\run\dockerInference`. The stack has been checked only in CI.
 - **Voice output needs a decision before Phase 6.** See decision 7 in `decisions.md`.
 
 ## Run locally (PowerShell)
