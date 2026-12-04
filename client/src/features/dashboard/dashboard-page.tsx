@@ -28,7 +28,7 @@ export function Component() {
               ))}
             </div>
           </Loading>
-        ) : interviews.isError ? (
+        ) : interviews.isLoadingError ? (
           <ErrorState error={interviews.error} onRetry={() => void interviews.refetch()} />
         ) : interviews.data.items.length === 0 ? (
           <EmptyState

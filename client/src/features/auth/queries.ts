@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 import { api, unwrap, type Schemas } from "@/lib/api";
 import { clearTokens, getRefreshToken, saveTokens } from "@/lib/auth";
@@ -41,8 +42,10 @@ export function useSignOut() {
   const navigate = useNavigate();
   return async () => {
     const refresh_token = getRefreshToken();
+    // Without tokens the app layout goes to the login page, and would return to this page after it.
+    // The second navigation replaces that one, so it has to come after the layout has rendered.
+    flushSync(clearTokens);
     await navigate("/");
-    clearTokens();
     // The user is signed out here even if the server cannot be reached.
     if (refresh_token !== null) {
       await api.POST("/api/v1/auth/logout", { body: { refresh_token } }).catch(() => undefined);

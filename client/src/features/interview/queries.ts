@@ -29,6 +29,7 @@ export function reportQuery(id: string) {
           params: { path: { interview_id: id } },
         }),
       ),
+    staleTime: Infinity, // a finished interview does not change
   });
 }
 

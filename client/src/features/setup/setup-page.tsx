@@ -5,7 +5,7 @@ import { ErrorState } from "@/components/ui/states";
 import { CUSTOM, InterviewStep, type Choice } from "./interview-step";
 import { JobStep } from "./job-step";
 import { MatchReport } from "./match-report";
-import { jobsQuery, resumesQuery, useCreateInterview } from "./queries";
+import { jobsQuery, resumesQuery, useCreateInterview, useCreateJob } from "./queries";
 import { ResumeStep } from "./resume-step";
 
 const DEFAULT: Choice = {
@@ -23,20 +23,25 @@ export function Component() {
   const [chosenResume, setResume] = useState<string | null>();
   const [chosenJob, setJob] = useState<string | null>();
   const [choice, setChoice] = useState(DEFAULT);
+  const [draft, setDraft] = useState("");
+  const createJob = useCreateJob();
   const create = useCreateInterview();
+  const error = createJob.error ?? create.error;
 
   const resumeId = chosenResume === undefined ? (resumes.data?.items[0]?.id ?? null) : chosenResume;
   const jobId = chosenJob === undefined ? (jobs.data?.items[0]?.id ?? null) : chosenJob;
 
-  function start() {
+  async function start() {
+    let job = jobId;
+    if (draft.trim() !== "") {
+      const created = await createJob.mutateAsync({ raw_text: draft });
+      job = created.id;
+      setJob(job); // so a second try does not create it again
+      setDraft("");
+    }
     const { preset, ...custom } = choice;
-    const options = preset === CUSTOM ? custom : { preset };
-    create.mutate({
-      ...{ role: "sde", difficulty: "medium", num_questions: 6 },
-      ...options,
-      resume_id: resumeId,
-      jd_id: jobId,
-    });
+    const options = preset === CUSTOM ? custom : { ...custom, preset, type: null };
+    await create.mutateAsync({ ...options, resume_id: resumeId, jd_id: job });
   }
 
   return (
@@ -47,7 +52,7 @@ export function Component() {
         <ResumeStep selected={resumeId} onSelect={setResume} />
       </Step>
       <Step number={2} title="The job you want">
-        <JobStep selected={jobId} onSelect={setJob} />
+        <JobStep selected={jobId} onSelect={setJob} draft={draft} onDraft={setDraft} />
         {resumeId && jobId && (
           <div className="mt-5">
             <MatchReport resumeId={resumeId} jobId={jobId} />
@@ -58,9 +63,17 @@ export function Component() {
         <InterviewStep choice={choice} onChange={setChoice} />
       </Step>
       <div className="space-y-3 border-t pt-6">
-        {create.error && <ErrorState error={create.error} />}
-        <Button size="lg" loading={create.isPending} onClick={start}>
-          {create.isPending ? "Preparing your questions…" : "Start the interview"}
+        {error && <ErrorState error={error} />}
+        <Button
+          size="lg"
+          loading={createJob.isPending || create.isPending}
+          onClick={() => {
+            start().catch(() => undefined); // the error is shown above
+          }}
+        >
+          {createJob.isPending || create.isPending
+            ? "Preparing your questions…"
+            : "Start the interview"}
         </Button>
       </div>
     </div>

@@ -24,7 +24,7 @@ export function Component() {
       </Loading>
     );
   }
-  if (query.isError) {
+  if (query.isLoadingError) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   }
 
@@ -147,7 +147,7 @@ function TurnDetails({ turn }: { turn: Turn }) {
           </span>
         </span>
         {score === null ? (
-          <Badge>Open</Badge>
+          <Badge>Not answered</Badge>
         ) : (
           <Badge tone={scoreTone(score)} className="text-sm tabular-nums">
             {Math.round(score)}

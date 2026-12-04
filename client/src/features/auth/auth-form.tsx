@@ -55,9 +55,15 @@ export function EmailField() {
   );
 }
 
-export function PasswordField({ isNew = false }: { isNew?: boolean }) {
+interface PasswordProps {
+  label?: string;
+  /** The user chooses it now, so explain the rule and let password managers suggest one. */
+  isNew?: boolean;
+}
+
+export function PasswordField({ label = "Password", isNew = false }: PasswordProps) {
   return (
-    <Field label={isNew ? "New password" : "Password"} hint={isNew && "At least 8 characters"}>
+    <Field label={label} hint={isNew && "At least 8 characters"}>
       {(ids) => (
         <Input
           {...ids}

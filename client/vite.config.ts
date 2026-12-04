@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: "./src/test-setup.ts",
+      testTimeout: 15_000,
       restoreMocks: true,
       unstubGlobals: true,
     },

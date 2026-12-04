@@ -8,13 +8,15 @@ import { jobsQuery, useCreateJob } from "./queries";
 interface Props {
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** The pasted text lives in the page, so that "Start" can use it without a click here. */
+  draft: string;
+  onDraft: (text: string) => void;
 }
 
-export function JobStep({ selected, onSelect }: Props) {
+export function JobStep({ selected, onSelect, draft, onDraft }: Props) {
   const jobs = useQuery(jobsQuery);
   const create = useCreateJob();
   const [adding, setAdding] = useState(false);
-  const [text, setText] = useState("");
 
   if (jobs.isPending) {
     return (
@@ -23,7 +25,8 @@ export function JobStep({ selected, onSelect }: Props) {
       </Loading>
     );
   }
-  if (jobs.isError) return <ErrorState error={jobs.error} onRetry={() => void jobs.refetch()} />;
+  if (jobs.isLoadingError)
+    return <ErrorState error={jobs.error} onRetry={() => void jobs.refetch()} />;
 
   const hasJobs = jobs.data.items.length > 0;
   return (
@@ -61,11 +64,11 @@ export function JobStep({ selected, onSelect }: Props) {
           onSubmit={(event) => {
             event.preventDefault();
             create.mutate(
-              { raw_text: text },
+              { raw_text: draft },
               {
                 onSuccess: (job) => {
                   onSelect(job.id);
-                  setText("");
+                  onDraft("");
                   setAdding(false);
                 },
               },
@@ -80,11 +83,11 @@ export function JobStep({ selected, onSelect }: Props) {
               <Textarea
                 {...ids}
                 className="min-h-40"
-                value={text}
+                value={draft}
                 minLength={50}
                 maxLength={15000}
                 required
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => onDraft(event.target.value)}
               />
             )}
           </Field>
@@ -94,7 +97,13 @@ export function JobStep({ selected, onSelect }: Props) {
               {create.isPending ? "Reading the job…" : "Use this job"}
             </Button>
             {hasJobs && (
-              <Button variant="ghost" onClick={() => setAdding(false)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  onDraft("");
+                  setAdding(false);
+                }}
+              >
                 Cancel
               </Button>
             )}

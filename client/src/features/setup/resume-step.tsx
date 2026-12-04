@@ -37,7 +37,7 @@ export function ResumeStep({ selected, onSelect }: Props) {
       </Loading>
     );
   }
-  if (resumes.isError) {
+  if (resumes.isLoadingError) {
     return <ErrorState error={resumes.error} onRetry={() => void resumes.refetch()} />;
   }
   const error = problem ?? upload.error;

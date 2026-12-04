@@ -29,7 +29,7 @@ export function InterviewStep({ choice, onChange }: Props) {
       </Loading>
     );
   }
-  if (presets.isError) {
+  if (presets.isLoadingError) {
     return <ErrorState error={presets.error} onRetry={() => void presets.refetch()} />;
   }
   const cards = [

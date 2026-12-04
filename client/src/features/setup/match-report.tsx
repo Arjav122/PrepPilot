@@ -14,7 +14,8 @@ export function MatchReport({ resumeId, jobId }: { resumeId: string; jobId: stri
       </Loading>
     );
   }
-  if (match.isError) return <ErrorState error={match.error} onRetry={() => void match.refetch()} />;
+  if (match.isLoadingError)
+    return <ErrorState error={match.error} onRetry={() => void match.refetch()} />;
 
   const { score, matched_skills, missing_skills, summary } = match.data;
   return (

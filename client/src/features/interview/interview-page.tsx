@@ -27,7 +27,7 @@ export function Component() {
           <Skeleton className="mt-6 h-32" />
           <Skeleton className="mt-4 h-44" />
         </Loading>
-      ) : query.isError ? (
+      ) : query.isLoadingError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <Room key={id} interview={query.data} />
@@ -155,6 +155,7 @@ function EarlierTurn({ turn }: { turn: Turn }) {
     <div className="space-y-2 text-sm leading-relaxed text-muted">
       <p className="rounded-lg bg-surface px-4 py-3">{turn.question}</p>
       <p className="ml-8 rounded-lg bg-accent-soft px-4 py-3 whitespace-pre-wrap">
+        <span className="sr-only">Your answer: </span>
         {turn.answer_text ?? "Skipped"}
       </p>
     </div>
@@ -170,7 +171,18 @@ function Review({ turn, children }: { turn: Turn; children: ReactNode }) {
     <Card className="space-y-5">
       <h2 ref={heading} tabIndex={-1} className="font-semibold outline-none">
         {turn.skipped ? "You skipped this one" : `${score} of 10 points`}
+        {turn.used_hint && !turn.skipped && (
+          <span className="font-normal text-muted"> (one less for the hint)</span>
+        )}
       </h2>
+      {turn.answer_text && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted">Your answer</summary>
+          <p className="mt-2 rounded-lg bg-accent-soft px-4 py-3 leading-relaxed whitespace-pre-wrap">
+            {turn.answer_text}
+          </p>
+        </details>
+      )}
       <Feedback turn={turn} />
       <div className="border-t pt-5">{children}</div>
     </Card>

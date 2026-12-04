@@ -49,7 +49,7 @@ export function Component() {
         )
       }
     >
-      <PasswordField isNew />
+      <PasswordField label="New password" isNew />
     </AuthForm>
   );
 }
