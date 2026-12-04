@@ -11,9 +11,11 @@ from sqlalchemy import Date, cast, func, literal_column, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
+    Bookmark,
     InterviewSession,
     KnowledgeChunk,
     PracticeAnswer,
+    QuizAttempt,
     TopicMastery,
     Turn,
     UsageLog,
@@ -23,6 +25,7 @@ from app.schemas import (
     Dashboard,
     InterviewSummary,
     Mastery,
+    QuizSummary,
     SourceOut,
     TrendPoint,
     TurnOut,
@@ -207,6 +210,18 @@ async def dashboard(db: AsyncSession, user_id: UUID) -> Dashboard:
     active_days = union(
         finished.with_only_columns(_day(InterviewSession.finished_at)),
         select(_day(PracticeAnswer.created_at)).where(PracticeAnswer.user_id == user_id),
+        select(_day(QuizAttempt.finished_at)).where(
+            QuizAttempt.user_id == user_id, QuizAttempt.finished_at.is_not(None)
+        ),
+    )
+    quizzes = await db.scalars(
+        select(QuizAttempt)
+        .where(QuizAttempt.user_id == user_id)
+        .order_by(QuizAttempt.created_at.desc())
+        .limit(3)
+    )
+    to_revise = select(func.count()).where(
+        Bookmark.user_id == user_id, Bookmark.status == "to_revise"
     )
     practised = select(func.count(PracticeAnswer.question_id.distinct())).where(
         PracticeAnswer.user_id == user_id, PracticeAnswer.created_at >= today
@@ -228,6 +243,8 @@ async def dashboard(db: AsyncSession, user_id: UUID) -> Dashboard:
         streak_days=streak(set((await db.scalars(active_days)).all()), today.date()),
         practised_today=await db.scalar(practised) or 0,
         recent=[InterviewSummary.model_validate(session) for session in recent],
+        recent_quizzes=[QuizSummary.model_validate(quiz) for quiz in quizzes],
+        to_revise=await db.scalar(to_revise) or 0,
     )
 
 

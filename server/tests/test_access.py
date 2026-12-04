@@ -1,6 +1,7 @@
 """Who may call which route. A new route fails these tests until it is listed here."""
 
 import re
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -8,7 +9,7 @@ from httpx2 import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.main import create_app
-from app.models import InterviewSession, JobDescription, Match, Resume
+from app.models import InterviewSession, JobDescription, Match, QuizAttempt, QuizItem, Resume
 from app.services.reports import finish_session
 from tests.conftest import Account, KnowledgeFiles, make_account
 
@@ -42,11 +43,20 @@ USER = {
     ("GET", f"{API}/interviews/presets"),
     ("GET", f"{API}/dashboard"),
     ("GET", f"{API}/practice/today"),
-    ("POST", f"{API}/practice/{{question_id}}/answer"),  # questions belong to nobody
+    ("GET", f"{API}/quizzes"),
+    ("POST", f"{API}/quizzes"),
+    # The questions belong to nobody, only what is stored about them belongs to the caller.
+    ("POST", f"{API}/practice/{{question_id}}/answer"),
+    ("GET", f"{API}/questions"),
+    ("GET", f"{API}/questions/{{question_id}}"),
+    ("PUT", f"{API}/questions/{{question_id}}/bookmark"),
+    ("DELETE", f"{API}/questions/{{question_id}}/bookmark"),
 }
 ADMIN = {
     ("GET", f"{API}/admin/usage"),
     ("POST", f"{API}/admin/reingest"),
+    ("GET", f"{API}/admin/quiz-items"),
+    ("PATCH", f"{API}/admin/quiz-items/{{item_id}}"),
 }
 # Each works only on rows of the caller. `test_other_peoples_rows_look_missing` proves it.
 OWNED = {
@@ -63,6 +73,9 @@ OWNED = {
     ("POST", f"{API}/interviews/{{interview_id}}/hint"),
     ("POST", f"{API}/interviews/{{interview_id}}/finish"),
     ("GET", f"{API}/interviews/{{interview_id}}/report"),
+    ("GET", f"{API}/quizzes/{{quiz_id}}"),
+    ("POST", f"{API}/quizzes/{{quiz_id}}/answer"),
+    ("POST", f"{API}/quizzes/{{quiz_id}}/retry"),
 }
 
 
@@ -116,7 +129,31 @@ async def rows_of(account: Account, db: AsyncSession) -> dict[str, UUID]:
     interview = InterviewSession(
         user_id=owner, type="hr", role="sde", difficulty="easy", num_questions=3
     )
-    db.add_all([match, interview])
+    item = QuizItem(
+        topic="os",
+        difficulty="easy",
+        stem="?",
+        options=["a", "b", "c", "d"],
+        correct_index=0,
+        explanation="",
+        source_ids=[],
+        origin="generated",
+        review_status="approved",
+        kb_version=1,
+    )
+    db.add_all([match, interview, item])
+    await db.flush()
+    quiz = QuizAttempt(
+        user_id=owner,
+        topic="os",
+        difficulty="easy",
+        mode="practice",
+        item_ids=[item.id],
+        answers=[-1],
+        score=0,
+        finished_at=datetime.now(UTC),
+    )
+    db.add(quiz)
     await db.commit()
     await finish_session(db, interview.id)
     return {
@@ -124,6 +161,8 @@ async def rows_of(account: Account, db: AsyncSession) -> dict[str, UUID]:
         "jd_id": job.id,
         "match_id": match.id,
         "interview_id": interview.id,
+        "quiz_id": quiz.id,
+        "item_id": item.id,
     }
 
 
@@ -139,13 +178,22 @@ async def test_other_peoples_rows_look_missing(
         assert (response.status_code, response.json()) == (404, {"detail": "Not found"})
     response = await client.request(method, url, headers=account.headers)
     # 422: the owner got past the check, and then the request body was missing.
-    assert response.status_code in {200, 204, 422}
+    assert response.status_code in {200, 201, 204, 422}
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(ADMIN))
 async def test_admin_routes_need_the_admin_role(
-    client: AsyncClient, account: Account, kb: KnowledgeFiles, method: str, path: str
+    client: AsyncClient,
+    account: Account,
+    db: AsyncSession,
+    kb: KnowledgeFiles,
+    method: str,
+    path: str,
 ) -> None:
-    assert (await client.request(method, path, headers=account.headers)).status_code == 403
+    url = path.format(**await rows_of(account, db))
+    body = {"review_status": "approved"} if method == "PATCH" else None
+    response = await client.request(method, url, json=body, headers=account.headers)
+    assert response.status_code == 403
     admin = await make_account(client, "admin@example.com", role="admin")
-    assert (await client.request(method, path, headers=admin.headers)).status_code == 200
+    response = await client.request(method, url, json=body, headers=admin.headers)
+    assert response.status_code == 200

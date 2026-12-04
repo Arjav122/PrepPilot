@@ -13,12 +13,20 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import InterviewSession, KnowledgeChunk, PracticeAnswer, Question, TopicMastery
+from app.models import (
+    Bookmark,
+    InterviewSession,
+    KnowledgeChunk,
+    PracticeAnswer,
+    Question,
+    TopicMastery,
+)
 from app.schemas import PracticeQuestion, PracticeResult
 from app.services import cache, evaluator, interviewer, reports, retriever
 from app.services.evaluator import AnsweredQuestion
 
 SET_SIZE = 5
+REVISION_PER_DAY = 2  # questions from the user's own revision list
 TOPICS_PER_DAY = 3  # enough to mix, few enough to get better at one of them
 PASS_MARK = 5.0  # of 10, a worse answer brings the topic back tomorrow
 MIN_EASE = 1.3
@@ -75,7 +83,7 @@ async def _load(db: AsyncSession, ids: Collection[UUID]) -> dict[UUID, Question]
 
 
 async def _choose(db: AsyncSession, user_id: UUID, answered: Sequence[UUID]) -> list[UUID]:
-    """Keep what was answered today and fill up to five."""
+    """What was answered today, then the user's revision list, then what the topics need."""
     role = await db.scalar(
         select(InterviewSession.role)
         .where(InterviewSession.user_id == user_id)
@@ -85,7 +93,13 @@ async def _choose(db: AsyncSession, user_id: UUID, answered: Sequence[UUID]) -> 
     mastery = await db.scalars(select(TopicMastery).where(TopicMastery.user_id == user_id))
     questions = (await db.scalars(select(Question))).all()
     seen = await retriever.recent_source_ids(db, user_id)
-    kept = list(answered)[:SET_SIZE]
+    marked = await db.scalars(
+        select(Bookmark.question_id)
+        .where(Bookmark.user_id == user_id, Bookmark.status == "to_revise")
+        .order_by(Bookmark.created_at)
+    )
+    revise = [id_ for id_ in marked if id_ not in seen][:REVISION_PER_DAY]
+    kept = list(dict.fromkeys([*answered, *revise]))[:SET_SIZE]
     new = pick(
         [question for question in questions if question.id not in kept],
         {row.topic: row for row in mastery},

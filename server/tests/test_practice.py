@@ -10,7 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models import InterviewSession, PracticeAnswer, Question, TopicMastery
+from app.models import Bookmark, InterviewSession, PracticeAnswer, Question, TopicMastery
 from app.services import cache, practice, reports
 from tests.conftest import Account, KnowledgeFiles, make_account
 
@@ -136,6 +136,25 @@ async def test_practising(
 
     other = await make_account(client, "other@example.com")
     assert all(item["result"] is None for item in await get_today(client, other))
+
+
+async def test_the_revision_list_comes_first(
+    client: AsyncClient, account: Account, db: AsyncSession, kb: KnowledgeFiles
+) -> None:
+    questions = {q.text: q.id for q in await db.scalars(select(Question))}
+    marked = {
+        "What is a window function?": "to_revise",  # for another role, so usually the last one
+        "What is a database index?": "done",
+    }
+    db.add_all(
+        Bookmark(user_id=account.user.id, question_id=questions[text], status=status)
+        for text, status in marked.items()
+    )
+    await db.commit()
+
+    chosen = await get_today(client, account)
+    assert chosen[0]["text"] == "What is a window function?"
+    assert len({item["id"] for item in chosen}) == 4
 
 
 async def test_a_finished_interview_changes_the_set(

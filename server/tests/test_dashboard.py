@@ -2,13 +2,23 @@
 
 from datetime import date, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from httpx2 import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import InterviewSession, PracticeAnswer, Question, TopicMastery, UsageLog, User
+from app.models import (
+    Bookmark,
+    InterviewSession,
+    PracticeAnswer,
+    Question,
+    QuizAttempt,
+    TopicMastery,
+    UsageLog,
+    User,
+)
 from app.services import reports
 from tests.conftest import Account, KnowledgeFiles, make_account
 
@@ -49,6 +59,8 @@ async def test_a_new_user_sees_zeros(client: AsyncClient, account: Account) -> N
         "streak_days": 0,
         "practised_today": 0,
         "recent": [],
+        "recent_quizzes": [],
+        "to_revise": 0,
     }
 
 
@@ -102,6 +114,50 @@ async def test_dashboard(
     assert body["practised_today"] == 2
     assert len(body["recent"]) == 5
     assert body["recent"][0]["id"] in {str(active.id), body["trend"][-1]["id"]}
+
+
+async def test_quizzes_and_the_revision_list(
+    client: AsyncClient, account: Account, db: AsyncSession, kb: KnowledgeFiles
+) -> None:
+    other = await make_account(client, "other@example.com")
+    user, today = account.user, reports.day_start()
+
+    def quiz(owner: User, days_ago: int, finished: bool = True) -> QuizAttempt:
+        at = today - timedelta(days=days_ago)
+        return QuizAttempt(
+            user_id=owner.id,
+            topic="os",
+            difficulty="easy",
+            mode="timed",
+            item_ids=[uuid4(), uuid4()],
+            answers=[0, 1],
+            score=1 if finished else None,
+            created_at=at,
+            finished_at=at if finished else None,
+        )
+
+    db.add_all([quiz(user, n) for n in (1, 2, 4, 5)])
+    db.add_all([quiz(user, 0, finished=False), quiz(other.user, 0)])
+    questions = (await db.scalars(select(Question).limit(3))).all()
+    db.add_all(
+        Bookmark(user_id=owner.id, question_id=question.id, status=status)
+        for owner, question, status in [
+            (user, questions[0], "to_revise"),
+            (user, questions[1], "to_revise"),
+            (user, questions[2], "done"),
+            (other.user, questions[2], "to_revise"),
+        ]
+    )
+    await db.commit()
+
+    body = await read(client, account)
+    assert [(q["score"], q["questions"]) for q in body["recent_quizzes"]] == [
+        (None, 2),
+        (1, 2),
+        (1, 2),
+    ]
+    assert body["streak_days"] == 2  # yesterday and the day before
+    assert body["to_revise"] == 2
 
 
 async def test_usage(client: AsyncClient, db: AsyncSession) -> None:
