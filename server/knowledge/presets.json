@@ -1,0 +1,52 @@
+[
+  {
+    "key": "sde1-product",
+    "name": "SDE-1, product company",
+    "description": "Problem solving, computer science basics, one design question and your own projects.",
+    "type": "mixed",
+    "role": "sde",
+    "num_questions": 8,
+    "topics": ["dsa", "dsa", "dbms", "os", "cn", "system_design", "project", "project"],
+    "difficulties": ["easy", "medium", "medium", "medium", "medium", "medium", "medium", "hard"]
+  },
+  {
+    "key": "service-technical",
+    "name": "Service company, technical round",
+    "description": "Broad basics: object orientation, databases, operating systems, networks and a project.",
+    "type": "technical",
+    "role": "sde",
+    "num_questions": 8,
+    "topics": ["oop", "oop", "dbms", "dbms", "os", "cn", "dsa", "project"],
+    "difficulties": ["easy", "easy", "easy", "medium", "easy", "easy", "easy", "medium"]
+  },
+  {
+    "key": "ai-ml-engineer",
+    "name": "AI/ML engineer",
+    "description": "Machine learning basics, language models, Python and your own ML projects.",
+    "type": "technical",
+    "role": "ml_engineer",
+    "num_questions": 8,
+    "topics": ["ml_basics", "ml_basics", "ml_basics", "python", "dsa", "ml_basics", "project", "project"],
+    "difficulties": ["easy", "medium", "medium", "medium", "easy", "hard", "medium", "hard"]
+  },
+  {
+    "key": "data-analyst",
+    "name": "Data analyst",
+    "description": "SQL and databases, statistics and model evaluation, Python and how you explain results.",
+    "type": "mixed",
+    "role": "data_analyst",
+    "num_questions": 7,
+    "topics": ["dbms", "dbms", "ml_basics", "ml_basics", "python", "project", "hr"],
+    "difficulties": ["easy", "medium", "medium", "medium", "easy", "medium", "medium"]
+  },
+  {
+    "key": "hr-round",
+    "name": "HR round",
+    "description": "Introduction, motivation and behavioural questions in STAR structure.",
+    "type": "hr",
+    "role": "sde",
+    "num_questions": 6,
+    "topics": ["hr", "hr", "hr", "hr", "hr", "hr"],
+    "difficulties": ["easy", "easy", "medium", "medium", "medium", "easy"]
+  }
+]

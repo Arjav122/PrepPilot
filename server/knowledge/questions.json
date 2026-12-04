@@ -1,0 +1,1464 @@
+[
+  {
+    "key": "dsa-two-sum",
+    "topic": "dsa",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "How would you find two numbers in an unsorted array that add up to a target, and what does it cost?",
+    "key_points": [
+      "brute force checks all pairs in O(n²)",
+      "hash map of seen values gives one O(n) pass",
+      "O(n) extra memory",
+      "sorting plus two pointers is O(n log n) and loses the original indexes"
+    ],
+    "model_answer": "Checking every pair is O(n²). Better: walk through the array once and keep the values already seen in a hash map. For each number, look up target minus that number; if it is there, the pair is found. This takes O(n) time on average and O(n) memory. If memory matters more, sort and use two pointers in O(n log n), but then the original indexes must be kept separately."
+  },
+  {
+    "key": "dsa-array-vs-linked-list",
+    "topic": "dsa",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "When would you choose a linked list over an array?",
+    "key_points": [
+      "array has O(1) access by index",
+      "linked list has O(1) insert or delete at a known node",
+      "finding the node is still O(n)",
+      "arrays are faster in practice because memory is contiguous"
+    ],
+    "model_answer": "An array gives O(1) access by index, but inserting in the middle shifts elements. A linked list inserts or deletes in O(1) if I already hold the node, for example in an LRU cache where a hash map points to the nodes. Reaching a position is O(n), and nodes are scattered in memory, so for most tasks a dynamic array is faster."
+  },
+  {
+    "key": "dsa-cycle-detection",
+    "topic": "dsa",
+    "difficulty": "easy",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "How do you detect a cycle in a linked list without extra memory?",
+    "key_points": [
+      "slow and fast pointer",
+      "they meet if there is a cycle",
+      "fast reaches the end if there is none",
+      "O(n) time and O(1) space"
+    ],
+    "model_answer": "Use two pointers: one moves a single step, the other two steps. If the list has a cycle, the fast pointer catches up with the slow one inside it. If the fast pointer reaches the end, there is no cycle. This takes O(n) time and O(1) memory, whereas storing visited nodes in a set needs O(n) memory."
+  },
+  {
+    "key": "dsa-bfs-vs-dfs",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "Compare breadth-first and depth-first search. When do you use which?",
+    "key_points": [
+      "BFS uses a queue and visits by distance",
+      "BFS finds shortest paths when edges cost the same",
+      "DFS uses recursion or a stack",
+      "DFS suits cycles, components and topological order",
+      "both are O(V + E)"
+    ],
+    "model_answer": "BFS explores level by level with a queue, so the first time it reaches a vertex is by a shortest path if all edges cost the same. DFS goes deep first with recursion or a stack and fits cycle detection, connected components and topological sorting. Both cost O(V + E) and need a visited set. BFS can need much memory on wide graphs, and recursive DFS can overflow the stack on deep ones."
+  },
+  {
+    "key": "dsa-heap-top-k",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "How do you find the k largest elements in a very large stream of numbers?",
+    "key_points": [
+      "min-heap of size k",
+      "compare each new number with the smallest in the heap",
+      "O(n log k) time and O(k) memory",
+      "sorting everything is O(n log n) and needs all data in memory"
+    ],
+    "model_answer": "Keep a min-heap with at most k elements. For each number, push it if the heap is not full; otherwise, replace the top if the number is larger. In the end the heap holds the k largest. This costs O(n log k) time and only O(k) memory, so it works for streams that do not fit in memory. Sorting everything would be O(n log n)."
+  },
+  {
+    "key": "dsa-dp-recognise",
+    "topic": "dsa",
+    "difficulty": "hard",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "high",
+    "text": "How do you recognise that a problem needs dynamic programming, and how do you approach it?",
+    "key_points": [
+      "overlapping subproblems",
+      "optimal substructure",
+      "define the state in words",
+      "recurrence and base cases",
+      "top-down with memoisation or bottom-up table"
+    ],
+    "model_answer": "Signs are questions about the best, longest or number of ways, where plain recursion solves the same subproblem repeatedly and the best solution is built from best solutions of smaller problems. I define what one state means in a sentence, write the recurrence, add base cases, and first implement it top-down with memoisation. Then I can turn it into a table and often reduce memory, for example by keeping only the previous row."
+  },
+  {
+    "key": "dsa-bst-validate",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "medium",
+    "text": "How do you check whether a binary tree is a valid binary search tree?",
+    "key_points": [
+      "every node must fit a range, not only its parent",
+      "pass minimum and maximum down",
+      "alternatively inorder must be strictly increasing",
+      "O(n) time, O(h) space"
+    ],
+    "model_answer": "Comparing each node only with its direct children is wrong, because a deeper node can violate a rule of an ancestor. I pass an allowed range down: going left, the node's value becomes the upper limit; going right, it becomes the lower limit. Alternatively, an inorder traversal must be strictly increasing. Both take O(n) time and O(h) space for the recursion."
+  },
+  {
+    "key": "dsa-quick-vs-merge",
+    "topic": "dsa",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "medium",
+    "text": "Compare quicksort and merge sort.",
+    "key_points": [
+      "merge sort is always O(n log n) and stable",
+      "merge sort needs O(n) extra memory",
+      "quicksort is O(n log n) on average and O(n²) in the worst case",
+      "random pivot makes the worst case unlikely"
+    ],
+    "model_answer": "Merge sort is always O(n log n) and stable but needs O(n) extra memory. Quicksort works in place and is usually faster in practice thanks to good cache use, but bad pivots lead to O(n²), so pivots are chosen at random. I would use merge sort when stability matters or for linked lists and data on disk, and quicksort for arrays in memory."
+  },
+  {
+    "key": "dbms-index",
+    "topic": "dbms",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "What is a database index, and why not index every column?",
+    "key_points": [
+      "separate sorted structure, usually a B+ tree",
+      "avoids reading the whole table",
+      "every write must maintain it",
+      "uses disk space",
+      "little use on columns with few different values"
+    ],
+    "model_answer": "An index is an additional ordered structure, usually a B+ tree, through which the database finds rows in O(log n) steps instead of reading the whole table. Each index must be updated with every insert, update and delete and uses disk space, so too many slow down writes. I index columns used in WHERE, JOIN and ORDER BY that have many different values, and check with EXPLAIN that the index is used."
+  },
+  {
+    "key": "dbms-acid",
+    "topic": "dbms",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Explain ACID with an example.",
+    "key_points": [
+      "atomicity: all or nothing",
+      "consistency: constraints hold",
+      "isolation: concurrent transactions do not disturb each other",
+      "durability: committed data survives a crash",
+      "bank transfer example"
+    ],
+    "model_answer": "In a bank transfer, money is subtracted from one account and added to another. Atomicity ensures that both happen or neither. Consistency ensures that rules such as a non-negative balance still hold. Isolation ensures that another transaction does not see the half-finished state. Durability ensures that a confirmed transfer survives a crash, usually through a write-ahead log."
+  },
+  {
+    "key": "dbms-normalisation",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "What is normalisation, and when would you denormalise on purpose?",
+    "key_points": [
+      "avoids duplicated facts and anomalies",
+      "first, second and third normal form",
+      "denormalise for expensive, frequent reads",
+      "copies must be kept correct"
+    ],
+    "model_answer": "Normalisation splits data so that each fact is stored once, which avoids update, insert and delete anomalies. In third normal form, non-key columns depend on the key, the whole key and nothing but the key. I denormalise when a measured, frequent read is too slow, for example by storing a comment count on a post. The price is that the copy must be updated together with the original."
+  },
+  {
+    "key": "dbms-isolation-levels",
+    "topic": "dbms",
+    "difficulty": "hard",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "Which problems do transaction isolation levels prevent?",
+    "key_points": [
+      "dirty read",
+      "non-repeatable read",
+      "phantom read",
+      "read committed, repeatable read, serializable",
+      "higher level costs more waiting or aborted transactions"
+    ],
+    "model_answer": "Read committed prevents reading uncommitted data. Repeatable read also guarantees that rows already read do not change during the transaction. Serializable prevents phantoms as well and behaves as if the transactions had run one after the other. Higher levels cost more waiting or aborted transactions that must be retried, so I use the lowest level that is correct and lock explicitly where a lost update is possible."
+  },
+  {
+    "key": "dbms-joins",
+    "topic": "dbms",
+    "difficulty": "easy",
+    "role_tags": [
+      "all",
+      "data_analyst"
+    ],
+    "importance": "high",
+    "text": "What is the difference between an inner join and a left join? What typical mistake happens with left joins?",
+    "key_points": [
+      "inner join returns only matches",
+      "left join keeps all left rows with NULL on the right",
+      "a condition on the right table in WHERE removes the NULL rows",
+      "put this condition into ON"
+    ],
+    "model_answer": "An inner join returns only rows with a match in both tables. A left join keeps every row of the left table and fills the right side with NULL if there is no match, for example customers without orders. A typical mistake is filtering a right-table column in WHERE: that removes the NULL rows and makes it an inner join in effect. The condition belongs in the ON clause."
+  },
+  {
+    "key": "dbms-second-highest-salary",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "role_tags": [
+      "all",
+      "data_analyst"
+    ],
+    "importance": "high",
+    "text": "How would you find the second highest salary in each department with SQL?",
+    "key_points": [
+      "window function",
+      "DENSE_RANK partitioned by department",
+      "order by salary descending",
+      "filter rank 2 in an outer query",
+      "ties explain why not ROW_NUMBER"
+    ],
+    "model_answer": "I calculate DENSE_RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) in a subquery or CTE and keep the rows with rank 2 in the outer query, because a window function cannot be used in WHERE directly. DENSE_RANK treats equal salaries as the same rank without gaps. ROW_NUMBER would return the second person even if both earn the highest salary."
+  },
+  {
+    "key": "dbms-sql-vs-nosql",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "How do you decide between a relational database and a NoSQL database?",
+    "key_points": [
+      "access patterns and relationships decide",
+      "SQL for joins, transactions and flexible queries",
+      "document store for data read as a whole",
+      "consistency needs",
+      "PostgreSQL can also store JSON"
+    ],
+    "model_answer": "I start from the access patterns. Related entities, transactions and changing queries point to a relational database, which is my default. A document store fits if a record is always read as a whole and its structure varies strongly, and wide-column stores fit very high write volumes over many machines. I also ask how fresh reads must be. A single flexible field is no reason to switch, because PostgreSQL handles JSON well."
+  },
+  {
+    "key": "dbms-slow-query",
+    "topic": "dbms",
+    "difficulty": "medium",
+    "role_tags": [
+      "backend",
+      "data_analyst"
+    ],
+    "importance": "medium",
+    "text": "A query that used to be fast is now slow. How do you investigate?",
+    "key_points": [
+      "measure and reproduce",
+      "EXPLAIN ANALYZE",
+      "missing or unused index",
+      "data growth and outdated statistics",
+      "locks and N+1 queries"
+    ],
+    "model_answer": "First I confirm which query is slow and since when. EXPLAIN ANALYZE shows whether the plan reads the whole table, uses the wrong index or estimates row counts badly. Then I check whether the table has grown, statistics are outdated, or a function on a column prevents the use of an index. I also check for locks by other transactions and whether the code sends many small queries instead of one. I change one thing at a time and measure again."
+  },
+  {
+    "key": "os-process-vs-thread",
+    "topic": "os",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "What is the difference between a process and a thread?",
+    "key_points": [
+      "process has its own address space",
+      "threads share heap and files",
+      "each thread has its own stack and registers",
+      "threads are cheaper but need synchronisation",
+      "processes isolate crashes"
+    ],
+    "model_answer": "A process is a running program with its own address space. Threads are paths of execution within a process: they share heap and open files but have their own stack and registers. Creating and switching threads is cheaper and sharing data is easy, but this causes race conditions, and a crash affects the whole process. Processes are isolated and must communicate through pipes, sockets or shared memory."
+  },
+  {
+    "key": "os-deadlock",
+    "topic": "os",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "What is a deadlock, and how can you prevent one?",
+    "key_points": [
+      "threads wait for each other forever",
+      "mutual exclusion, hold and wait, no preemption, circular wait",
+      "breaking one condition is enough",
+      "same global lock order",
+      "timeouts"
+    ],
+    "model_answer": "In a deadlock, threads wait for each other in a circle, such as A holding lock 1 and wanting lock 2 while B does the reverse. Four conditions must all hold: mutual exclusion, hold and wait, no preemption and circular wait. Breaking one prevents it. The most practical way is to acquire locks always in the same order. Timeouts that release everything on failure also help. Databases detect cycles and abort one transaction."
+  },
+  {
+    "key": "os-mutex-vs-semaphore",
+    "topic": "os",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "What is the difference between a mutex and a semaphore?",
+    "key_points": [
+      "mutex: one thread, has an owner",
+      "semaphore: counter that admits n threads",
+      "any thread may signal a semaphore",
+      "example: protecting data versus limiting connections"
+    ],
+    "model_answer": "A mutex lets one thread into a critical section, and only the thread that locked it may unlock it. A semaphore is a counter: wait decreases it and blocks at zero, signal increases it, and any thread may signal. I use a mutex to protect shared data and a semaphore to limit something to n at a time, such as connections, or to signal between producer and consumer."
+  },
+  {
+    "key": "os-virtual-memory",
+    "topic": "os",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "medium",
+    "text": "What is virtual memory, and what happens on a page fault?",
+    "key_points": [
+      "each process has its own address space",
+      "page table maps virtual to physical",
+      "TLB caches translations",
+      "page fault loads the page from disk",
+      "another page may be evicted"
+    ],
+    "model_answer": "Virtual memory gives each process its own address space, which the hardware translates to physical memory with page tables; the TLB caches recent translations. This isolates processes and lets them use more memory than exists physically. On a page fault, the page is not in memory: the operating system finds it on disk, evicts another page if memory is full, loads it, updates the page table and repeats the instruction."
+  },
+  {
+    "key": "os-race-condition",
+    "topic": "os",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "What is a race condition? Give an example and a fix.",
+    "key_points": [
+      "result depends on timing",
+      "counter increment is read, add, write",
+      "lost update",
+      "mutex or atomic operation",
+      "avoid shared state"
+    ],
+    "model_answer": "A race condition means that the result depends on how threads are interleaved. Incrementing a counter consists of reading, adding and writing, so two threads can read the same value and one increment is lost. I fix it with a mutex around the operation or an atomic increment. Often it is even better to avoid shared state and pass work through a queue. The same happens in web applications when two requests read and then update the same row; a row lock helps there."
+  },
+  {
+    "key": "os-scheduling",
+    "topic": "os",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "low",
+    "text": "Compare first come first served, shortest job first and round robin scheduling.",
+    "key_points": [
+      "convoy effect",
+      "shortest job first minimises average waiting time",
+      "starvation",
+      "time slice",
+      "context switch overhead"
+    ],
+    "model_answer": "First come, first served is simple, but a long job delays all short ones behind it. Shortest job first minimises the average waiting time but needs to know the length in advance, and long jobs may starve. Round robin gives each thread a short time slice and responds well. A slice that is too short wastes time on context switches, one that is too long behaves like first come, first served."
+  },
+  {
+    "key": "os-stack-vs-heap",
+    "topic": "os",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "What is stored on the stack and what on the heap?",
+    "key_points": [
+      "stack: function calls and local variables",
+      "freed automatically on return",
+      "limited size, stack overflow",
+      "heap: dynamic objects",
+      "freed manually or by a garbage collector"
+    ],
+    "model_answer": "The stack holds function calls with parameters, local variables and return addresses. It is very fast and is freed automatically on return, but it is limited, so recursion that is too deep overflows it. The heap holds objects whose size or lifetime is not known in advance. Allocation is slower, and the memory is released manually or by a garbage collector. Each thread has its own stack, while the heap is shared."
+  },
+  {
+    "key": "os-event-loop-io",
+    "topic": "os",
+    "difficulty": "hard",
+    "role_tags": [
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "How can a server with one thread handle thousands of connections?",
+    "key_points": [
+      "most connections wait for I/O",
+      "non-blocking sockets",
+      "epoll reports which are ready",
+      "event loop runs small tasks",
+      "CPU-heavy work blocks everything"
+    ],
+    "model_answer": "Most connections are waiting for the network most of the time. With non-blocking sockets, one thread asks the kernel, for example with epoll, which connections are ready, and an event loop runs a small piece of work for each. This avoids the memory and context switches of one thread per connection. The weakness is CPU-heavy work: a long calculation blocks all connections, so it belongs in a separate process or thread."
+  },
+  {
+    "key": "cn-url-in-browser",
+    "topic": "cn",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "What happens when you type a URL into the browser and press Enter?",
+    "key_points": [
+      "DNS lookup with caches",
+      "TCP handshake",
+      "TLS handshake",
+      "HTTP request through load balancer to server",
+      "response is parsed and rendered"
+    ],
+    "model_answer": "The browser checks its caches and resolves the host name with DNS. It opens a TCP connection, performs the TLS handshake and sends the HTTP request. This may pass a content delivery network and a load balancer before an application server answers, perhaps using a cache and a database. The browser parses the HTML, loads styles, scripts and images, calculates the layout and paints the page."
+  },
+  {
+    "key": "cn-tcp-vs-udp",
+    "topic": "cn",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Compare TCP and UDP. Give a use for each.",
+    "key_points": [
+      "TCP is reliable and ordered",
+      "handshake, flow and congestion control",
+      "UDP has no connection or guarantee",
+      "UDP for calls, games and DNS",
+      "TCP for web, files and databases"
+    ],
+    "model_answer": "TCP sets up a connection, acknowledges data, resends losses, keeps the order and adapts its speed to receiver and network. UDP just sends datagrams without guarantees, so it has less overhead and delay. I use TCP when every byte matters, such as for web pages, files or databases, and UDP when late data is useless, such as for calls and games. HTTP/3 builds its own reliability on UDP with QUIC."
+  },
+  {
+    "key": "cn-https",
+    "topic": "cn",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "How does HTTPS protect a connection?",
+    "key_points": [
+      "TLS over TCP or QUIC",
+      "certificate proves the server's identity",
+      "key exchange with asymmetric cryptography",
+      "symmetric encryption for data",
+      "confidentiality and integrity"
+    ],
+    "model_answer": "HTTPS is HTTP over TLS. In the handshake, the server presents a certificate signed by a trusted authority, which proves its identity. Both sides agree on a shared key with asymmetric cryptography and then encrypt the data symmetrically, because that is much faster. This gives confidentiality, integrity and authenticity of the server. It does not protect against a malicious server or errors in the application."
+  },
+  {
+    "key": "cn-http-methods",
+    "topic": "cn",
+    "difficulty": "easy",
+    "role_tags": [
+      "backend",
+      "frontend",
+      "sde"
+    ],
+    "importance": "high",
+    "text": "What does idempotent mean for HTTP methods, and why does it matter?",
+    "key_points": [
+      "repeating has the same effect as doing it once",
+      "GET, PUT and DELETE are idempotent",
+      "POST is not",
+      "matters for retries",
+      "idempotency key for payments"
+    ],
+    "model_answer": "An idempotent request has the same effect on the server whether it is sent once or several times. GET, PUT and DELETE are defined like this, POST is not. It matters because after a timeout the client does not know whether the request arrived: an idempotent one can be repeated safely. For creating a payment with POST, the client sends an idempotency key so that the server recognises the repetition."
+  },
+  {
+    "key": "cn-cors",
+    "topic": "cn",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "What is CORS, and why does a request work in curl but fail in the browser?",
+    "key_points": [
+      "same-origin policy of the browser",
+      "server names permitted origins in a header",
+      "preflight OPTIONS request",
+      "curl does not enforce it",
+      "not a protection for the API"
+    ],
+    "model_answer": "The browser's same-origin policy prevents scripts from reading responses of another origin. With CORS, the server names permitted origins in Access-Control-Allow-Origin; for requests with JSON or an Authorization header, the browser first sends an OPTIONS preflight. curl is not a browser and ignores this, so the request works there. The fix belongs on the server. CORS does not replace authentication, because it only restricts browsers."
+  },
+  {
+    "key": "cn-session-vs-jwt",
+    "topic": "cn",
+    "difficulty": "medium",
+    "role_tags": [
+      "backend",
+      "sde"
+    ],
+    "importance": "high",
+    "text": "Compare server-side sessions with JSON Web Tokens for logins.",
+    "key_points": [
+      "session id with lookup, easy to revoke",
+      "JWT is signed and checked without lookup",
+      "JWT is readable and valid until it expires",
+      "short access token plus revocable refresh token"
+    ],
+    "model_answer": "With sessions, the server stores the state and the client holds only a random id. Revoking is easy, but every request needs a lookup in a shared store. A JWT contains signed claims, so each server can check it without a lookup, but it remains valid until it expires and its contents can be read by anyone. A common compromise is an access token of a few minutes plus a refresh token that is stored on the server and can be revoked."
+  },
+  {
+    "key": "cn-websocket-vs-sse",
+    "topic": "cn",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "When would you use WebSockets and when server-sent events?",
+    "key_points": [
+      "WebSocket works in both directions",
+      "SSE only from server to client",
+      "SSE uses normal HTTP and reconnects by itself",
+      "chat or games versus notifications or streamed text",
+      "state per connection complicates scaling"
+    ],
+    "model_answer": "WebSockets give a permanent connection in both directions and fit chat, games and collaborative editing. Server-sent events only go from server to client but use normal HTTP, reconnect automatically and are much simpler, so they fit notifications, progress and streamed text of a language model. Both keep connections open, so with several servers messages must be distributed, for example with Redis publish/subscribe."
+  },
+  {
+    "key": "cn-osi",
+    "topic": "cn",
+    "difficulty": "easy",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "medium",
+    "text": "Name the OSI layers and say what a switch, a router and TCP have to do with them.",
+    "key_points": [
+      "seven layers from physical to application",
+      "switch: data link with MAC addresses",
+      "router: network with IP addresses",
+      "TCP: transport with ports",
+      "encapsulation"
+    ],
+    "model_answer": "From bottom to top: physical, data link, network, transport, session, presentation and application. A switch works on the data link layer with MAC addresses, a router on the network layer with IP addresses, and TCP on the transport layer, where ports select the program. Each layer wraps the data of the one above in its own header. In practice, the four-layer TCP/IP model is used, which combines the top three."
+  },
+  {
+    "key": "oop-four-pillars",
+    "topic": "oop",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Explain the four pillars of object-oriented programming with examples.",
+    "key_points": [
+      "encapsulation protects state",
+      "abstraction shows a simple view",
+      "inheritance expresses is a",
+      "polymorphism: same call, different behaviour"
+    ],
+    "model_answer": "Encapsulation keeps data and its rules together: an account changes its balance only through deposit and withdraw. Abstraction offers a simple view: a payment interface has a method pay, regardless of the provider. Inheritance expresses that a savings account is an account and extends it. Polymorphism lets the same call behave differently: each shape calculates its own area. I would then link this to a class from my own project."
+  },
+  {
+    "key": "oop-abstract-vs-interface",
+    "topic": "oop",
+    "difficulty": "easy",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "When do you use an abstract class and when an interface?",
+    "key_points": [
+      "interface is a contract",
+      "abstract class can hold state and shared code",
+      "Java: several interfaces, one base class",
+      "interface for replaceable implementations"
+    ],
+    "model_answer": "An interface describes what a class can do and suits unrelated classes with a shared ability or replaceable implementations, such as a real and a fake payment service. An abstract class suits closely related classes that share state and code and differ in a few steps. In Java, a class can implement several interfaces but extend only one class. Default methods have brought both closer together, but interfaces still hold no instance state."
+  },
+  {
+    "key": "oop-overloading-vs-overriding",
+    "topic": "oop",
+    "difficulty": "easy",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "high",
+    "text": "What is the difference between overloading and overriding?",
+    "key_points": [
+      "overloading: same name, different parameters, compile time",
+      "overriding: subclass replaces inherited method, runtime",
+      "dynamic dispatch by the actual object",
+      "Python has no overloading by type"
+    ],
+    "model_answer": "Overloading means several methods with the same name but different parameters; the compiler chooses by argument types. Overriding means a subclass replaces an inherited method with the same signature; at runtime the version of the actual object is called, even if the variable has the base type. The first is compile-time, the second runtime polymorphism. Python does not support overloading like this; a later definition replaces the earlier one."
+  },
+  {
+    "key": "oop-composition-vs-inheritance",
+    "topic": "oop",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "Why is composition often preferred over inheritance?",
+    "key_points": [
+      "inheritance binds tightly to the base class",
+      "is a versus has a",
+      "parts can be exchanged and tested",
+      "avoids one class per combination",
+      "inheritance only if substitutable"
+    ],
+    "model_answer": "Inheritance binds the subclass to the internals of the base class, so changes there can break it, and it is fixed when the code is written. With composition, an object consists of parts that can be exchanged and tested individually. A notification with a sender and a schedule avoids a class for every combination of email, SMS, urgent and scheduled. I use inheritance only if the subclass can really replace the base class everywhere."
+  },
+  {
+    "key": "oop-solid",
+    "topic": "oop",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "Explain the SOLID principles. Which one have you used in a project?",
+    "key_points": [
+      "single responsibility",
+      "open/closed",
+      "Liskov substitution",
+      "interface segregation",
+      "dependency inversion with an own example"
+    ],
+    "model_answer": "A class has one reason to change; it is open for extension without changes to existing code; subclasses can replace their base class; several small interfaces are better than a large one; and high-level code depends on abstractions. A typical example of the last one: a service receives its email sender from outside, so that tests use a fake one and the provider can be changed. I would also say where I did not apply a principle because the code was small."
+  },
+  {
+    "key": "oop-singleton",
+    "topic": "oop",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "medium",
+    "text": "What is the singleton pattern, and why is it criticised?",
+    "key_points": [
+      "exactly one instance with global access",
+      "for example configuration",
+      "hidden dependency and global state",
+      "makes tests depend on each other",
+      "pass a shared object instead",
+      "thread safety when created lazily"
+    ],
+    "model_answer": "A singleton ensures that only one instance of a class exists and offers global access to it, for example for configuration. It is criticised because dependencies are hidden and global state makes tests influence each other. If it is created lazily, the creation must also be thread-safe. Usually it is better to create one object at the start and pass it to those who need it."
+  },
+  {
+    "key": "oop-diamond-problem",
+    "topic": "oop",
+    "difficulty": "hard",
+    "role_tags": [
+      "sde"
+    ],
+    "importance": "low",
+    "text": "What is the diamond problem, and how do different languages solve it?",
+    "key_points": [
+      "two parents share a grandparent",
+      "ambiguous method or duplicated state",
+      "Java allows one base class",
+      "Python uses the method resolution order",
+      "C++ has virtual inheritance"
+    ],
+    "model_answer": "A class inherits from two classes that share the same base class, so it is unclear which version of a method counts, and the state of the base could exist twice. Java permits only one base class, and conflicting default methods of interfaces must be resolved explicitly. Python calculates a fixed method resolution order and calls each class once with super. C++ offers virtual inheritance so that the base exists only once."
+  },
+  {
+    "key": "oop-strategy-pattern",
+    "topic": "oop",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "Your code has a growing if-else chain for different payment methods. How would you improve it?",
+    "key_points": [
+      "strategy pattern with a common interface",
+      "one class or function per method",
+      "a map or factory selects it",
+      "open/closed principle",
+      "not worth it for two stable cases"
+    ],
+    "model_answer": "I define a common interface with a method pay and write one implementation per payment method. A map or factory selects the right one by name. A new method is then a new class plus an entry in the map, and the existing code stays untouched and tested. That is the strategy pattern and follows the open/closed principle. With only two cases that never change, I would leave the if statement."
+  },
+  {
+    "key": "python-mutable-default",
+    "topic": "python",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "What is wrong with using an empty list as a default argument in Python?",
+    "key_points": [
+      "default is created once at definition",
+      "shared between all calls",
+      "values accumulate",
+      "use None and create inside"
+    ],
+    "model_answer": "The default value is created once, when the function is defined, not on each call. All calls without this argument therefore share the same list, and values from earlier calls reappear. The usual solution is None as the default and creating a new list inside the function. The same applies to dictionaries, sets and other mutable objects."
+  },
+  {
+    "key": "python-gil",
+    "topic": "python",
+    "difficulty": "medium",
+    "role_tags": [
+      "backend",
+      "ml_engineer",
+      "sde"
+    ],
+    "importance": "high",
+    "text": "What is the GIL, and how do you deal with it?",
+    "key_points": [
+      "one thread at a time executes bytecode",
+      "no speed-up for CPU-heavy threads",
+      "released while waiting for I/O",
+      "processes for CPU work",
+      "asyncio or threads for I/O"
+    ],
+    "model_answer": "The global interpreter lock lets only one thread at a time execute Python bytecode in standard CPython, so threads do not speed up CPU-heavy pure Python code. While waiting for input and output, the lock is released, so threads or asyncio help with many network calls. For calculations I use several processes or libraries such as NumPy that calculate in C. There is also a separate free-threaded build without the GIL."
+  },
+  {
+    "key": "python-generators",
+    "topic": "python",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "What is a generator, and when is it better than a list?",
+    "key_points": [
+      "function with yield",
+      "creates values one at a time",
+      "constant memory",
+      "can be used only once",
+      "good for large files and streams"
+    ],
+    "model_answer": "A generator is a function with yield that returns an iterator. It produces a value only when asked and keeps its local state in between, so memory stays constant even for huge files or endless sequences. A list is better if I need the values several times, the length or access by index, because a generator is exhausted after one pass."
+  },
+  {
+    "key": "python-decorators",
+    "topic": "python",
+    "difficulty": "medium",
+    "role_tags": [
+      "backend",
+      "sde"
+    ],
+    "importance": "medium",
+    "text": "How does a decorator work? Give a practical use.",
+    "key_points": [
+      "function that takes and returns a function",
+      "@ is a short form of assignment",
+      "wrapper adds behaviour",
+      "functools.wraps keeps the name",
+      "timing, caching or access checks"
+    ],
+    "model_answer": "A decorator takes a function and returns a new one that usually wraps the original. Writing @timer above a function is the same as assigning function = timer(function). The wrapper accepts any arguments, measures the time before and after the call, and returns the result. functools.wraps keeps name and documentation. Other uses are caching with lru_cache, access checks and registering routes in a web framework."
+  },
+  {
+    "key": "python-shallow-deep-copy",
+    "topic": "python",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "What is the difference between assignment, a shallow copy and a deep copy?",
+    "key_points": [
+      "assignment creates another name for the same object",
+      "shallow copy duplicates the outer container",
+      "nested objects stay shared",
+      "deepcopy duplicates everything"
+    ],
+    "model_answer": "Assignment copies nothing: both names refer to the same object. A shallow copy, such as list(a), creates a new outer list, but nested lists are still shared, so a change inside is visible in both. copy.deepcopy also copies the nested objects. It is slower and often a sign that the data structure could be simpler."
+  },
+  {
+    "key": "python-asyncio",
+    "topic": "python",
+    "difficulty": "hard",
+    "role_tags": [
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "Your asynchronous Python API becomes slow for everyone when one endpoint is called. What could be the reason?",
+    "key_points": [
+      "one event loop thread",
+      "blocking call without await",
+      "synchronous driver or CPU-heavy work",
+      "asyncio.to_thread, async library or process",
+      "measure with slow callback logging"
+    ],
+    "model_answer": "Probably the endpoint blocks the event loop, with a synchronous database driver, time.sleep, reading a large file or a long calculation. Since all requests share this thread, everyone waits. I would find the spot, for example with asyncio's debug mode, which reports slow callbacks. Then I use an asynchronous library, move the blocking call into a thread with asyncio.to_thread, and move CPU-heavy work into a process or worker."
+  },
+  {
+    "key": "python-dict-internals",
+    "topic": "python",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "How does a Python dictionary work internally, and which keys are allowed?",
+    "key_points": [
+      "hash table with open addressing",
+      "O(1) on average",
+      "keys must be hashable",
+      "equal keys must have equal hashes",
+      "insertion order is kept"
+    ],
+    "model_answer": "A dictionary is a hash table: the hash of the key determines the position, and collisions are resolved by trying further positions. Lookup, insertion and deletion are O(1) on average; when the table gets too full, it grows. Keys must be hashable, so a list does not work but a tuple of immutable values does. If a class defines __eq__, equal objects must have the same hash. Since Python 3.7, the insertion order is guaranteed."
+  },
+  {
+    "key": "python-exceptions",
+    "topic": "python",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "What do try, except, else and finally do, and why avoid a bare except?",
+    "key_points": [
+      "except handles specific errors",
+      "else runs without an error",
+      "finally always runs",
+      "a bare except also catches KeyboardInterrupt",
+      "hides bugs"
+    ],
+    "model_answer": "try contains the code that may fail, except handles certain errors, else runs if there was none, and finally always runs, for example to release resources. A bare except also catches KeyboardInterrupt and SystemExit and hides programming errors. I catch only errors I can handle, log the rest at one place, and keep the cause with raise ... from error. For resources I prefer a with statement."
+  },
+  {
+    "key": "js-closures",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend",
+      "sde"
+    ],
+    "importance": "high",
+    "text": "What is a closure? Show a practical use.",
+    "key_points": [
+      "function plus the variables of its scope",
+      "still accessible after the outer function has ended",
+      "private state",
+      "loop with var and setTimeout"
+    ],
+    "model_answer": "A closure is a function that keeps access to the variables of the scope in which it was created, even after the outer function has finished. It allows private state, such as a counter that can be changed only by the returned functions, or a debounce function that remembers its timer. A well-known trap is a loop with var and setTimeout, where all callbacks see the same final value; let creates a new variable per iteration."
+  },
+  {
+    "key": "js-event-loop",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend",
+      "sde"
+    ],
+    "importance": "high",
+    "text": "Explain the JavaScript event loop. What runs first, a resolved promise or setTimeout with 0 milliseconds?",
+    "key_points": [
+      "single thread with call stack",
+      "tasks and microtasks",
+      "microtasks run before the next task",
+      "promise callback comes first",
+      "long calculations block the page"
+    ],
+    "model_answer": "JavaScript runs code in one thread. When the call stack is empty, the event loop takes the next task; after each task, all microtasks are processed. Promise callbacks are microtasks and setTimeout callbacks are tasks, so the promise runs first, after the synchronous code. A long calculation blocks clicks and rendering, so it should be split or moved into a web worker."
+  },
+  {
+    "key": "js-var-let-const",
+    "topic": "javascript_web",
+    "difficulty": "easy",
+    "role_tags": [
+      "frontend",
+      "sde"
+    ],
+    "importance": "high",
+    "text": "What is the difference between var, let and const?",
+    "key_points": [
+      "function versus block scope",
+      "hoisting and temporal dead zone",
+      "const forbids a new assignment, not changes to the object",
+      "prefer const"
+    ],
+    "model_answer": "var is limited to the function and is initialised with undefined from the start. let and const are limited to the block and cannot be used before their line. const forbids assigning a new value, but an object behind it can still be changed. I use const by default, let if the value changes, and no var in new code."
+  },
+  {
+    "key": "js-this",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend"
+    ],
+    "importance": "medium",
+    "text": "How is the value of this determined in JavaScript?",
+    "key_points": [
+      "depends on the call",
+      "method call, new, call/apply/bind",
+      "undefined in strict mode for plain calls",
+      "arrow functions take it from outside",
+      "lost when passed as a callback"
+    ],
+    "model_answer": "It depends on how the function is called. For object.method() it is the object, with new it is the new instance, and call, apply or bind set it explicitly. In a plain call in strict mode it is undefined. Arrow functions have no this of their own and use the surrounding one. That is why a method passed as a callback loses its object; an arrow function or bind solves this."
+  },
+  {
+    "key": "js-react-keys",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend"
+    ],
+    "importance": "high",
+    "text": "Why does React need keys in lists, and why is the index often a bad key?",
+    "key_points": [
+      "keys identify elements between renders",
+      "React reuses the matching DOM and state",
+      "index changes on insert, delete or sort",
+      "wrong state in inputs",
+      "use a stable id"
+    ],
+    "model_answer": "With the key, React recognises which element of the new list corresponds to which of the old one, and keeps its DOM and state. If I use the index and insert an element at the top, all indexes shift: React assigns the state of one row to another, which shows for example in input fields with the wrong text. A stable id from the data solves this. For lists that never change, the index is acceptable."
+  },
+  {
+    "key": "js-useeffect",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend"
+    ],
+    "importance": "high",
+    "text": "What is useEffect for, and which mistakes are common?",
+    "key_points": [
+      "synchronise with something outside React",
+      "dependency list",
+      "cleanup function",
+      "missing dependencies give old values",
+      "do not use it for derived values"
+    ],
+    "model_answer": "useEffect connects a component with something outside, such as a subscription, a timer or a browser API. It runs after rendering when a dependency has changed, and the returned function cleans up. Common mistakes are missing dependencies, which leads to old values, setting state without a condition, which leads to endless loops, and missing cleanup. Values that can be calculated from props and state do not belong in an effect."
+  },
+  {
+    "key": "js-page-performance",
+    "topic": "javascript_web",
+    "difficulty": "hard",
+    "role_tags": [
+      "frontend"
+    ],
+    "importance": "medium",
+    "text": "A web page loads slowly. How do you find the cause and improve it?",
+    "key_points": [
+      "measure with developer tools and Core Web Vitals",
+      "bundle size and code splitting",
+      "images: size, format and lazy loading",
+      "caching and content delivery network",
+      "blocking scripts and slow API"
+    ],
+    "model_answer": "I measure first: the network panel shows whether the server, large files or many requests are the problem, and the performance panel shows long JavaScript tasks. Typical measures are splitting the code by page, removing large libraries, delivering images in the right size and lazily, loading scripts with defer, and caching static files for a long time through a content delivery network. If the API is slow, I look there. Then I measure again on a slow device."
+  },
+  {
+    "key": "js-promise-all",
+    "topic": "javascript_web",
+    "difficulty": "medium",
+    "role_tags": [
+      "frontend",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "You must load three independent resources. How do you do this with async/await, and what happens if one fails?",
+    "key_points": [
+      "sequential awaits add up the waiting time",
+      "Promise.all runs them at the same time",
+      "Promise.all fails with the first error",
+      "Promise.allSettled reports all results"
+    ],
+    "model_answer": "Three awaits after each other would add up the waiting times. I start all three requests and wait with await Promise.all, so it takes only as long as the slowest. Promise.all rejects as soon as one fails; the others continue, but their results are lost. If partial results are useful, I take Promise.allSettled and treat each result individually. I handle errors with try/catch."
+  },
+  {
+    "key": "ml-overfitting",
+    "topic": "ml_basics",
+    "difficulty": "easy",
+    "role_tags": [
+      "ml_engineer",
+      "data_analyst"
+    ],
+    "importance": "high",
+    "text": "What is overfitting, how do you notice it, and what do you do about it?",
+    "key_points": [
+      "learns noise of the training data",
+      "gap between training and validation",
+      "more data or simpler model",
+      "regularisation, dropout, early stopping",
+      "cross-validation"
+    ],
+    "model_answer": "The model has learned peculiarities of the training data, so it is very good there but clearly worse on new data. I notice it from the gap between the training and validation error. Countermeasures are more or augmented data, a simpler model, regularisation, dropout, early stopping and ensembles. If both errors are high, that is underfitting, and I need better features or a more powerful model."
+  },
+  {
+    "key": "ml-precision-recall",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "role_tags": [
+      "ml_engineer",
+      "data_analyst"
+    ],
+    "importance": "high",
+    "text": "Explain precision and recall. When is which more important?",
+    "key_points": [
+      "precision: share of reported positives that are right",
+      "recall: share of real positives that are found",
+      "threshold moves both",
+      "screening versus spam filter",
+      "F1 combines them"
+    ],
+    "model_answer": "Precision says how many of the reported positives are correct, recall how many of the actual positives were found. Moving the threshold improves one at the cost of the other. In screening for a serious disease, a missed case is expensive, so recall counts. In a spam filter, a lost important mail is expensive, so precision counts. F1 is their harmonic mean and is useful if both matter about equally."
+  },
+  {
+    "key": "ml-bias-variance",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "role_tags": [
+      "ml_engineer"
+    ],
+    "importance": "high",
+    "text": "Explain the trade-off between bias and variance.",
+    "key_points": [
+      "bias: assumptions too simple, underfitting",
+      "variance: strong reaction to training data, overfitting",
+      "complexity lowers bias and raises variance",
+      "bagging reduces variance, boosting mainly bias"
+    ],
+    "model_answer": "Bias is the error from assumptions that are too simple, for example a straight line through a curve. Variance is the error from reacting too strongly to the specific training data. More complexity lowers bias and raises variance, and the goal is the lowest total error on new data. Random forests average many trees and reduce variance; boosting corrects errors step by step and mainly reduces bias."
+  },
+  {
+    "key": "ml-imbalanced",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "role_tags": [
+      "ml_engineer",
+      "data_analyst"
+    ],
+    "importance": "high",
+    "text": "Only 1% of your transactions are fraud. How do you build and evaluate a classifier?",
+    "key_points": [
+      "accuracy is misleading",
+      "precision, recall, PR curve",
+      "class weights or resampling only on training data",
+      "threshold according to costs",
+      "stratified split"
+    ],
+    "model_answer": "A model that never reports fraud would be 99% accurate, so I use precision, recall and the precision-recall curve instead of accuracy. I split so that each part contains the rare class and, since time matters, train on older data. In training I weight the rare class more or resample, but never in validation and test data. Finally I choose the threshold from the costs of a missed fraud and a false alarm."
+  },
+  {
+    "key": "ml-random-forest-vs-boosting",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "role_tags": [
+      "ml_engineer",
+      "data_analyst"
+    ],
+    "importance": "medium",
+    "text": "What is the difference between random forest and gradient boosting?",
+    "key_points": [
+      "parallel independent trees versus sequential",
+      "bagging and random features",
+      "each tree corrects the remaining error",
+      "variance versus bias",
+      "boosting needs more tuning"
+    ],
+    "model_answer": "A random forest trains many deep trees independently on random samples of rows and features and averages them, which reduces variance. Gradient boosting trains small trees one after the other, each correcting the remaining error, which mainly reduces bias. Boosting is often more accurate on tabular data but needs careful tuning of learning rate and number of trees and overfits more easily. A random forest is a robust start with little tuning."
+  },
+  {
+    "key": "ml-data-leakage",
+    "topic": "ml_basics",
+    "difficulty": "hard",
+    "role_tags": [
+      "ml_engineer",
+      "data_analyst"
+    ],
+    "importance": "high",
+    "text": "Your model has excellent test results but performs badly in production. What could be the reasons?",
+    "key_points": [
+      "data leakage",
+      "preprocessing fitted on all data",
+      "random split of time-related data",
+      "production data differs from training data",
+      "different feature calculation",
+      "monitoring"
+    ],
+    "model_answer": "I suspect leakage first: preprocessing was fitted on all data, a feature is known only after the result, or the same customer appears in training and test. With time-related data, a random split is also wrong, because the model saw the future. Other causes are that production data differs from the training data or that features are calculated differently there. I check single features with suspiciously high influence, split by time, use the same pipeline in both places, and monitor the inputs."
+  },
+  {
+    "key": "ml-rag",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "role_tags": [
+      "ml_engineer",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "What is retrieval-augmented generation, and when do you prefer it to fine-tuning?",
+    "key_points": [
+      "search relevant chunks and give them to the model",
+      "new or private knowledge without training",
+      "citations are possible",
+      "fine-tuning changes style or behaviour",
+      "evaluate retrieval separately"
+    ],
+    "model_answer": "Documents are split into chunks and indexed. For each question, the system searches for relevant chunks and gives them to the language model with the instruction to answer from them and cite them. This fits knowledge that is private, changes often or must be verifiable, because only the index is updated. Fine-tuning fits a certain style, format or behaviour. I evaluate the search with recall and the answer by its faithfulness to the sources, separately."
+  },
+  {
+    "key": "ml-gradient-descent",
+    "topic": "ml_basics",
+    "difficulty": "medium",
+    "role_tags": [
+      "ml_engineer"
+    ],
+    "importance": "medium",
+    "text": "How does gradient descent work, and what does the learning rate do?",
+    "key_points": [
+      "gradient of the loss for each weight",
+      "small step against the gradient",
+      "too large diverges, too small is slow",
+      "mini-batches",
+      "Adam adapts the steps"
+    ],
+    "model_answer": "The gradient says in which direction the loss grows, so each weight is moved a small step in the opposite direction, again and again. The learning rate is the size of the step: if it is too large, the loss jumps or grows; if it is too small, training takes very long. In practice, the gradient is estimated on mini-batches, which is faster and noisy in a useful way. Optimisers such as Adam adapt the step size per weight."
+  },
+  {
+    "key": "sd-url-shortener",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "Design a URL shortener.",
+    "key_points": [
+      "requirements and read-heavy estimate",
+      "API and redirect status",
+      "short code generation and collisions",
+      "table with code as key",
+      "cache for reads",
+      "click counting asynchronously"
+    ],
+    "model_answer": "I clarify the scale first: far more redirects than new links. POST creates a link, GET with the code redirects, with 302 if clicks are to be counted. Codes are either a counter in base 62 or random with a unique constraint and a retry. A table with the code as primary key is enough at first; a cache in front serves the popular links. Clicks go into a queue and are added up later. Then I would discuss abuse, expiry and how to scale reads with replicas."
+  },
+  {
+    "key": "sd-rate-limiter",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "How would you design a rate limiter for an API that runs on several servers?",
+    "key_points": [
+      "algorithm: fixed window, sliding window or token bucket",
+      "shared store such as Redis",
+      "atomic update",
+      "key: user or IP address",
+      "429 with Retry-After",
+      "behaviour if the store fails"
+    ],
+    "model_answer": "I choose a token bucket, because it allows short bursts and limits the average, or a fixed window for simplicity. The counters are in Redis, so that all servers share them, and are changed atomically, for example with a small script. The key is the user id, or the IP address for public endpoints. Rejected requests receive 429 with Retry-After. I also decide what happens when Redis fails: for most endpoints a local fallback, so that the API stays available."
+  },
+  {
+    "key": "sd-caching-strategy",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "Where would you add a cache to a web application, and how do you keep it correct?",
+    "key_points": [
+      "browser, CDN, application, Redis",
+      "cache-aside",
+      "expiry, deletion on write, versioned keys",
+      "stampede",
+      "measure the hit rate"
+    ],
+    "model_answer": "I cache where the same data is read often and changes rarely: static files in the browser and content delivery network, and expensive queries in Redis with cache-aside. For correctness, I use an expiry time that matches how old a value may be, delete the entry on changes, or put a version into the key. I protect popular entries against a stampede with a lock or random expiry times, and never share private data between users. The hit rate shows whether it is worth it."
+  },
+  {
+    "key": "sd-monolith-vs-microservices",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "high",
+    "text": "Would you start a new product as a monolith or with microservices?",
+    "key_points": [
+      "monolith is simpler to build, test and deploy",
+      "clear modules inside",
+      "microservices allow independent deployment and scaling",
+      "network, consistency and operations cost",
+      "split when there is a reason"
+    ],
+    "model_answer": "I would start with a well-structured monolith: one deployment, simple tests, real transactions and no network between modules. Microservices allow teams to deploy independently and parts to scale separately, but they bring network errors, distributed data and much more operation. I would split off a part when there is a concrete reason, such as a very different load or several teams getting in each other's way. Clear module borders make this possible later."
+  },
+  {
+    "key": "sd-message-queue",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "When would you put a message queue between two parts of a system, and what must you pay attention to?",
+    "key_points": [
+      "slow or unreliable work after the response",
+      "absorbs peaks and decouples",
+      "at least once delivery",
+      "idempotent consumers",
+      "dead letter queue and monitoring"
+    ],
+    "model_answer": "I use a queue when work does not have to be finished before the user gets an answer, such as emails, video processing or statistics, or to absorb peaks. Most queues deliver at least once, so the worker must tolerate duplicates, for example with a stored message id. Failed messages are retried with increasing delay and finally go to a dead letter queue. I monitor the length of the queue, because a growing one means that the workers cannot keep up."
+  },
+  {
+    "key": "sd-scale-read-heavy",
+    "topic": "system_design",
+    "difficulty": "hard",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "Your application grows from 1,000 to 1,000,000 users and the database becomes the bottleneck. What do you do, in which order?",
+    "key_points": [
+      "measure, indexes and queries first",
+      "connection pool",
+      "cache for frequent reads",
+      "read replicas and replication lag",
+      "partitioning, then sharding last"
+    ],
+    "model_answer": "I begin with what is cheap: find slow queries, add missing indexes, remove N+1 queries and use a connection pool. Then I cache frequent reads and move slow work into a queue. A larger database machine buys time. Next come read replicas, taking care that users read their own changes from the primary because replicas lag behind. I split large tables into partitions, and shard only if writes no longer fit on one machine, because it complicates joins and transactions."
+  },
+  {
+    "key": "sd-chat-app",
+    "topic": "system_design",
+    "difficulty": "hard",
+    "role_tags": [
+      "sde",
+      "backend"
+    ],
+    "importance": "medium",
+    "text": "Sketch the design of a simple one-to-one chat application.",
+    "key_points": [
+      "WebSocket connections",
+      "message stored before acknowledgement",
+      "publish/subscribe between servers",
+      "offline users and push",
+      "order and duplicates with ids",
+      "pagination of history"
+    ],
+    "model_answer": "Clients keep a WebSocket to one of several chat servers. A message goes to the server, is stored in the database with the conversation id and a sequence number, and only then acknowledged. The server publishes it, for example through Redis, so that the server holding the recipient's connection can deliver it. Offline users get a push notification and load missed messages by the last known number. A message id generated by the client prevents duplicates after a retry. History is loaded page by page."
+  },
+  {
+    "key": "sd-retries",
+    "topic": "system_design",
+    "difficulty": "medium",
+    "role_tags": [
+      "backend",
+      "sde"
+    ],
+    "importance": "medium",
+    "text": "Your service calls an external API that sometimes fails. How do you make this reliable?",
+    "key_points": [
+      "timeout on every call",
+      "retry only temporary errors",
+      "exponential backoff with jitter",
+      "idempotency",
+      "circuit breaker and fallback"
+    ],
+    "model_answer": "Every call gets a timeout, so that slow answers do not block my service. I repeat only temporary errors such as timeouts, 429 and 503, a limited number of times, with exponentially growing waiting time and a random part so that not all clients come back at once. The operation must be idempotent, if necessary with an idempotency key. If the API fails for a longer time, a circuit breaker answers immediately with a fallback or a clear error. I log failure rate and latency."
+  },
+  {
+    "key": "hr-about-yourself",
+    "topic": "hr",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Tell me about yourself.",
+    "key_points": [
+      "present, past, future",
+      "60 to 90 seconds",
+      "relevant project with own contribution",
+      "why this role",
+      "no life story"
+    ],
+    "model_answer": "A good answer takes about a minute: who you are professionally now, one or two relevant experiences with your contribution and the result, and why this position is the logical next step. Adapt it to the job description, mention projects you would like to be asked about, and leave out private details."
+  },
+  {
+    "key": "hr-conflict",
+    "topic": "hr",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Tell me about a time you disagreed with a teammate. What did you do?",
+    "key_points": [
+      "real professional disagreement",
+      "understood the other view",
+      "decided with facts",
+      "respectful, good relationship afterwards",
+      "STAR structure"
+    ],
+    "model_answer": "Choose a factual disagreement, such as about a technical approach. Describe the situation briefly, then how you asked about the other person's reasons, compared both options with a small test or the requirements, and supported the decision afterwards. End with the result and what you learned. Do not speak badly about the person, and do not choose a story in which you simply won."
+  },
+  {
+    "key": "hr-failure",
+    "topic": "hr",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Describe a failure and what you learned from it.",
+    "key_points": [
+      "real situation with own responsibility",
+      "no blaming",
+      "concrete change afterwards",
+      "proof that the change worked"
+    ],
+    "model_answer": "Choose a real situation in which you were responsible, for example a deadline missed because you tested too late. Say briefly what went wrong and take responsibility. Spend most of the time on what you changed: for example, you now test every week with real data, and the next project was ready on time. Avoid disguised successes and blaming others."
+  },
+  {
+    "key": "hr-weakness",
+    "topic": "hr",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "What is your greatest weakness?",
+    "key_points": [
+      "real but not disqualifying",
+      "what you do about it",
+      "progress so far",
+      "no disguised strength"
+    ],
+    "model_answer": "Name a real weakness that is not the core of the job, and what you do about it. For example: I used to start coding before I had understood the requirements. Now I write down questions and the expected result first and show them to someone, and I have had to rebuild far less since. Perfectionism sounds rehearsed."
+  },
+  {
+    "key": "hr-why-company",
+    "topic": "hr",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Why do you want to work for us?",
+    "key_points": [
+      "something specific about the company",
+      "link to own experience",
+      "what you want to learn",
+      "not only reputation or salary"
+    ],
+    "model_answer": "Connect something specific about the company, such as its product, technology or a project, with what you bring and what you want to learn. Example: you have used the product and noticed a certain feature, you built something related yourself, and you want to see how it works at this scale. An answer that fits any company shows a lack of preparation."
+  },
+  {
+    "key": "hr-deadline",
+    "topic": "hr",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "Tell me about a time you had to meet a tight deadline.",
+    "key_points": [
+      "what was at stake",
+      "prioritising and cutting scope",
+      "communicating early",
+      "result",
+      "what you would do differently"
+    ],
+    "model_answer": "Describe what was due and why time was short. Then show how you decided: what was essential, what was dropped, who was informed and how the work was divided. Tell the result honestly, and what you now do earlier, for example building a working minimum first. Only saying that you worked through the night shows effort but no planning."
+  },
+  {
+    "key": "hr-leadership",
+    "topic": "hr",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "Give an example of a situation where you showed leadership without being in charge.",
+    "key_points": [
+      "took initiative",
+      "got others involved",
+      "own actions are clear",
+      "result for the team"
+    ],
+    "model_answer": "Leadership can mean that you noticed a problem everyone avoided, proposed a first step and got others involved, for example by splitting a blocked project into small tasks and introducing a short weekly meeting. Make clear what you did yourself, how you convinced the others, and what it changed for the team. Doing everything alone is not leadership."
+  },
+  {
+    "key": "hr-questions-for-us",
+    "topic": "hr",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "Do you have any questions for us?",
+    "key_points": [
+      "always prepare some",
+      "about work, team and expectations",
+      "not answered by the website",
+      "reference to the conversation"
+    ],
+    "model_answer": "Always have two or three questions ready: What would I work on in the first three months? How do you review code and help new team members? What does success look like in this role? What is the biggest challenge at the moment? Referring to something from the conversation is even better. Questions that the website answers look unprepared."
+  }
+]

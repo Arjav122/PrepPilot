@@ -18,8 +18,9 @@ from app.middleware import (
 )
 from app.routes import auth, system, users
 from app.security import AuthError, dummy_hash
-from app.services import vectorstore
+from app.services import retriever, vectorstore
 from app.services.llm import LLMError
+from app.services.vectorstore import SearchError
 
 
 @asynccontextmanager
@@ -28,6 +29,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Build these now, so the first request does not pay for them.
     vectorstore.client()
     dummy_hash()
+    vectorstore.bm25()
+    if get_settings().reranker == "local":
+        retriever.reranker()
     yield
     await engine.dispose()
 
@@ -36,7 +40,7 @@ async def auth_error(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, 401, {"WWW-Authenticate": "Bearer"})
 
 
-async def llm_error(request: Request, error: Exception) -> JSONResponse:
+async def service_error(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, 503)
 
 
@@ -69,7 +73,8 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     app.add_exception_handler(AuthError, auth_error)
-    app.add_exception_handler(LLMError, llm_error)
+    app.add_exception_handler(LLMError, service_error)
+    app.add_exception_handler(SearchError, service_error)
     app.add_exception_handler(RequestValidationError, validation_error)
 
     app.include_router(system.router)

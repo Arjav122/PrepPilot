@@ -8,8 +8,8 @@ PrepPilot runs mock interviews grounded in your own resume, the job description 
 targeting, and a curated knowledge base. An interviewer agent asks questions, follows up on
 shallow answers, scores each answer against a rubric and shows an ideal answer with citations.
 
-> **Status: under construction.** Accounts, sessions and the AI provider layer work today; the
-> features below are planned and are built phase by phase. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
+> **Status: under construction.** Accounts, the knowledge base and hybrid search work
+> today; the features below are planned and are built phase by phase. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## Planned features
 
@@ -48,6 +48,15 @@ docker compose up --build
 | Mailpit inbox | http://127.0.0.1:8025 |
 
 Add Redis with `docker compose --profile redis up --build`.
+
+Load the knowledge base (notes and questions) once the stack is running, and again after editing
+anything in `server/knowledge/`:
+
+```powershell
+docker compose exec server python -m scripts.ingest
+```
+
+After editing the files, run `docker compose up --build` first, because they are part of the image.
 
 ### Run the checks
 
