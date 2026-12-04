@@ -48,7 +48,13 @@ async def test_register_twice_is_a_conflict(client: AsyncClient, account: Accoun
 
 @pytest.mark.parametrize(
     "change",
-    [{"email": "nope"}, {"password": "short"}, {"full_name": "  "}, {"role": "admin"}],
+    [
+        {"email": "nope"},
+        {"password": "short"},
+        {"full_name": "  "},
+        {"full_name": "a\x00b"},
+        {"role": "admin"},
+    ],
 )
 async def test_register_rejects_bad_input(client: AsyncClient, change: dict[str, str]) -> None:
     body = {"email": "a@example.com", "password": PASSWORD, "full_name": "A"} | change
