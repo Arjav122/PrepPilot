@@ -45,7 +45,7 @@ be merged without `gh`. Merge Phase 0 first, then merge `main` into this branch 
 - [x] Access matrix: a route that is not listed in `test_access.py` fails the tests
 - [x] Docs, study guide, deployment steps
 - [x] Checked in Docker: register, profile, reset email in Mailpit, delete
-- [ ] CI green on the branch
+- [x] CI green on the branch (86 tests, 97% coverage of `app/` in the local run)
 - [ ] First deploy of API and database (needs accounts, see `deployment.md`)
 - [ ] PR, merge, tag `v0.1.0` (needs `gh`)
 
