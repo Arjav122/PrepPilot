@@ -110,9 +110,14 @@ async def test_reusing_a_refresh_token_ends_every_session(
     assert (await refresh(client, other_device)).status_code == 401
 
 
-async def test_two_refreshes_at_once_cannot_both_win(client: AsyncClient, account: Account) -> None:
-    responses = await asyncio.gather(*(refresh(client, account.refresh) for _ in range(2)))
-    assert sorted(response.status_code for response in responses) == [200, 401]
+async def test_two_refreshes_at_once_cannot_both_win(
+    client: AsyncClient, db: AsyncSession, account: Account
+) -> None:
+    for _ in range(20):  # one round does not always hit the race
+        _, token = await security.issue_tokens(db, account.user.id)
+        await db.commit()
+        responses = await asyncio.gather(refresh(client, token), refresh(client, token))
+        assert sorted(response.status_code for response in responses) == [200, 401]
 
 
 async def test_logout_revokes_the_refresh_token(client: AsyncClient, account: Account) -> None:
