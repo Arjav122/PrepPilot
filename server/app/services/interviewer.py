@@ -109,7 +109,7 @@ ANGLES = [
 
 
 class Conflict(Exception):
-    """The interview is not in a state where this is possible. Shown as a 409."""
+    """The interview or quiz is not in a state where this is possible. Shown as a 409."""
 
 
 class PlanItem(TypedDict):
