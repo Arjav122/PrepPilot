@@ -1,10 +1,11 @@
 import { BookOpen } from "lucide-react";
 import Markdown from "react-markdown";
 import { ScoreBar } from "@/components/ui/score";
+import type { Schemas } from "@/lib/api";
 import { sourceName } from "@/lib/format";
 import type { Turn } from "./queries";
 
-const prose =
+export const prose =
   "space-y-1 text-sm leading-relaxed [&_li]:pl-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5";
 
 type Rated = Pick<Turn, "scores" | "skipped" | "feedback" | "ideal_answer" | "sources">;
@@ -37,26 +38,32 @@ export function Feedback({ turn }: { turn: Rated }) {
           </div>
         </div>
       )}
-      {turn.sources.length > 0 && (
-        <div>
-          <h3 className="text-sm font-medium">Notes</h3>
-          <ul className="mt-2 space-y-2">
-            {turn.sources.map((source) => (
-              <li key={source.number}>
-                <details className="rounded-lg border px-3 py-2 text-sm">
-                  <summary className="cursor-pointer">
-                    <BookOpen className="mr-1.5 inline size-3.5 text-muted" aria-hidden />[
-                    {source.number}] {sourceName(source.source)}
-                  </summary>
-                  <div className={`mt-2 border-t pt-2 text-muted ${prose}`}>
-                    <Markdown>{source.content}</Markdown>
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <Sources sources={turn.sources} />
+    </div>
+  );
+}
+
+/** The notes behind an answer, folded. */
+export function Sources({ sources }: { sources: Schemas["SourceOut"][] }) {
+  if (sources.length === 0) return null;
+  return (
+    <div>
+      <h3 className="text-sm font-medium">Notes</h3>
+      <ul className="mt-2 space-y-2">
+        {sources.map((source) => (
+          <li key={source.number}>
+            <details className="rounded-lg border bg-background px-3 py-2 text-sm">
+              <summary className="cursor-pointer">
+                <BookOpen className="mr-1.5 inline size-3.5 text-muted" aria-hidden />[
+                {source.number}] {sourceName(source.source)}
+              </summary>
+              <div className={`mt-2 border-t pt-2 text-muted ${prose}`}>
+                <Markdown>{source.content}</Markdown>
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

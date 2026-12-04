@@ -1,16 +1,15 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Pages, usePage } from "@/components/ui/pages";
 import { EmptyState, ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { historyQuery, PAGE_SIZE } from "@/features/dashboard/queries";
 import { InterviewList } from "./interview-list";
 
 export function Component() {
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
+  const [page, go] = usePage();
   const query = useQuery({ ...historyQuery(page - 1), placeholderData: keepPreviousData });
   const pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / PAGE_SIZE));
-  const go = (to: number) => setParams(to === 1 ? {} : { page: String(to) });
 
   return (
     <>
@@ -46,29 +45,7 @@ export function Component() {
         ) : (
           <>
             <InterviewList interviews={query.data.items} />
-            {pages > 1 && (
-              <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page === 1}
-                  onClick={() => go(page - 1)}
-                >
-                  Newer
-                </Button>
-                <span className="text-muted">
-                  Page {page} of {pages}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= pages}
-                  onClick={() => go(page + 1)}
-                >
-                  Older
-                </Button>
-              </nav>
-            )}
+            <Pages page={page} pages={pages} go={go} labels={["Newer", "Older"]} />
           </>
         )}
       </div>

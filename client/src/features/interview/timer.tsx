@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { cn, formatSeconds } from "@/lib/format";
 
 /** When the question was first shown. A reload must not restart the clock. */
-function startedAt(turnId: string): number {
-  const key = `preppilot.started.${turnId}`;
+export function startedAt(id: string): number {
+  const key = `preppilot.started.${id}`;
   const stored = sessionStorage.getItem(key);
   if (stored !== null) return Number(stored);
   const now = Date.now();
