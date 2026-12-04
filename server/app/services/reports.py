@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import InterviewSession, KnowledgeChunk, Turn
+from app.schemas import SourceOut, TurnOut, TurnRow
 from app.services.evaluator import TOPIC_NAMES
 
 STRONG = 70
@@ -78,6 +79,30 @@ def next_steps(report: dict[str, Any], notes: Sequence[str]) -> list[str]:
         }
         steps.append(advice[weakest])
     return steps or ["Answer at least one question to get recommendations."]
+
+
+async def describe_turns(db: AsyncSession, session_id: UUID) -> list[TurnOut]:
+    """All turns as the API shows them, with the notes behind each answered question."""
+    query = select(Turn).where(Turn.session_id == session_id).order_by(Turn.index)
+    turns = (await db.scalars(query)).all()
+    ids = {id_ for turn in turns for id_ in turn.source_ids}
+    chunks = await db.scalars(select(KnowledgeChunk).where(KnowledgeChunk.id.in_(ids)))
+    notes = {chunk.id: chunk for chunk in chunks}
+
+    described = []
+    number = 0
+    for turn in turns:
+        number += not turn.is_followup
+        sources = [
+            SourceOut(number=position, source=note.source, content=note.content)
+            for position, id_ in enumerate(turn.source_ids, 1)
+            if (note := notes.get(id_))
+        ]
+        row = dict(TurnRow.model_validate(turn))
+        # Before the question is answered, the notes would give the answer away.
+        visible = sources if turn.scores is not None else []
+        described.append(TurnOut(**row, number=number, sources=visible))
+    return described
 
 
 async def finish_session(db: AsyncSession, session_id: UUID) -> None:

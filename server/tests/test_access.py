@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import AdminUser
 from app.main import create_app
-from app.models import JobDescription, Match, Resume
+from app.models import InterviewSession, JobDescription, Match, Resume
+from app.services.reports import finish_session
 from tests.conftest import Account, make_account
 
 API = "/api/v1"
@@ -36,6 +37,9 @@ USER = {
     ("POST", f"{API}/jobs"),
     ("GET", f"{API}/jobs"),
     ("POST", f"{API}/matches"),
+    ("POST", f"{API}/interviews"),
+    ("GET", f"{API}/interviews"),
+    ("GET", f"{API}/interviews/presets"),
 }
 # Each works only on rows of the caller. `test_other_peoples_rows_look_missing` proves it.
 OWNED = {
@@ -44,6 +48,13 @@ OWNED = {
     ("GET", f"{API}/jobs/{{jd_id}}"),
     ("DELETE", f"{API}/jobs/{{jd_id}}"),
     ("GET", f"{API}/matches/{{match_id}}"),
+    ("GET", f"{API}/interviews/{{interview_id}}"),
+    ("GET", f"{API}/interviews/{{interview_id}}/stream"),
+    ("POST", f"{API}/interviews/{{interview_id}}/answer"),
+    ("POST", f"{API}/interviews/{{interview_id}}/skip"),
+    ("POST", f"{API}/interviews/{{interview_id}}/hint"),
+    ("POST", f"{API}/interviews/{{interview_id}}/finish"),
+    ("GET", f"{API}/interviews/{{interview_id}}/report"),
 }
 
 
@@ -94,9 +105,18 @@ async def rows_of(account: Account, db: AsyncSession) -> dict[str, UUID]:
         missing_skills=[],
         summary="",
     )
-    db.add(match)
+    interview = InterviewSession(
+        user_id=owner, type="hr", role="sde", difficulty="easy", num_questions=3
+    )
+    db.add_all([match, interview])
     await db.commit()
-    return {"resume_id": resume.id, "jd_id": job.id, "match_id": match.id}
+    await finish_session(db, interview.id)
+    return {
+        "resume_id": resume.id,
+        "jd_id": job.id,
+        "match_id": match.id,
+        "interview_id": interview.id,
+    }
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(OWNED))
@@ -110,7 +130,8 @@ async def test_other_peoples_rows_look_missing(
         response = await client.request(method, url, headers=caller.headers)
         assert (response.status_code, response.json()) == (404, {"detail": "Not found"})
     response = await client.request(method, url, headers=account.headers)
-    assert response.status_code in {200, 204}
+    # 422: the owner got past the check, and then the request body was missing.
+    assert response.status_code in {200, 204, 422}
 
 
 async def test_admin_routes_need_the_admin_role(client: AsyncClient, account: Account) -> None:
