@@ -2796,6 +2796,10 @@
             "type": "integer",
             "title": "Questions"
           },
+          "quiz_questions": {
+            "type": "integer",
+            "title": "Quiz Questions"
+          },
           "embedded": {
             "type": "integer",
             "title": "Embedded"
@@ -2811,6 +2815,7 @@
           "version",
           "chunks",
           "questions",
+          "quiz_questions",
           "embedded",
           "rebuilt"
         ],

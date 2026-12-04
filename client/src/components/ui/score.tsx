@@ -30,7 +30,7 @@ export function ScoreRing({
           r={radius}
           fill="none"
           strokeWidth="8"
-          strokeLinecap="round"
+          strokeLinecap={score > 0 ? "round" : "butt"} // a round cap would show a dot for 0
           className={strokes[scoreTone(score)]}
           strokeDasharray={`${(length * score) / 100} ${length}`}
         />

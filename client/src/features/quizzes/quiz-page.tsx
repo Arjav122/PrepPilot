@@ -82,6 +82,8 @@ function Answered({ question, onNext, children }: AnsweredProps) {
   useEffect(() => next.current?.focus(), []); // so that Enter goes on
   return (
     <Card>
+      <Labels question={question} />
+      <h2 className="mt-2 mb-5 text-lg leading-relaxed break-words">{question.text}</h2>
       <Solution question={question} announce />
       <Button ref={next} className="mt-6" onClick={onNext}>
         {children}
@@ -260,8 +262,6 @@ function Solution({ question, announce }: { question: QuizQuestion; announce?: b
   const correct = question.choice === result.correct_choice;
   return (
     <div className="space-y-4">
-      <Labels question={question} />
-      <h2 className="text-lg leading-relaxed break-words">{question.text}</h2>
       <ul className="space-y-2">
         {question.options.map((option, index) => {
           const right = index === result.correct_choice;
@@ -358,11 +358,14 @@ function Results({ quiz }: { quiz: Quiz }) {
               <details open={!correct} className="group rounded-xl border bg-background">
                 <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 sm:px-5">
                   <Badge tone={correct ? "good" : "weak"}>{verdict(question)}</Badge>
-                  <span className="min-w-0 flex-1 truncate text-sm">
+                  <span className="min-w-0 flex-1 truncate text-sm group-open:font-medium group-open:break-words group-open:whitespace-normal">
                     {index + 1}. {question.text}
                   </span>
                 </summary>
                 <div className="border-t p-4 sm:p-5">
+                  <div className="mb-3">
+                    <Labels question={question} />
+                  </div>
                   <Solution question={question} />
                 </div>
               </details>

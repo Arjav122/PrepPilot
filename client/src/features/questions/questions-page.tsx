@@ -20,7 +20,7 @@ const selects = [
   ["topic", "All topics", TOPICS.map((topic) => [topic, topicName(topic)])],
   ["role", "All roles", Object.entries(ROLE_NAMES)],
   ["difficulty", "All levels", ["easy", "medium", "hard"].map((level) => [level, capital(level)])],
-  ["importance", "Common or not", Object.entries(IMPORTANCE_NAMES)],
+  ["importance", "Any frequency", Object.entries(IMPORTANCE_NAMES)],
 ] as const;
 
 function capital(text: string) {
@@ -89,7 +89,7 @@ export function Component() {
           type="search"
           name="q"
           aria-label="Search questions"
-          placeholder="Search, for example: why is my query slow"
+          placeholder="Search, for example: database index"
           maxLength={200}
           defaultValue={params.get("q") ?? ""}
         />
@@ -151,9 +151,11 @@ export function Component() {
         ) : (
           <>
             <p role="status" className="mb-3 text-sm text-muted">
-              {filters.q
-                ? `The best ${query.data.total === 1 ? "match" : `${query.data.total} matches`}`
-                : `${query.data.total} ${query.data.total === 1 ? "question" : "questions"}`}
+              {query.isPlaceholderData
+                ? "Searching…"
+                : filters.q
+                  ? `The best ${query.data.total === 1 ? "match" : `${query.data.total} matches`}`
+                  : `${query.data.total} ${query.data.total === 1 ? "question" : "questions"}`}
             </p>
             <ul className="space-y-3" aria-busy={query.isPlaceholderData}>
               {query.data.items.map((question) => (

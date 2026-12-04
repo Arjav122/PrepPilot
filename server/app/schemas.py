@@ -544,6 +544,7 @@ class IngestResult(ResponseBody):
     version: int
     chunks: int
     questions: int
+    quiz_questions: int
     embedded: int
     rebuilt: bool = Field(description="False if nothing had changed")
 

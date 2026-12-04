@@ -217,5 +217,6 @@ async def test_reingest(client: AsyncClient, kb: KnowledgeFiles) -> None:
     first = (await client.post("/api/v1/admin/reingest", headers=admin.headers)).json()
     assert (first["version"], first["rebuilt"]) == (2, True)
     assert first["questions"] >= 80
+    assert first["quiz_questions"] >= 100
     again = (await client.post("/api/v1/admin/reingest", headers=admin.headers)).json()
     assert again == first | {"embedded": 0, "rebuilt": False}

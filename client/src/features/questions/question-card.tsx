@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bookmark, Check, Eye, EyeOff, PenLine } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
+import { toast } from "sonner";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
@@ -66,6 +67,17 @@ const marks = [
 
 function Marks({ question }: { question: Question }) {
   const bookmark = useBookmark(question.id);
+
+  function remove(old: Schemas["BookmarkOut"]) {
+    bookmark.mutate(null, {
+      onSuccess: () => {
+        if (old.note === null) return;
+        toast("The mark and your note are removed", {
+          action: { label: "Undo", onClick: () => bookmark.mutate(old) },
+        });
+      },
+    });
+  }
   return (
     <div role="group" aria-label="Your mark" className="flex gap-1 sm:ml-auto">
       {marks.map(([status, name, Icon, colours]) => {
@@ -79,7 +91,7 @@ function Marks({ question }: { question: Question }) {
             aria-pressed={active}
             disabled={bookmark.isPending}
             className={cn("px-2", active && colours)}
-            onClick={() => bookmark.mutate(active ? null : { status, note })}
+            onClick={() => (active ? remove({ status, note }) : bookmark.mutate({ status, note }))}
           >
             <Icon aria-hidden />
             {name}

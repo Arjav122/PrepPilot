@@ -991,6 +991,8 @@ export interface components {
             chunks: number;
             /** Questions */
             questions: number;
+            /** Quiz Questions */
+            quiz_questions: number;
             /** Embedded */
             embedded: number;
             /**

@@ -182,9 +182,10 @@ function Knowledge() {
     mutationFn: () => unwrap(api.POST("/api/v1/admin/reingest")),
     onSuccess: (result) =>
       toast.success(
-        result.rebuilt
-          ? `Version ${result.version}: ${result.chunks} notes and ${result.questions} questions`
-          : "Nothing has changed since the last time",
+        result.rebuilt ? "The search index is new" : "The search index was up to date already",
+        {
+          description: `${result.chunks} notes, ${result.questions} questions, ${result.quiz_questions} quiz questions`,
+        },
       ),
     onError: (error) => toast.error(error.message),
   });

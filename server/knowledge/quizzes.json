@@ -739,7 +739,7 @@
     "key": "javascript_web-lost-this",
     "topic": "javascript_web",
     "difficulty": "medium",
-    "question": "button.addEventListener(\"click\", user.save) runs, but this is wrong inside save. Why?",
+    "question": "button.addEventListener(\"click\", user.save) runs, but the value of this inside save is wrong. Why?",
     "options": [
       "The method is called without its object",
       "Event listeners may not be async functions",

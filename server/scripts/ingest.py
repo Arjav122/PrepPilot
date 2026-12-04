@@ -12,7 +12,7 @@ import hashlib
 import json
 import sys
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -67,6 +67,7 @@ class Report:
     version: int
     chunks: int
     questions: int
+    quiz_questions: int  # usable ones, not part of the search index
     embedded: int  # texts sent to the embedding model
     rebuilt: bool  # False if the index was already up to date
 
@@ -164,10 +165,18 @@ async def ingest(db: AsyncSession, *, folder: Path = KNOWLEDGE, rebuild: bool = 
 
     documents = await _documents(db)
     live = {kind: {} if rebuild else await vectorstore.live_points(kind) for kind in KINDS}
-    counts = {kind: len(documents[kind]) for kind in KINDS}
+    usable = select(func.count()).where(QuizItem.review_status == "approved")
+    report = Report(
+        version=old_version,
+        chunks=len(documents["kb_chunks"]),
+        questions=len(documents["kb_questions"]),
+        quiz_questions=await db.scalar(usable) or 0,
+        embedded=0,
+        rebuilt=False,
+    )
     if not rebuild and all(_fingerprints(documents[k]) == _fingerprints(live[k]) for k in KINDS):
         await db.commit()
-        return Report(old_version, counts["kb_chunks"], counts["kb_questions"], 0, False)
+        return report
 
     version = max(old_version, await vectorstore.newest_version()) + 1
     embedded = 0
@@ -189,7 +198,7 @@ async def ingest(db: AsyncSession, *, folder: Path = KNOWLEDGE, rebuild: bool = 
     await db.execute(update(KnowledgeChunk).values(kb_version=version))
     await db.commit()
     await vectorstore.delete_other_versions(version)
-    return Report(version, counts["kb_chunks"], counts["kb_questions"], embedded, True)
+    return replace(report, version=version, embedded=embedded, rebuilt=True)
 
 
 async def _sync[T: (KnowledgeChunk, Question)](
@@ -280,8 +289,12 @@ async def main(rebuild: bool) -> None:
         report = await ingest(db, rebuild=rebuild)
     await engine.dispose()
     print(f"Knowledge base version {report.version}: {report.chunks} chunks, ", end="")
-    print(f"{report.questions} questions.")
-    print(f"Embedded {report.embedded} texts." if report.rebuilt else "Already up to date.")
+    print(f"{report.questions} questions, {report.quiz_questions} quiz questions.")
+    print(
+        f"Embedded {report.embedded} texts."
+        if report.rebuilt
+        else "The search index was up to date."
+    )
 
 
 if __name__ == "__main__":
