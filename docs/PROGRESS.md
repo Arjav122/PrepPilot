@@ -156,6 +156,24 @@ server. How many questions pass the checks, and how good they are, belongs to Ph
 - [ ] Docs, study guide, PR with green CI
 - [ ] Owner has reviewed the coding problems (before the merge)
 
+**Paused in the middle of the server part.** The code for all three features is written on the server; lint and
+types pass. The tests are not adapted and not run to the end, at least one fails, and no new ones exist. The
+client is not touched, and `client/openapi.json` is old, so CI on the branch is red.
+
+Decided so far, to be written into `decisions.md` (from 47 on):
+
+- Pauses are measured in the recording itself, because the speech-to-text model returns no times. The numbers
+  are stored with the open turn by `POST /answer-audio`; `more=true` adds to the last recording.
+- With the fake provider there is no pace, because nobody heard the words.
+- The speech-to-text prompt asks for filler words. Not tried with the real model.
+- No live pace indicator as in the brief: nothing counts words while the user speaks. The pace is shown right
+  after the recording.
+- Each rating of a coding problem covers everything said so far, so its last answer is the score. Skipping a
+  follow-up costs nothing extra.
+- The text of a coding problem is shown word for word, without a model call.
+- `scores` in the API now has `overall` and `ratings`, because coding problems are rated by other things.
+- Resume bullets: code replaces numbers that are not in the resume, and drops bullets with unknown skills.
+
 ## First runs with the real model (2026-12-04)
 
 The owner allowed a few small paid runs. One ingest, one resume and job with their match, one interview with
@@ -179,10 +197,11 @@ Two things only showed up on the live site, and both are fixed:
 
 ## Next steps
 
-1. Load the quiz questions on the live site (`deployment.md`, step 5 or the admin page). Until then, a quiz
-   there says that there are no questions yet.
-2. Start `phase-6.6-dsa-delivery-bullets` from `main`: DSA round, speaking analytics, resume bullets
-   (`CLAUDE.md`, 8.10 to 8.12). The owner reviews the DSA problems.
+1. Go on with `phase-6.6-dsa-delivery-bullets`: run the server tests, adapt the old ones (`scores`, the answer
+   to `/answer-audio`, topics, access matrix for `/matches/{id}/improve-bullets`) and write the new ones
+   (`CLAUDE.md`, phase 6.6).
+2. Export the API types, then the pages: interview type and preset, problem card with local notes, speaking
+   summary, bullets panel, `dsa_problems` as a topic name.
 3. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 
