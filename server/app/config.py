@@ -40,12 +40,14 @@ class Settings(BaseSettings):
     price_per_1k_output_eval: float = 0.005
     price_per_1k_input_embed: float = 0.00002
 
+    max_resume_mb: int = 5
     reranker: Literal["local", "none"] = "local"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
     rate_limit_login_ip: str = "10/minute"
     rate_limit_login_email: str = "5/minute"
     rate_limit_register: str = "5/hour"
+    rate_limit_analysis: str = "20/hour"
     rate_limit_forgot_password: str = "3/hour"  # noqa: S105  (a limit, not a password)
 
     smtp_host: str = "127.0.0.1"

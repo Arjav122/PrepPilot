@@ -1,10 +1,15 @@
 """Who may call which route. A new route fails these tests until it is listed here."""
 
+import re
+from uuid import UUID, uuid4
+
 import pytest
 from httpx2 import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import AdminUser
 from app.main import create_app
+from app.models import JobDescription, Match, Resume
 from tests.conftest import Account, make_account
 
 API = "/api/v1"
@@ -18,13 +23,27 @@ PUBLIC = {
     ("POST", f"{API}/auth/forgot-password"),
     ("POST", f"{API}/auth/reset-password"),
 }
-# Each works only on the caller's own account, because the path holds no id.
+# The path holds no id, so these can only work on the caller's own account.
 USER = {
     ("GET", f"{API}/users/me"),
     ("PATCH", f"{API}/users/me"),
     ("DELETE", f"{API}/users/me"),
     ("POST", f"{API}/users/me/password"),
     ("GET", f"{API}/users/me/export"),
+    # These list or create. Their own tests check that only the caller's rows are used.
+    ("POST", f"{API}/resumes"),
+    ("GET", f"{API}/resumes"),
+    ("POST", f"{API}/jobs"),
+    ("GET", f"{API}/jobs"),
+    ("POST", f"{API}/matches"),
+}
+# Each works only on rows of the caller. `test_other_peoples_rows_look_missing` proves it.
+OWNED = {
+    ("GET", f"{API}/resumes/{{resume_id}}"),
+    ("DELETE", f"{API}/resumes/{{resume_id}}"),
+    ("GET", f"{API}/jobs/{{jd_id}}"),
+    ("DELETE", f"{API}/jobs/{{jd_id}}"),
+    ("GET", f"{API}/matches/{{match_id}}"),
 }
 
 
@@ -34,12 +53,12 @@ def all_routes() -> set[tuple[str, str]]:
 
 
 def test_every_route_is_listed() -> None:
-    assert all_routes() == PUBLIC | USER
+    assert all_routes() == PUBLIC | USER | OWNED
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(all_routes() - PUBLIC))
 async def test_anonymous_callers_get_401(client: AsyncClient, method: str, path: str) -> None:
-    response = await client.request(method, path)
+    response = await client.request(method, re.sub(r"{\w+}", str(uuid4()), path))
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
 
@@ -55,6 +74,43 @@ async def test_changes_touch_only_the_callers_account(
     mine = await client.get(f"{API}/users/me", headers=account.headers)
     assert (mine.status_code, mine.json()["full_name"]) == (200, "Test Person")
     assert (await client.get(f"{API}/users/me", headers=other.headers)).status_code == 401
+
+
+async def rows_of(account: Account, db: AsyncSession) -> dict[str, UUID]:
+    """One row of everything that has an id in a path, by the name of the path parameter."""
+    owner = account.user.id
+    parsed: dict[str, object] = {"skills": [], "projects": [], "experience": [], "education": []}
+    resume = Resume(user_id=owner, file_name="cv.pdf", raw_text="text", parsed=parsed)
+    skills = {"title": "SDE", "required_skills": ["sql"], "nice_to_have_skills": []}
+    job = JobDescription(user_id=owner, title="SDE", raw_text="text", parsed=skills)
+    db.add_all([resume, job])
+    await db.flush()
+    match = Match(
+        user_id=owner,
+        resume_id=resume.id,
+        jd_id=job.id,
+        score=1,
+        matched_skills=[],
+        missing_skills=[],
+        summary="",
+    )
+    db.add(match)
+    await db.commit()
+    return {"resume_id": resume.id, "jd_id": job.id, "match_id": match.id}
+
+
+@pytest.mark.parametrize(("method", "path"), sorted(OWNED))
+async def test_other_peoples_rows_look_missing(
+    client: AsyncClient, account: Account, db: AsyncSession, method: str, path: str
+) -> None:
+    url = path.format(**await rows_of(account, db))
+    stranger = await make_account(client, "other@example.com")
+    admin = await make_account(client, "admin@example.com", role="admin")
+    for caller in (stranger, admin):  # not even an admin reads someone's resume
+        response = await client.request(method, url, headers=caller.headers)
+        assert (response.status_code, response.json()) == (404, {"detail": "Not found"})
+    response = await client.request(method, url, headers=account.headers)
+    assert response.status_code in {200, 204}
 
 
 async def test_admin_routes_need_the_admin_role(client: AsyncClient, account: Account) -> None:
