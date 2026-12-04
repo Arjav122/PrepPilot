@@ -1,10 +1,13 @@
 """Test setup: real Postgres and Qdrant, the fake AI provider, an empty database per test."""
 
 import asyncio
+import json
 import os
 import sys
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 # Set before the app is imported, because settings are read once. Real environment variables win
 # over .env, so a developer's OpenAI key is never used by the tests.
@@ -16,6 +19,9 @@ os.environ.update(
     DATABASE_URL=TEST_DATABASE_URL,
     QDRANT_URL=os.environ.get("TEST_QDRANT_URL", "http://127.0.0.1:6333"),
     QDRANT_API_KEY="",
+    QDRANT_PREFIX="test_",
+    RERANKER="none",
+    HF_HUB_DISABLE_SYMLINKS_WARNING="1",  # only about disk space, on Windows
     REDIS_URL="",
     JWT_SECRET="test-secret-test-secret-test-secret",
     LLM_PROVIDER="fake",
@@ -38,6 +44,7 @@ from app.db import Base, SessionLocal, engine
 from app.main import create_app
 from app.models import User
 from app.services import cache, vectorstore
+from scripts.ingest import ingest
 
 if sys.platform == "win32":
     # psycopg's async mode does not support the default Windows event loop.
@@ -118,3 +125,76 @@ def sent_mail(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[tuple[str, str, 
     sent: list[tuple[str, str, str]] = []
     monkeypatch.setattr("app.services.mail._send", lambda *message: sent.append(message))
     yield sent
+
+
+# --- A small knowledge base with known answers ---
+
+NOTES = {
+    "dbms.md": """# Databases
+
+## Indexes
+
+A b-tree index finds rows without reading the whole table, but slows down writes.
+
+## Transactions
+
+A transaction is atomic: all changes happen or none of them.
+""",
+    "os.md": """# Operating systems
+
+## Deadlocks
+
+Threads wait for each other forever. Lock ordering prevents a deadlock.
+""",
+}
+
+
+def _question(key: str, topic: str, difficulty: str, roles: list[str], text: str) -> dict[str, Any]:
+    return {
+        "key": key,
+        "topic": topic,
+        "difficulty": difficulty,
+        "role_tags": roles,
+        "importance": "high",
+        "text": text,
+        "key_points": [f"point about {key}"],
+        "model_answer": "An answer.",
+    }
+
+
+QUESTIONS = [
+    _question("index", "dbms", "easy", ["all"], "What is a database index?"),
+    _question("index-cost", "dbms", "medium", ["backend"], "What does a database index cost?"),
+    _question("window", "dbms", "medium", ["data_analyst"], "What is a window function?"),
+    _question("deadlock", "os", "medium", ["all"], "What is a deadlock?"),
+]
+
+
+@dataclass
+class KnowledgeFiles:
+    folder: Path
+
+    def write(self, notes: dict[str, str], questions: list[dict[str, Any]]) -> None:
+        (self.folder / "notes").mkdir(exist_ok=True)
+        for old in (self.folder / "notes").iterdir():
+            old.unlink()
+        for name, content in notes.items():
+            (self.folder / "notes" / name).write_text(content, encoding="utf-8")
+        (self.folder / "questions.json").write_text(json.dumps(questions), encoding="utf-8")
+
+
+@pytest.fixture
+async def files(tmp_path: Path) -> AsyncIterator[KnowledgeFiles]:
+    """The small knowledge base on disk, and an empty Qdrant (only collections named test_...)."""
+    await vectorstore.delete_other_versions(keep=-1)
+    knowledge = KnowledgeFiles(tmp_path)
+    knowledge.write(NOTES, QUESTIONS)
+    yield knowledge
+    await vectorstore.delete_other_versions(keep=-1)
+
+
+@pytest.fixture
+async def kb(files: KnowledgeFiles, db: AsyncSession) -> KnowledgeFiles:
+    """The small knowledge base, already ingested."""
+    await ingest(db, folder=files.folder)
+    return files
