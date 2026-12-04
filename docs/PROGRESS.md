@@ -55,25 +55,34 @@ Not done in this phase, on purpose:
 ## Phase 2: Knowledge base, hybrid retrieval
 
 - [x] Ten topic notes, 80 questions, five interview presets
-- [ ] Qdrant collections: dense and BM25 vectors, payload indexes, aliases
-- [ ] `scripts/ingest.py`: only changed text is embedded, alias switch, `--rebuild`
-- [ ] Retriever: RRF fusion, filters, exclusions, cross-encoder, MMR, cache
-- [ ] `eval/retrieval_set.json` draft with 50 queries
-- [ ] Model files in the Docker image, memory measured with the reranker loaded
-- [ ] Tests, docs, study guide
+- [x] Qdrant collections: dense and BM25 vectors, payload indexes, aliases
+- [x] `scripts/ingest.py`: only changed text is embedded, alias switch, `--rebuild`
+- [x] Retriever: RRF fusion, filters, exclusions, cross-encoder, MMR, cache
+- [x] `eval/retrieval_set.json` draft with 50 queries
+- [x] Model files in the Docker image, memory measured with the reranker loaded
+- [x] Tests, docs, study guide
 - [ ] PR with green CI
 - [ ] **Owner reviews the notes and questions**
 
+Not done in this phase, on purpose:
+
+- The index holds vectors of the fake provider. Real embeddings need one ingest with
+  `LLM_PROVIDER=openai`, after the owner agrees to the cost (well under one cent).
+- `eval/run_eval.py` comes in Phase 8. No search quality numbers are published before that.
+
 ## Next steps
 
-1. Create the Supabase, Qdrant Cloud and Render accounts and deploy `main` (owner, `deployment.md`,
-   issue 9). Nothing in Phase 2 to 4 depends on it.
-2. Start `phase-2-knowledge-base` from `main`.
+1. **Owner:** review `server/knowledge/notes/*.md` and `server/knowledge/questions.json`. Edit the files
+   directly or list what to change.
+2. **Owner:** create the Supabase, Qdrant Cloud and Render accounts (`deployment.md`, issue 9). Nothing
+   in Phase 3 or 4 depends on it.
+3. Start `phase-3-resume-jd-match` from `main`.
 
 ## Remember for later phases
 
 - **Phase 4:** LangGraph keeps its checkpoints in its own tables without a `user_id`. Deleting an
   account must also delete the checkpoints of its sessions, and the export should cover them.
+- **Phase 4:** pass `recent_source_ids` to `search_questions` as `exclude`, so questions do not repeat.
 - **Phase 5:** only one browser tab may refresh tokens at a time (decision 10). Decide how to send
   email from Render (`deployment.md`).
 - **Phase 6:** everyone shares the demo user, so it must not be able to change its password, be
@@ -82,6 +91,8 @@ Not done in this phase, on purpose:
 ## Known issues
 
 - **Voice output needs a decision before Phase 6.** See decision 7 in `decisions.md`.
+- **Cold start is slow on a small host.** With 0.1 CPU and 512 MB, like Render's free tier, the API took
+  47 seconds to start in Docker. Phase 7 should look at what is imported.
 - **The API does not run directly on Windows**, because psycopg's async mode does not support the
   event loop uvicorn uses there. Run it in Docker. The tests do run on Windows.
 
@@ -101,4 +112,16 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run pytest --cov
+```
+
+The search tests create many Qdrant collections, which is slow on a Docker volume under Windows (over
+two minutes). A second Qdrant that keeps its data in memory makes the whole suite take about half a
+minute:
+
+```powershell
+docker run -d --rm --name preppilot-test-qdrant --tmpfs /qdrant/storage -p 127.0.0.1:6335:6333 qdrant/qdrant:v1.20.3
+```
+
+```powershell
+$env:TEST_QDRANT_URL = "http://127.0.0.1:6335"
 ```

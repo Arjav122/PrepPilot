@@ -59,6 +59,7 @@ erDiagram
 | user | all owned rows are deleted (`CASCADE`); `usage_logs` rows stay with an empty `user_id`, so cost totals stay right |
 | resume or job description | its matches are deleted; interview sessions stay, with an empty reference |
 | interview session | its turns are deleted |
+| question (removed from `questions.json`) | its bookmarks are deleted, so never rename the key of a question |
 
 ## Commands
 

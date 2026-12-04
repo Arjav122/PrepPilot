@@ -23,6 +23,35 @@ flowchart LR
 5. Dependencies open a database session, load the user and check rate limits.
 6. Pydantic validates the body, the route calls the logic, and a response schema shapes the output.
 
+## Path of a search
+
+```mermaid
+flowchart LR
+    q[query] --> e[embedding]
+    q --> b[BM25 words]
+    subgraph qdrant["Qdrant, one request"]
+        d[30 nearest by meaning] --> rrf[RRF fusion]
+        s[30 best by words] --> rrf
+    end
+    e --> d
+    b --> s
+    rrf -->|30 ids| pg[(text from Postgres)]
+    pg --> r["cross-encoder: top 10"]
+    r --> m["MMR: 5 relevant and different"]
+```
+
+Filters (topic, difficulty, role) and the questions to leave out apply inside both searches, so they
+never shrink the result afterwards. The final ids are cached for an hour. The cache key contains the
+version of the knowledge base, so an ingest makes old entries irrelevant.
+
+## Path of an ingest
+
+1. Read `knowledge/`: one chunk per `##` section, one row per question.
+2. Write the changes to Postgres, not committed yet.
+3. Compare with the live index. If nothing differs, stop.
+4. Embed only new or changed text and fill new collections, `kb_chunks_v{n}` and `kb_questions_v{n}`.
+5. Point both aliases at them in one step, commit Postgres, delete the old collections.
+
 ## Who does what
 
 | File | Job |
@@ -35,5 +64,7 @@ flowchart LR
 | `schemas.py` | request and response shapes |
 | `services/llm.py` | every language-model call, usage and cost logging, the fake provider |
 | `services/cache.py` | Redis or memory, never breaks a request |
-| `services/vectorstore.py` | Qdrant |
+| `services/vectorstore.py` | everything about Qdrant: collections, aliases, hybrid search |
+| `services/retriever.py` | the search pipeline: fusion, reranking, variety, cache |
+| `scripts/ingest.py` | files to Postgres to Qdrant |
 | `services/mail.py` | password-reset email |

@@ -12,7 +12,7 @@ real deploy.
 | Redis (optional) | Upstash | 250 MB, 500,000 commands a month | skip it until there is more than one API instance |
 
 Losing the Qdrant cluster is not losing data. Create a new one and rebuild it from Postgres
-(`scripts/ingest.py --rebuild`, from Phase 2).
+(step 5).
 
 Never put a password or key in the repo, an issue or a chat. Copy it from one dashboard into the
 next one.
@@ -54,6 +54,7 @@ next one.
 | `QDRANT_URL`, `QDRANT_API_KEY` | from step 2 |
 | `JWT_SECRET` | output of the command below |
 | `LLM_PROVIDER` | `fake` for now |
+| `RERANKER` | `none`: it needs far more CPU than the free tier has (decision 17) |
 | `CORS_ORIGINS`, `PUBLIC_APP_URL` | `http://127.0.0.1:5173` until the client is on Vercel (Phase 5) |
 | `FORWARDED_ALLOW_IPS` | `*`, so the API sees the visitor's address instead of Render's proxy |
 
@@ -88,6 +89,25 @@ for every request. This sends 12 logins with invented addresses; the last ones m
 
 If they are all 401, the per-IP limits do not work there, and the API must read the address from
 another header before launch. The per-email login limit works either way.
+
+## 5. Load the knowledge base
+
+Run this once from your laptop, and again after changing anything in `server/knowledge/`. It uses the
+code on your laptop and writes to the production stores. Put the production values into this
+terminal only, not into `.env`, and close the terminal afterwards:
+
+```powershell
+cd server
+$env:DATABASE_URL = Read-Host "Supabase DATABASE_URL"
+$env:QDRANT_URL = Read-Host "Qdrant Cloud URL"
+$env:QDRANT_API_KEY = Read-Host "Qdrant Cloud key"
+$env:LLM_PROVIDER = "fake"
+uv run python -m scripts.ingest
+```
+
+`LLM_PROVIDER` must be the same as on Render. Run it again after changing it there, because vectors
+of two models cannot be mixed (decision 16). If the Qdrant cluster is gone, create a new one and add
+`--rebuild`.
 
 ## Email
 

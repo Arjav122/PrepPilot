@@ -133,3 +133,65 @@ One section per decision: context, decision, alternatives, consequences.
 - **Decision:** use httpx2 in the tests, for calling our API and for faking OpenAI's HTTP answers.
 - **Alternatives:** both libraries side by side.
 - **Consequences:** the same API, one client library to know.
+
+## 14. The alias is the knowledge-base version
+
+- **Context:** the brief asks for a `kb_version` filter on every search and an index on it.
+- **Decision:** an alias always points at exactly one collection, and all its points have the same
+  version, so there is nothing to filter. The version stays in the payload for inspection and is part
+  of the cache key. Payload indexes exist only for fields we filter by.
+- **Alternatives:** one collection with mixed versions and a filter. Searches could then see a
+  half-finished ingest, and word rarity (IDF) would be counted over old text too.
+- **Consequences:** during an ingest both versions exist, so Qdrant briefly needs twice the space.
+
+## 15. Ingest is one Postgres transaction around the Qdrant build
+
+- **Context:** two databases cannot share a transaction, and either can fail halfway.
+- **Decision:** write Postgres without committing, build new collections, move the aliases, commit,
+  then delete the old collections. A run that fails before the aliases move leaves both stores as
+  they were. Every run compares Postgres with the live index, so a normal run also repairs a lost
+  index.
+- **Alternatives:** committing Postgres first. A failed build would then leave new text without an
+  index until someone notices.
+- **Consequences:** if the commit fails after the aliases moved, Qdrant is ahead until the next run.
+  Ids without a row in Postgres are skipped, so searches still work. Deleting a question or changing
+  its key also deletes users' bookmarks of it, so keys are permanent.
+
+## 16. Stored vectors carry the name of their model
+
+- **Context:** switching `LLM_PROVIDER` from `fake` to `openai` without a new ingest would compare
+  vectors of two models. Nothing would crash, and the results would just be bad.
+- **Decision:** each point stores its embedding model. A search that meets another model fails with a
+  clear message, and the next ingest embeds everything again.
+- **Alternatives:** remembering to re-ingest.
+- **Consequences:** an ingest is required after changing the provider or the model.
+
+## 17. Reranker: on locally, off on the free host
+
+- **Context:** the cross-encoder reads the query together with each of 30 candidates. Measured on
+  2026-12-04 in our Docker image, median of four searches:
+
+| Setting | Search in the notes | Memory of the API |
+|---|---|---|
+| 4 CPUs, no reranker | 0.02 s | 205 MB |
+| 4 CPUs, reranker, library defaults | 9.5 s | 753 MB |
+| 4 CPUs, reranker, one pair at a time, 4 threads | 1.6 s | 376 MB |
+| 0.1 CPU and 512 MB (like Render free), no reranker | 0.2 s | 205 MB |
+| 0.1 CPU and 512 MB, reranker, library defaults | the process died during the searches, most likely out of memory | |
+| 0.1 CPU and 512 MB, reranker, one pair at a time, 4 threads | no result after 10 minutes, stopped by hand | about 300 MB |
+| 0.1 CPU and 512 MB, reranker, batches of 4, 1 thread (model alone) | 38.6 s | 420 MB |
+
+- **Decision:** one pair at a time with 4 threads, and `RERANKER=none` on Render's free tier. A batch
+  pads every text to the longest one, which costs time and memory on a CPU.
+- **Alternatives:** fewer candidates (still seconds on 0.1 CPU), a hosted reranking API (another
+  service and cost), or a larger host, where the switch can simply be turned on.
+- **Consequences:** the live site uses fusion and MMR only. The evaluation in Phase 8 measures what
+  that costs in quality. A result is cached for an hour, so the wait happens once per query.
+
+## 18. MMR in our code
+
+- **Context:** Qdrant can also apply MMR itself.
+- **Decision:** a small function of ours, because MMR must come after the reranker, which runs in the
+  API. Relevance is scaled to 0..1 first, since reranker and fusion scores have different ranges.
+- **Alternatives:** Qdrant's MMR, which would choose for variety before the precise ranking is known.
+- **Consequences:** the search also returns the 30 dense vectors, which makes the response larger.
