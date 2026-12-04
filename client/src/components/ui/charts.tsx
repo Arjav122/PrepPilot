@@ -29,7 +29,7 @@ interface Props {
 
 const tick = { fill: "var(--muted)", fontSize: 12 };
 const xAxis = { dataKey: "label", tick, tickLine: false, axisLine: false, minTickGap: 24 } as const;
-const yAxis = { tick, tickLine: false, axisLine: false, width: 48 } as const;
+const yAxis = { tick, tickLine: false, axisLine: false, width: 56 } as const;
 const margin = { top: 8, right: 12, bottom: 0, left: 0 };
 const grid = <CartesianGrid vertical={false} stroke="var(--border)" />;
 

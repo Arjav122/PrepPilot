@@ -18,7 +18,7 @@ export function Microphone({ recorder, transcribing, hasText, disabled, onStart 
     recorder.status === "converting" || recorder.status === "starting" || transcribing;
   const left = MAX_SECONDS - recorder.seconds;
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border px-4 py-6 text-center">
+    <div className="flex flex-col items-center gap-5 rounded-xl border px-4 py-6 text-center">
       <button
         type="button"
         onClick={recording ? recorder.stop : onStart}

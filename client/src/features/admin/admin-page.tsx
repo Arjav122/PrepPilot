@@ -25,9 +25,10 @@ function usageQuery(days: number) {
 const numbers = new Intl.NumberFormat("en-IN");
 const count = (value: number) => numbers.format(value);
 const percent = (value: number) => `${Math.round(value)}%`;
-/** Small amounts need more digits: one answer costs a fraction of a cent. */
+/** Two digits that matter, because one answer costs a fraction of a cent. */
+const cents = new Intl.NumberFormat("en-IN", { maximumSignificantDigits: 2 });
 const dollars = (value: number) =>
-  `$${value.toFixed(value === 0 || value >= 1 ? 2 : value >= 0.01 ? 3 : 5)}`;
+  `$${value === 0 || value >= 1 ? value.toFixed(2) : cents.format(value)}`;
 
 /** The server checks the role on every request. This only decides what to show. */
 export function Component() {

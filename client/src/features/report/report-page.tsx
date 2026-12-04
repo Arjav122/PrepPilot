@@ -32,17 +32,12 @@ export function Component() {
   return (
     <div className="space-y-6">
       <title>Report · PrepPilot</title>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Interview report</h1>
-          <p className="mt-1 text-sm text-muted">
-            {TYPE_NAMES[interview.type] ?? interview.type} ·{" "}
-            {ROLE_NAMES[interview.role] ?? interview.role} · {formatDate(interview.created_at)}
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/app/setup">New interview</Link>
-        </Button>
+      <header>
+        <h1 className="text-2xl font-semibold">Interview report</h1>
+        <p className="mt-1 text-sm text-muted">
+          {TYPE_NAMES[interview.type] ?? interview.type} ·{" "}
+          {ROLE_NAMES[interview.role] ?? interview.role} · {formatDate(interview.created_at)}
+        </p>
       </header>
 
       <Summary report={report} />
@@ -77,6 +72,10 @@ export function Component() {
 }
 
 function Summary({ report }: { report: Schemas["Report"] }) {
+  // Practice asks about every topic except the user's own projects.
+  const canPractise = report.topics.some(
+    ({ topic, name }) => topic !== "project" && report.weak_topics.includes(name),
+  );
   return (
     <Card className="grid gap-8 md:grid-cols-[auto_1fr_1fr]" aria-label="Summary">
       <div className="flex flex-col items-center gap-3">
@@ -102,7 +101,7 @@ function Summary({ report }: { report: Schemas["Report"] }) {
       <div className="space-y-4 text-sm">
         <Topics title="Strong" names={report.strengths} tone="good" />
         <Topics title="To practise" names={report.weak_topics} tone="weak" />
-        {report.weak_topics.length > 0 && (
+        {canPractise && (
           <Button asChild size="sm" variant="secondary">
             <Link to="/app/practice">Practise weak topics</Link>
           </Button>

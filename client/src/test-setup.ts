@@ -3,8 +3,8 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import { clearTokens } from "@/lib/auth";
 
-// Pages are loaded on demand, which can take longer than the default second on a busy machine.
-configure({ asyncUtilTimeout: 4000 });
+// Pages are loaded on demand, which can take longer than the default second. The charts are the largest.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom lacks these browser features.
 Object.defineProperty(navigator, "locks", {

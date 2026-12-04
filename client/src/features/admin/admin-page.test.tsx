@@ -31,7 +31,7 @@ test("shows cost, calls and the share of the cache", async () => {
   const cost = screen.getByText("Cost", { selector: "dt" }).parentElement as HTMLElement;
   expect(within(cost).getByText("$0.015")).toBeInTheDocument();
   const row = screen.getByRole("cell", { name: "evaluate" }).closest("tr") as HTMLElement;
-  expect(row).toHaveTextContent("evaluatem72,1009002,300 ms$0.00420");
+  expect(row).toHaveTextContent("evaluatem72,1009002,300 ms$0.0042");
 });
 
 test("does not exist for everyone else", async () => {
