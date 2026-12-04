@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     max_audio_seconds: int = 120
     max_sessions_per_day: int = 5
     demo_max_sessions_per_day: int = 3
+    max_quiz_generations_per_day: int = 20
     reranker: Literal["local", "none"] = "local"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
@@ -57,6 +58,8 @@ class Settings(BaseSettings):
     rate_limit_answer: str = "30/minute"
     rate_limit_audio_upload: str = "10/minute"
     rate_limit_practice: str = "30/day"
+    rate_limit_quiz: str = "20/hour"
+    rate_limit_search: str = "30/minute"
     rate_limit_demo: str = "5/hour"
     rate_limit_forgot_password: str = "3/hour"  # noqa: S105  (a limit, not a password)
 

@@ -11,7 +11,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 4 | Interviewer agent, evaluator | Done, `v0.4.0` |
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
 | 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
-| 6.5 | Important questions, quizzes | Not started |
+| 6.5 | Important questions, quizzes | In progress |
 | 6.6 | DSA round, speaking analytics, resume bullets | Not started |
 | 7 | Hardening, e2e | Not started |
 | 8 | Evaluation | Not started |
@@ -124,6 +124,17 @@ the report offered practice for the user's own projects, which has no questions;
 
 **Not tried: real speech-to-text.** It costs money, so only the fake provider has run so far. The request is
 tested against a fake OpenAI server. Try one recording when the live site gets the real model.
+
+## Phase 6.5: Important questions, quizzes
+
+- [ ] Question bank API: filters, search, answer on request, bookmarks, revision list
+- [ ] Quiz API: practice and timed mode, the right answer stays on the server, retry wrong ones
+- [ ] 100 quiz questions written by hand from the notes, loaded by the ingest script
+- [ ] New quiz questions written by the model from the notes, checked twice, reviewed by an admin
+- [ ] Practice prefers the revision list; the dashboard shows it and the latest quizzes
+- [ ] Pages: question bank, quizzes, quiz, admin review
+- [ ] Checked in a real browser at phone, tablet and desktop width
+- [ ] Docs, study guide, PR with green CI, quiz questions loaded on the live site
 
 ## First runs with the real model (2026-12-04)
 
