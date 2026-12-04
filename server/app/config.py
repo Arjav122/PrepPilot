@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     reranker: Literal["local", "none"] = "local"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
+    client_ip_header: str = ""  # set only if the proxy in front always overwrites it
     rate_limit_login_ip: str = "10/minute"
     rate_limit_login_email: str = "5/minute"
     rate_limit_register: str = "5/hour"

@@ -355,3 +355,18 @@ One section per decision: context, decision, alternatives, consequences.
 - **Alternatives:** Redux or Zustand, which would be a second copy of the server's data to keep in step.
 - **Consequences:** the cache is cleared when the user signs out, so the next user of the computer sees
   nothing of it.
+
+## 35. Rate limits use the address that the proxy wrote
+
+- **Context:** The per-IP limits used the address that uvicorn takes from `X-Forwarded-For`. On the
+  first deploy, 13 logins with 13 invented `X-Forwarded-For` headers all got through, where the limit
+  is 10. Without the header, the 11th was refused. Render passes on what the visitor sent and only
+  appends to it, and the first entry wins.
+- **Decision:** The setting `CLIENT_IP_HEADER` names a header to read instead. On Render it is
+  `CF-Connecting-IP`, which Cloudflare, in front of our service, writes for each request. It
+  is empty by default, because without such a proxy anyone could send the header.
+- **Alternatives:** Trusting only the known proxies in `X-Forwarded-For`: needs Cloudflare's list of
+  address ranges in our settings, and the limits would break silently when it changes. Only per-email
+  limits: registering and guessing one password for many accounts would be unlimited.
+- **Consequences:** The setting belongs to the host. After moving to another one, repeat the check in
+  `docs/deployment.md`, step 4.
