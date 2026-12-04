@@ -4,8 +4,8 @@ Read this first in every session, after `CLAUDE.md`.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Foundation | In review (not merged) |
-| 1 | Backend core, auth, first deploy | Built on its branch; not merged, not deployed |
+| 0 | Foundation | Done, `v0.0.0` |
+| 1 | Backend core, auth, first deploy | Built; first deploy waits for accounts (issue 9) |
 | 2 | Knowledge base, hybrid retrieval | Not started |
 | 3 | Resume/JD parsing, match | Not started |
 | 4 | Interviewer agent, evaluator | Not started |
@@ -26,13 +26,10 @@ Read this first in every session, after `CLAUDE.md`.
 - [x] PR template, README skeleton, first decisions, study guide
 - [x] CI green on the branch (server checks, full Docker stack, secret scan)
 - [x] `docker compose --profile redis up --build --wait` checked on the laptop: all five services healthy
-- [ ] GitHub hygiene: description, topics, milestones, issues (needs `gh`)
-- [ ] PR opened, merged and tagged `v0.0.0` (needs `gh`)
+- [x] GitHub hygiene: description, topics, milestones, issues
+- [x] PR opened, merged and tagged `v0.0.0`
 
 ## Phase 1: Backend core, auth, system basics
-
-Branch `phase-1-backend-core` starts from `phase-0-foundation`, not `main`, because Phase 0 could not
-be merged without `gh`. Merge Phase 0 first, then merge `main` into this branch before its PR.
 
 - [x] Settings from env, refusing a weak JWT secret in production
 - [x] All tables, constraints and indexes; first migration; test that models and migrations match
@@ -47,7 +44,7 @@ be merged without `gh`. Merge Phase 0 first, then merge `main` into this branch 
 - [x] Checked in Docker: register, profile, reset email in Mailpit, delete
 - [x] CI green on the branch (86 tests, 97% coverage of `app/` in the local run)
 - [ ] First deploy of API and database (needs accounts, see `deployment.md`)
-- [ ] PR, merge, tag `v0.1.0` (needs `gh`)
+- [x] PR, merge, tag `v0.1.0`
 
 Not done in this phase, on purpose:
 
@@ -57,13 +54,9 @@ Not done in this phase, on purpose:
 
 ## Next steps
 
-1. Install GitHub CLI and run `gh auth login` (owner). It was not found on the laptop on 2026-12-04;
-   GitHub Desktop is a different program.
-2. Set the repo description and topics; create milestones and issues; open the Phase 0 PR; when CI is
-   green, squash-merge and tag `v0.0.0`.
-3. Merge `main` into `phase-1-backend-core`, open its PR, merge, tag `v0.1.0`.
-4. Create the Supabase, Qdrant Cloud and Render accounts and deploy (owner, `deployment.md`).
-5. Start `phase-2-knowledge-base`.
+1. Create the Supabase, Qdrant Cloud and Render accounts and deploy `main` (owner, `deployment.md`,
+   issue 9). Nothing in Phase 2 to 4 depends on it.
+2. Start `phase-2-knowledge-base` from `main`.
 
 ## Remember for later phases
 
