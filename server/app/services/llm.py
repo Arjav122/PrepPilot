@@ -113,10 +113,11 @@ async def chat_stream(
     feature: str,
     user_id: UUID | None = None,
     kind: ModelKind = "chat",
+    offline: str = FAKE_QUESTION,
 ) -> AsyncIterator[str]:
-    """Yield the answer piece by piece as it is written."""
+    """Yield the answer piece by piece as it is written. The fake provider writes `offline`."""
     if get_settings().llm_provider == "fake":
-        for word in FAKE_QUESTION.split():
+        for word in offline.split():
             yield word + " "
         await _log_usage(feature, "fake", user_id=user_id)
         return
