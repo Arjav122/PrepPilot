@@ -1,0 +1,141 @@
+import { useQuery } from "@tanstack/react-query";
+import { Field, Select } from "@/components/ui/field";
+import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
+import type { Schemas } from "@/lib/api";
+import { ROLE_NAMES, TYPE_NAMES } from "@/lib/format";
+import { presetsQuery } from "./queries";
+
+export const CUSTOM = "custom";
+
+export interface Choice {
+  preset: string; // a key, or CUSTOM
+  type: NonNullable<Schemas["InterviewCreate"]["type"]>;
+  role: Schemas["InterviewCreate"]["role"];
+  difficulty: Schemas["InterviewCreate"]["difficulty"];
+  num_questions: number;
+}
+
+interface Props {
+  choice: Choice;
+  onChange: (choice: Choice) => void;
+}
+
+export function InterviewStep({ choice, onChange }: Props) {
+  const presets = useQuery(presetsQuery);
+  if (presets.isPending) {
+    return (
+      <Loading>
+        <Skeleton className="h-64" />
+      </Loading>
+    );
+  }
+  if (presets.isError) {
+    return <ErrorState error={presets.error} onRetry={() => void presets.refetch()} />;
+  }
+  const cards = [
+    ...presets.data.map((preset) => ({
+      ...preset,
+      detail: `${TYPE_NAMES[preset.type] ?? preset.type}, ${preset.num_questions} questions`,
+    })),
+    {
+      key: CUSTOM,
+      name: "Your own mix",
+      description: "Choose the type, role, difficulty and length, or go deep into your projects.",
+      detail: "You decide",
+    },
+  ];
+  return (
+    <div className="space-y-5">
+      <fieldset>
+        <legend className="sr-only">Kind of interview</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {cards.map((card) => (
+            <label
+              key={card.key}
+              className="cursor-pointer rounded-xl border p-4 hover:bg-surface has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            >
+              <input
+                type="radio"
+                name="preset"
+                className="sr-only"
+                checked={choice.preset === card.key}
+                onChange={() => onChange({ ...choice, preset: card.key })}
+              />
+              <span className="text-sm font-medium">{card.name}</span>
+              <span className="mt-1 block text-sm text-muted">{card.description}</span>
+              <span className="mt-2 block text-xs text-muted">{card.detail}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {choice.preset === CUSTOM && <CustomOptions choice={choice} onChange={onChange} />}
+    </div>
+  );
+}
+
+function CustomOptions({ choice, onChange }: Props) {
+  return (
+    <div className="grid gap-4 rounded-xl bg-surface p-4 sm:grid-cols-2">
+      <Field label="Type">
+        {(ids) => (
+          <Select
+            {...ids}
+            value={choice.type}
+            onChange={(event) =>
+              onChange({ ...choice, type: event.target.value as Choice["type"] })
+            }
+          >
+            <Options names={TYPE_NAMES} />
+          </Select>
+        )}
+      </Field>
+      <Field label="Role">
+        {(ids) => (
+          <Select
+            {...ids}
+            value={choice.role}
+            onChange={(event) =>
+              onChange({ ...choice, role: event.target.value as Choice["role"] })
+            }
+          >
+            <Options names={ROLE_NAMES} />
+          </Select>
+        )}
+      </Field>
+      <Field label="Difficulty">
+        {(ids) => (
+          <Select
+            {...ids}
+            value={choice.difficulty}
+            onChange={(event) =>
+              onChange({ ...choice, difficulty: event.target.value as Choice["difficulty"] })
+            }
+          >
+            <Options names={{ easy: "Easy", medium: "Medium", hard: "Hard" }} />
+          </Select>
+        )}
+      </Field>
+      <Field label="Questions" hint="Follow-ups are extra">
+        {(ids) => (
+          <Select
+            {...ids}
+            value={choice.num_questions}
+            onChange={(event) => onChange({ ...choice, num_questions: Number(event.target.value) })}
+          >
+            {[3, 5, 8, 10, 15].map((count) => (
+              <option key={count}>{count}</option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    </div>
+  );
+}
+
+function Options({ names }: { names: Record<string, string> }) {
+  return Object.entries(names).map(([value, name]) => (
+    <option key={value} value={value}>
+      {name}
+    </option>
+  ));
+}

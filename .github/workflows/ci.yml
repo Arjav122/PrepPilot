@@ -45,12 +45,53 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest --cov --cov-report=term-missing
 
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run types
+      - run: npm test
+      - run: npm run build
+
+  # The client's types must fit the server's API.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.9.30"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: uv sync --locked
+        working-directory: server
+      - run: uv run python -m scripts.export_openapi
+        working-directory: server
+      - run: npm ci && npm run api
+        working-directory: client
+      - run: git diff --exit-code -- client/openapi.json client/src/lib/schema.d.ts
+
   stack:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - run: docker compose --profile redis up --build --wait --wait-timeout 180
       - run: curl --fail --silent --show-error http://127.0.0.1:8000/ready
+      - run: curl --fail --silent --show-error http://127.0.0.1:5173/app/setup | grep PrepPilot
       - run: docker compose exec -T server python -m scripts.ingest
       - if: failure()
         run: docker compose --profile redis logs
