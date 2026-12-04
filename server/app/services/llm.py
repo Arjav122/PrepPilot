@@ -121,13 +121,18 @@ async def chat_stream(
         raise _provider_failed(error) from error
 
 
+def embed_model() -> str:
+    """Vectors from different models cannot be compared, so stored vectors carry this name."""
+    settings = get_settings()
+    return "fake" if settings.llm_provider == "fake" else settings.openai_embed_model
+
+
 async def embed(
     texts: Sequence[str], *, feature: str, user_id: UUID | None = None
 ) -> list[list[float]]:
     """Turn texts into vectors. Cached by content, so repeated text is not paid for twice."""
-    settings = get_settings()
-    fake = settings.llm_provider == "fake"
-    model = "fake" if fake else settings.openai_embed_model
+    fake = get_settings().llm_provider == "fake"
+    model = embed_model()
     keys = {text: f"emb:{model}:{hashlib.sha256(text.encode()).hexdigest()}" for text in texts}
     vectors: dict[str, list[float]] = {}
     for text, key in keys.items():

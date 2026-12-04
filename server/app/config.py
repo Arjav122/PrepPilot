@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://preppilot:preppilot@127.0.0.1:5432/preppilot"
     qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_api_key: SecretStr = SecretStr("")
+    qdrant_prefix: str = ""
     redis_url: str = ""
 
     jwt_secret: SecretStr = SecretStr(DEFAULT_JWT_SECRET)
@@ -38,6 +39,9 @@ class Settings(BaseSettings):
     price_per_1k_input_eval: float = 0.001
     price_per_1k_output_eval: float = 0.005
     price_per_1k_input_embed: float = 0.00002
+
+    reranker: Literal["local", "none"] = "local"
+    rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
     rate_limit_login_ip: str = "10/minute"
     rate_limit_login_email: str = "5/minute"

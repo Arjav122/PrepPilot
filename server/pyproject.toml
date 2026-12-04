@@ -7,6 +7,7 @@ dependencies = [
     "alembic>=1.20.1",
     "argon2-cffi>=25.1.0",
     "fastapi>=0.165.1",
+    "fastembed>=0.9.1",
     "limits>=5.8.0",
     "openai>=3.63.0",
     "psycopg[binary]>=3.3.9",
@@ -40,7 +41,7 @@ known-third-party = ["alembic"] # the migrations folder has the same name as the
 
 [tool.mypy]
 strict = true
-files = ["app", "tests"]
+files = ["app", "scripts", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -62,5 +63,5 @@ dev = [
 ]
 
 [tool.coverage.run]
-source = ["app"]
+source = ["app", "scripts"]
 concurrency = ["thread", "greenlet"] # SQLAlchemy's async engine runs in greenlets
