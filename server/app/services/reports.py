@@ -118,7 +118,7 @@ async def finish_session(db: AsyncSession, session_id: UUID) -> None:
         id_
         for turn in turns
         if turn.scores and turn.scores["overall"] * 10 < WEAK
-        for id_ in turn.source_ids
+        for id_ in turn.source_ids[:1]  # the best note
     ]
     sources = await db.scalars(
         select(KnowledgeChunk.source).where(KnowledgeChunk.id.in_(weak_ids)).limit(5)

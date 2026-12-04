@@ -229,9 +229,10 @@ async def test_finish_while_an_answer_is_scored(
 
 
 async def test_an_old_claim_runs_out(
-    client: AsyncClient, account: Account, db: AsyncSession
+    client: AsyncClient, account: Account, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The server stopped while it worked and could not release the interview."""
+    monkeypatch.setattr(interviewer, "STREAM_PATIENCE", 0)
     id_ = (await create(client, account))["id"]
     for minutes, expected in ((1, "error"), (-1, "question")):
         until = datetime.now(UTC) + timedelta(minutes=minutes)

@@ -1,5 +1,6 @@
 """The interview graph: planning, follow-ups, saved state and what happens after failures."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
 from uuid import UUID
@@ -269,16 +270,30 @@ async def test_a_broken_stream_asks_again(
     assert (await ask(session_id)).question == "What is a database index?"
 
 
-async def test_a_closed_browser_frees_the_interview(
-    db: AsyncSession, account: Account, kb: KnowledgeFiles
+async def test_a_reload_gets_the_question_without_asking_twice(
+    db: AsyncSession, account: Account, kb: KnowledgeFiles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    calls = 0
+
+    async def slow(*_: Any, **__: Any) -> AsyncIterator[str]:
+        nonlocal calls
+        calls += 1
+        for word in ("What ", "is ", "it?"):
+            yield word
+            await asyncio.sleep(0.1)
+
+    monkeypatch.setattr(llm, "chat_stream", slow)
     session_id = await start(db, account, [("dbms", "easy")])
     stream = interviewer.stream_question(session_id)
     assert await anext(stream) == "What "
-    with pytest.raises(Conflict, match="still working"):
-        await anext(interviewer.stream_question(session_id))
-    await stream.aclose()  # type: ignore[attr-defined]
-    assert (await ask(session_id)).index == 0
+    await stream.aclose()  # type: ignore[attr-defined]  # the browser goes away
+
+    with monkeypatch.context() as patch:
+        patch.setattr(interviewer, "STREAM_PATIENCE", 0)
+        with pytest.raises(Conflict, match="still working"):
+            await ask(session_id)
+    assert (await ask(session_id)).question == "What is it?"
+    assert calls == 1
 
 
 async def rewind(db: AsyncSession, session_id: UUID, step: str) -> None:

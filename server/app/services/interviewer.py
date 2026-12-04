@@ -15,7 +15,9 @@ twice if the server stops between saving its row and saving the graph, so each s
 whether its row is already there.
 """
 
+import asyncio
 import json
+import logging
 import operator
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -23,6 +25,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from functools import lru_cache
 from itertools import cycle, islice
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Any, Literal, TypedDict
 from uuid import UUID
 
@@ -53,9 +56,12 @@ from app.services import evaluator, llm, matcher, reports, retriever
 from app.services.evaluator import TOPIC_NAMES, AnsweredQuestion
 from app.services.vectorstore import SearchError
 
+logger = logging.getLogger(__name__)
+
 MAX_FOLLOWUPS = 2
 SOURCES_PER_QUESTION = 3
 BUSY = timedelta(minutes=5)  # longer than the slowest model call with all its retries
+STREAM_PATIENCE = 30.0  # seconds a stream waits, for example for the one before a page reload
 IST = timezone(timedelta(hours=5, minutes=30))
 PRESETS_FILE = Path(__file__).parents[2] / "knowledge" / "presets.json"
 
@@ -496,25 +502,30 @@ async def open_graph(session_id: UUID) -> tuple[CompiledStateGraph[Any], Runnabl
 
 
 @asynccontextmanager
-async def exclusive(session_id: UUID) -> AsyncIterator[None]:
-    """Only one request at a time may work on an interview. A second one gets a Conflict.
+async def exclusive(session_id: UUID, patience: float = 0) -> AsyncIterator[None]:
+    """Only one request at a time may work on an interview. Others get a Conflict after `patience`.
 
     The UPDATE is atomic, so only one request can win. Holding a row lock instead would occupy a
     database connection during the model call. If the server stops, the claim runs out by itself.
     """
-    until = datetime.now(UTC) + BUSY
     free = or_(InterviewSession.busy_until.is_(None), InterviewSession.busy_until < func.now())
     mine = update(InterviewSession).where(InterviewSession.id == session_id)
-    async with SessionLocal() as db:
-        claim = mine.where(free).values(busy_until=until).returning(InterviewSession.id)
-        claimed = await db.scalar(claim)
-        await db.commit()
-    if claimed is None:
-        raise Conflict("The interviewer is still working on your last request")
+    give_up = monotonic() + patience
+    while True:
+        until = datetime.now(UTC) + BUSY
+        async with SessionLocal() as db:
+            claim = mine.where(free).values(busy_until=until).returning(InterviewSession.id)
+            claimed = await db.scalar(claim)
+            await db.commit()
+        if claimed is not None:
+            break
+        if monotonic() >= give_up:
+            raise Conflict("The interviewer is still working on your last request")
+        await asyncio.sleep(0.3)
     try:
         yield
     finally:
-        with anyio.CancelScope(shield=True):  # also when the browser went away
+        with anyio.CancelScope(shield=True):  # also when the server shuts down
             async with SessionLocal() as db:
                 await db.execute(
                     mine.where(InterviewSession.busy_until == until).values(busy_until=None)
@@ -586,12 +597,34 @@ def _gaps(resume: ParsedResume | None, job: ParsedJob | None) -> list[str]:
     return matcher.compare(resume or nothing, job, 0).missing[:5]
 
 
+_asking: set[asyncio.Task[None]] = set()  # asyncio itself does not keep tasks alive
+
+
 async def stream_question(session_id: UUID) -> AsyncIterator[str]:
     """Run the graph until it waits for a reply, yielding the question while it is written.
 
-    Yields nothing if the question was asked before or the interview is over.
+    Yields nothing if the question was asked before or the interview is over. The graph runs in a
+    task of its own: if the browser goes away, the question is still finished and saved, and the
+    next stream shows it without paying for it again.
     """
-    async with exclusive(session_id):
+    pieces: asyncio.Queue[str | None] = asyncio.Queue()
+
+    def done(task: asyncio.Task[None]) -> None:
+        _asking.discard(task)
+        pieces.put_nowait(None)
+        if not task.cancelled() and (error := task.exception()):
+            logger.warning("asking a question failed: %s", type(error).__name__)
+
+    task = asyncio.create_task(_ask_next(session_id, pieces))
+    _asking.add(task)
+    task.add_done_callback(done)
+    while (piece := await pieces.get()) is not None:
+        yield piece
+    await task  # raises what went wrong
+
+
+async def _ask_next(session_id: UUID, pieces: asyncio.Queue[str | None]) -> None:
+    async with exclusive(session_id, patience=STREAM_PATIENCE):
         graph, config = await open_graph(session_id)
         while (state := await graph.aget_state(config)).next not in {(), ("wait",)}:
             if await _is_over(session_id):
@@ -600,10 +633,9 @@ async def stream_question(session_id: UUID) -> AsyncIterator[str]:
             command: Command[Any] | None = (
                 Command(resume=True) if state.next == ("ready",) else None
             )
-            async for piece in graph.astream(
-                command, config, stream_mode="custom", durability="sync"
-            ):
-                yield str(piece)
+            stream = graph.astream(command, config, stream_mode="custom", durability="sync")
+            async for piece in stream:
+                pieces.put_nowait(str(piece))
 
 
 async def reply(session_id: UUID, turn_id: UUID, action: str, text: str = "") -> None:
