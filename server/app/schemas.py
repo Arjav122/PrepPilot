@@ -1,7 +1,7 @@
 """Request and response bodies."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -12,6 +12,7 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 
@@ -197,6 +198,139 @@ class MatchOut(ResponseBody):
     missing_skills: list[str]
     summary: str
     created_at: datetime
+
+
+# --- Interviews ---
+
+# "dsa_approach" follows in Phase 6.6.
+InterviewType = Literal["technical", "hr", "mixed", "project_deep_dive"]
+Role = Literal["sde", "backend", "frontend", "data_analyst", "ml_engineer"]
+Difficulty = Literal["easy", "medium", "hard"]
+
+
+class PresetOut(ResponseBody):
+    key: str
+    name: str
+    description: str
+    type: InterviewType
+    role: Role
+    num_questions: int
+
+
+class InterviewCreate(RequestBody):
+    """Name a preset, or describe the interview yourself."""
+
+    preset: str | None = Field(None, max_length=60, description="A key from /interviews/presets")
+    type: InterviewType | None = None
+    role: Role = "sde"
+    difficulty: Difficulty = "medium"
+    num_questions: int = Field(6, ge=3, le=15)
+    resume_id: UUID | None = None
+    jd_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_way(self) -> Self:
+        if (self.preset is None) == (self.type is None):
+            raise ValueError("Give either a preset or a type")
+        return self
+
+
+class AnswerRequest(RequestBody):
+    """`turn_id` says which question is meant, so a late click cannot answer the next one."""
+
+    turn_id: UUID
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+
+
+class TurnRequest(RequestBody):
+    turn_id: UUID
+
+
+class SourceOut(ResponseBody):
+    number: int = Field(description="The [1] in the ideal answer")
+    source: str
+    content: str
+
+
+class Scores(ResponseBody):
+    correctness: float
+    depth: float
+    clarity: float
+    structure: float
+    overall: float
+
+
+class TurnRow(ResponseBody):
+    """The stored part of a turn. Everything from `scores` on is empty until it is answered."""
+
+    id: UUID
+    index: int
+    topic: str
+    question: str
+    is_followup: bool
+    hint: str | None
+    used_hint: bool
+    skipped: bool
+    answer_text: str | None
+    answer_mode: str | None
+    scores: Scores | None
+    feedback: str | None
+    ideal_answer: str | None
+
+
+class TurnOut(TurnRow):
+    number: int = Field(description="Position in the interview. A follow-up shares it")
+    sources: list[SourceOut] = Field(description="Empty until the question is answered")
+
+
+class InterviewSummary(ResponseBody):
+    id: UUID
+    type: str
+    role: str
+    difficulty: str
+    num_questions: int
+    status: Literal["active", "finished", "abandoned"]
+    overall_score: float | None
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class InterviewOut(InterviewSummary):
+    resume_id: UUID | None
+    jd_id: UUID | None
+    current_turn_id: UUID | None = Field(description="The open question, if there is one")
+    turns: list[TurnOut]
+
+
+class AnswerResult(ResponseBody):
+    turn: TurnOut
+    finished: bool = Field(description="If not, open the stream for the next question")
+
+
+class TopicScore(ResponseBody):
+    topic: str
+    name: str
+    score: int
+    questions: int
+
+
+class Report(ResponseBody):
+    overall_score: int | None
+    planned_questions: int
+    answered_questions: int
+    skipped: int
+    hints_used: int
+    ratings: dict[str, float] = Field(description="Means from 1 to 10 of the four ratings")
+    topics: list[TopicScore]
+    strengths: list[str]
+    weak_topics: list[str]
+    next_steps: list[str]
+
+
+class ReportOut(ResponseBody):
+    interview: InterviewSummary
+    report: Report
+    turns: list[TurnOut]
 
 
 # --- System ---

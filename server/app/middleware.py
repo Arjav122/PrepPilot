@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+import anyio
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
@@ -131,7 +132,11 @@ class UnexpectedErrorMiddleware:
 
         try:
             await self.app(scope, receive, track)
-        except Exception:
+        except Exception as error:
+            if started and isinstance(error, ExceptionGroup):
+                _, other = error.split(anyio.BrokenResourceError)
+                if other is None:
+                    return  # FastAPI's event stream raises this when the browser goes away
             if scope["type"] != "http" or started:
                 raise  # too late to send an error, let the server close the connection
             logger.exception("unexpected error")

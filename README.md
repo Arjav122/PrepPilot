@@ -8,8 +8,9 @@ PrepPilot runs mock interviews grounded in your own resume, the job description 
 targeting, and a curated knowledge base. An interviewer agent asks questions, follows up on
 shallow answers, scores each answer against a rubric and shows an ideal answer with citations.
 
-> **Status: under construction.** Accounts, resume and job matching, the knowledge
-> base and hybrid search work today, through the API; the features below are planned and are built phase by phase. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
+> **Status: under construction.** Accounts, resume and job matching, hybrid search and complete text
+> interviews with a report work today, through the API. The web app comes next. The features below are
+> built phase by phase, see [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Planned features
 

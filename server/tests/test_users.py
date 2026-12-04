@@ -59,7 +59,14 @@ async def add_one_row_everywhere(db: AsyncSession, user: User) -> None:
     )
     db.add(session)
     await db.flush()
-    turn = Turn(id=uuid4(), session_id=session.id, index=0, question="Q?", answer_text="my answer")
+    turn = Turn(
+        id=uuid4(),
+        session_id=session.id,
+        index=0,
+        topic="os",
+        question="Q?",
+        answer_text="my answer",
+    )
     db.add(turn)
     await db.flush()
     session.current_turn_id = turn.id

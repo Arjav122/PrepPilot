@@ -1,0 +1,133 @@
+"""The report at the end of an interview, calculated from the stored turns. No model involved."""
+
+from collections import defaultdict
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from statistics import mean
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import InterviewSession, KnowledgeChunk, Turn
+from app.schemas import SourceOut, TurnOut, TurnRow
+from app.services.evaluator import TOPIC_NAMES
+
+STRONG = 70
+WEAK = 60
+
+
+def group_by_question(turns: Sequence[Turn]) -> list[list[Turn]]:
+    """A main question together with its follow-ups."""
+    groups: list[list[Turn]] = []
+    for turn in turns:
+        if turn.is_followup and groups:
+            groups[-1].append(turn)
+        else:
+            groups.append([turn])
+    return groups
+
+
+def build_report(turns: Sequence[Turn], planned: int) -> dict[str, Any]:
+    """Scores from 0 to 100. A question and its follow-ups count as one, whatever their number."""
+    done = [turn for turn in turns if turn.scores is not None]
+    by_topic: dict[str, list[float]] = defaultdict(list)
+    question_scores = []
+    for group in group_by_question(done):
+        score = mean(turn.scores["overall"] for turn in group if turn.scores) * 10
+        question_scores.append(score)
+        by_topic[group[0].topic].append(score)
+
+    topics: list[dict[str, Any]] = [
+        {"topic": topic, "name": TOPIC_NAMES.get(topic, topic), "score": round(mean(scores))}
+        | {"questions": len(scores)}
+        for topic, scores in by_topic.items()
+    ]
+    topics.sort(key=lambda entry: entry["score"], reverse=True)
+    answered = [turn.scores for turn in done if turn.scores and not turn.skipped]
+    return {
+        "overall_score": round(mean(question_scores)) if question_scores else None,
+        "planned_questions": planned,
+        "answered_questions": len(question_scores),
+        "skipped": sum(turn.skipped for turn in done),
+        "hints_used": sum(turn.used_hint for turn in done),
+        "ratings": {
+            name: round(mean(scores[name] for scores in answered), 1)
+            for name in ("correctness", "depth", "clarity", "structure")
+            if answered
+        },
+        "topics": topics,
+        "strengths": [entry["name"] for entry in topics if entry["score"] >= STRONG],
+        "weak_topics": [entry["name"] for entry in reversed(topics) if entry["score"] < WEAK],
+    }
+
+
+def next_steps(report: dict[str, Any], notes: Sequence[str]) -> list[str]:
+    """Concrete things to do next. `notes` are headings behind the weak answers."""
+    steps = [f"Read the notes on: {', '.join(notes)}."] if notes else []
+    if report["weak_topics"]:
+        steps.append(f"Practise {report['weak_topics'][0]} next.")
+    ratings = report["ratings"]
+    if ratings:
+        weakest = min(ratings, key=lambda name: ratings[name])
+        advice = {
+            "correctness": "Compare the facts with the ideal answers and explain them yourself.",
+            "depth": "Go one step deeper: say why, name a trade-off and give an example.",
+            "clarity": "Start with a one-sentence answer, then explain. Short sentences help.",
+            "structure": "Plan the order before you speak. For behavioural questions use STAR.",
+        }
+        steps.append(advice[weakest])
+    return steps or ["Answer at least one question to get recommendations."]
+
+
+async def describe_turns(db: AsyncSession, session_id: UUID) -> list[TurnOut]:
+    """All turns as the API shows them, with the notes behind each answered question."""
+    query = select(Turn).where(Turn.session_id == session_id).order_by(Turn.index)
+    turns = (await db.scalars(query)).all()
+    ids = {id_ for turn in turns for id_ in turn.source_ids}
+    chunks = await db.scalars(select(KnowledgeChunk).where(KnowledgeChunk.id.in_(ids)))
+    notes = {chunk.id: chunk for chunk in chunks}
+
+    described = []
+    number = 0
+    for turn in turns:
+        number += not turn.is_followup
+        sources = [
+            SourceOut(number=position, source=note.source, content=note.content)
+            for position, id_ in enumerate(turn.source_ids, 1)
+            if (note := notes.get(id_))
+        ]
+        row = dict(TurnRow.model_validate(turn))
+        # Before the question is answered, the notes would give the answer away.
+        visible = sources if turn.scores is not None else []
+        described.append(TurnOut(**row, number=number, sources=visible))
+    return described
+
+
+async def finish_session(db: AsyncSession, session_id: UUID) -> None:
+    """Store the report and close the interview. Doing it again changes nothing."""
+    session = await db.get(InterviewSession, session_id, with_for_update=True)
+    if session is None or session.status != "active":
+        return
+    query = select(Turn).where(Turn.session_id == session_id).order_by(Turn.index)
+    turns = (await db.scalars(query)).all()
+    report = build_report(turns, session.num_questions)
+
+    weak_ids = [
+        id_
+        for turn in turns
+        if turn.scores and turn.scores["overall"] * 10 < WEAK
+        for id_ in turn.source_ids[:1]  # the best note
+    ]
+    sources = await db.scalars(
+        select(KnowledgeChunk.source).where(KnowledgeChunk.id.in_(weak_ids)).limit(5)
+    )
+    report["next_steps"] = next_steps(report, [source.partition("#")[2] for source in sources])
+
+    session.report = report
+    session.overall_score = report["overall_score"]
+    session.status = "finished" if report["answered_questions"] else "abandoned"
+    session.current_turn_id = None
+    session.finished_at = datetime.now(UTC)
+    await db.commit()

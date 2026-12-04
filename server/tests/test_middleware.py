@@ -1,9 +1,12 @@
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
 
 import pytest
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from httpx2 import ASGITransport, AsyncClient
+from starlette.types import Message, Scope
 
 from app.config import get_settings
 from app.main import create_app
@@ -103,3 +106,30 @@ async def test_access_log_has_no_personal_data(
     assert line["duration_ms"] > 0
     assert "private" not in json.dumps(line)
     assert "asha" not in json.dumps(line)
+
+
+async def test_a_browser_that_leaves_a_stream_is_no_error() -> None:
+    app = create_app()
+
+    @app.get("/words", response_class=EventSourceResponse)
+    async def words() -> AsyncIterator[ServerSentEvent]:
+        while True:
+            yield ServerSentEvent(data="word")
+            await asyncio.sleep(0)
+
+    left = asyncio.Event()
+
+    async def receive() -> Message:
+        await left.wait()
+        await asyncio.sleep(0.05)  # meanwhile more words wait to be sent
+        return {"type": "http.disconnect"}
+
+    async def send(message: Message) -> None:
+        if message["type"] == "http.response.body":
+            left.set()
+            await asyncio.sleep(10)  # a slow connection
+
+    scope: Scope = {"type": "http", "method": "GET", "path": "/words"}
+    scope.update(headers=[], query_string=b"")
+    async with asyncio.timeout(5):
+        await app(scope, receive, send)
