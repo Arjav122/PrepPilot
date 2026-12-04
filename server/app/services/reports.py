@@ -184,6 +184,13 @@ def streak(days: Collection[date], today: date) -> int:
     return length
 
 
+def _is_due(row: TopicMastery) -> bool:
+    """Worth a reminder: weak, or practised before and up for review. No practice for projects."""
+    if row.topic == "project" or row.due_at > datetime.now(UTC):
+        return False
+    return row.score < STRONG or row.interval_days > 0
+
+
 async def dashboard(db: AsyncSession, user_id: UUID) -> Dashboard:
     mine = select(InterviewSession).where(InterviewSession.user_id == user_id)
     finished = mine.where(InterviewSession.status == "finished")
@@ -212,7 +219,7 @@ async def dashboard(db: AsyncSession, user_id: UUID) -> Dashboard:
                 name=TOPIC_NAMES.get(row.topic, row.topic),
                 score=round(row.score),
                 attempts=row.attempts,
-                due=row.due_at <= datetime.now(UTC),
+                due=_is_due(row),
             )
             for row in mastery
         ],

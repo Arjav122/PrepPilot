@@ -69,6 +69,9 @@ async def test_dashboard(
         [
             TopicMastery(user_id=user.id, topic="os", score=71.6, attempts=3, due_at=later),
             TopicMastery(user_id=user.id, topic="dbms", score=40, attempts=1, due_at=today),
+            TopicMastery(user_id=user.id, topic="project", score=30, attempts=1, due_at=today),
+            TopicMastery(user_id=user.id, topic="hr", score=80, attempts=1, due_at=today),
+            TopicMastery(user_id=user.id, topic="oop", score=90, due_at=today, interval_days=6),
         ]
     )
     questions = (await db.scalars(select(Question).limit(2))).all()
@@ -88,10 +91,13 @@ async def test_dashboard(
     assert len(body["trend"]) == 20
     assert [point["overall_score"] for point in body["trend"]][-3:] == [1, 0, 90]
     assert [(m["topic"], m["score"], m["due"]) for m in body["mastery"]] == [
+        ("project", 30, False),  # has no practice questions
         ("dbms", 40, True),
         ("os", 72, False),
+        ("hr", 80, False),  # good in an interview, so nothing to repeat yet
+        ("oop", 90, True),  # practised before, time for a review
     ]
-    assert body["mastery"][0]["name"] == "Databases"
+    assert body["mastery"][1]["name"] == "Databases"
     assert (body["interviews_this_week"], body["streak_days"]) == (1, 2)
     assert body["practised_today"] == 2
     assert len(body["recent"]) == 5
