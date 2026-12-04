@@ -5,18 +5,20 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from limits import RateLimitItem, parse
 from limits.aio.storage import MemoryStorage, RedisStorage
 from limits.aio.strategies import FixedWindowRateLimiter
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import User
+from app.models import JobDescription, Match, Resume, User
 from app.security import AuthError, decode_token
 
 logger = logging.getLogger(__name__)
@@ -60,6 +62,19 @@ async def require_admin(user: CurrentUser) -> User:
 
 
 AdminUser = Annotated[User, Depends(require_admin)]
+
+
+async def get_owned[T: (Resume, JobDescription, Match)](
+    db: AsyncSession, model: type[T], id_: UUID, user: User
+) -> T:
+    """The caller's own row. Someone else's id looks the same as one that does not exist."""
+    row = (
+        await db.scalars(select(model).where(model.id == id_, model.user_id == user.id))
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(404, "Not found")
+    return row
+
 
 # --- Rate limits ---
 
@@ -121,3 +136,10 @@ class Page:
 
 
 Pagination = Annotated[Page, Depends()]
+
+
+async def paginate(db: AsyncSession, query: Select[Any], page: Page) -> dict[str, Any]:
+    """One page of `query`, in the shape of schemas.PageOut."""
+    total = await db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
+    items = (await db.scalars(query.limit(page.limit).offset(page.offset))).all()
+    return {"items": items, "total": total, "limit": page.limit, "offset": page.offset}

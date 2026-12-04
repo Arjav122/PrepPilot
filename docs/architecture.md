@@ -67,4 +67,6 @@ version of the knowledge base, so an ingest makes old entries irrelevant.
 | `services/vectorstore.py` | everything about Qdrant: collections, aliases, hybrid search |
 | `services/retriever.py` | the search pipeline: fusion, reranking, variety, cache |
 | `scripts/ingest.py` | files to Postgres to Qdrant |
+| `services/parser.py` | uploaded file to text, text to structured resume or job |
+| `services/matcher.py` | skill names, match score, gaps, what to focus on |
 | `services/mail.py` | password-reset email |

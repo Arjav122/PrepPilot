@@ -195,3 +195,49 @@ One section per decision: context, decision, alternatives, consequences.
   API. Relevance is scaled to 0..1 first, since reranker and fusion scores have different ranges.
 - **Alternatives:** Qdrant's MMR, which would choose for variety before the precise ranking is known.
 - **Consequences:** the search also returns the 30 dense vectors, which makes the response larger.
+
+## 19. Skills are matched by name with two small tables, not by the model
+
+- **Context:** "React.js 18", "ReactJS" and "react" are one skill, and someone who knows PostgreSQL knows
+  SQL.
+- **Decision:** the model only extracts skills. Our code normalises them with a synonym table, adds
+  what they imply from a second table, and calculates the score.
+- **Alternatives:** asking the model for the score (differs from run to run and cannot be explained), or
+  comparing embeddings of single skills (Java and JavaScript would be close).
+- **Consequences:** the same input always gives the same score, and each point can be explained. A
+  synonym missing from the table counts as a gap until someone adds it.
+
+## 20. The match score uses the raw text similarity
+
+- **Context:** the brief wants 70% skill overlap and 30% embedding similarity.
+- **Decision:** the cosine similarity is used as it is, limited to 0..1. Required skills weigh twice as
+  much as nice-to-have skills.
+- **Alternatives:** stretching the usual range of the model to 0..1. That needs real values, and none
+  have been measured yet.
+- **Consequences:** even a perfect fit will probably stay below 100, because two different texts rarely
+  reach a similarity of 1. To be looked at again with real embeddings.
+
+## 21. A match is stored in Postgres instead of the cache
+
+- **Context:** the brief lists a cache entry per resume and job that lives until one is deleted.
+- **Decision:** the `matches` row is that entry. It is unique per pair and disappears with its resume
+  or job. If two requests calculate it at the same time, the first result wins.
+- **Alternatives:** a second copy in Redis, which would need its own deletion.
+- **Consequences:** one database read instead of a cache read. Changed matching rules apply only to new
+  pairs.
+
+## 22. A limit on everything that costs money per upload
+
+- **Context:** the brief has no limit for resumes, job descriptions and matches, but each calls the AI.
+- **Decision:** `RATE_LIMIT_ANALYSIS`, 20 an hour per user, counted separately for each of the three.
+- **Alternatives:** only a spending limit at OpenAI, where one person could use it up for everyone.
+- **Consequences:** reading an existing match is not counted.
+
+## 23. The fake provider can read resumes a little
+
+- **Context:** sample values such as "Sample skills 1" fit the schema but make every match zero.
+- **Decision:** a caller can pass `offline`, a function that builds a plausible answer without a model.
+  For resumes and jobs it looks for skills from our own tables.
+- **Alternatives:** recorded answers, which work only for the recorded input.
+- **Consequences:** tests, end-to-end tests and a demo without a key show a sensible match. It is no
+  replacement for the model: it knows only listed words and finds at most one project.

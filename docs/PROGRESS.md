@@ -7,7 +7,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 0 | Foundation | Done, `v0.0.0` |
 | 1 | Backend core, auth, first deploy | Done, `v0.1.0`; first deploy waits for accounts (issue 9) |
 | 2 | Knowledge base, hybrid retrieval | Done, `v0.2.0` |
-| 3 | Resume/JD parsing, match | Not started |
+| 3 | Resume/JD parsing, match | Done, `v0.3.0` |
 | 4 | Interviewer agent, evaluator | Not started |
 | 5 | Frontend core, MVP deploy | Not started |
 | 6 | Voice, practice, dashboard, settings, admin | Not started |
@@ -70,18 +70,33 @@ Not done in this phase, on purpose:
   `LLM_PROVIDER=openai`, after the owner agrees to the cost (well under one cent).
 - `eval/run_eval.py` comes in Phase 8. No search quality numbers are published before that.
 
+## Phase 3: Resume and JD parsing, match
+
+- [x] `parser.py`: PDF and DOCX by content, limits, text to structured data
+- [x] `matcher.py`: skill names, score, gaps, focus summary
+- [x] Routes for resumes, jobs and matches; every query limited to the owner; rate limit on paid work
+- [x] Tests: hostile files, injection text, ownership, matching rules, double requests
+- [x] A sample resume and job description checked end to end in Docker
+- [x] Docs, study guide, PR with green CI
+
+Not verified in this phase: the prompts have never run on the real model. The tests use the fake
+provider. One real resume and job description should be parsed before Phase 4 relies on them.
+
 ## Next steps
 
-1. Start `phase-3-resume-jd-match` from `main`.
-2. **Owner:** create the Supabase, Qdrant Cloud and Render accounts (`deployment.md`, issue 9). Nothing
-   in Phase 3 or 4 depends on it.
-3. **Owner:** allow one ingest with real embeddings (well under one cent).
+1. Start `phase-4-interviewer-agent` from `main`.
+2. **Owner:** allow small real OpenAI runs (well under one cent each): one ingest with real embeddings,
+   and one resume and job description through the real parser.
+3. **Owner:** create the Supabase, Qdrant Cloud and Render accounts (`deployment.md`, issue 9). Nothing
+   in Phase 4 depends on it.
 
 ## Remember for later phases
 
 - **Phase 4:** LangGraph keeps its checkpoints in its own tables without a `user_id`. Deleting an
   account must also delete the checkpoints of its sessions, and the export should cover them.
 - **Phase 4:** pass `recent_source_ids` to `search_questions` as `exclude`, so questions do not repeat.
+- **Phase 4:** use `llm.as_data` and `llm.DATA_RULE` for answers too, and end the transaction before
+  every model call.
 - **Phase 5:** only one browser tab may refresh tokens at a time (decision 10). Decide how to send
   email from Render (`deployment.md`).
 - **Phase 6:** everyone shares the demo user, so it must not be able to change its password, be

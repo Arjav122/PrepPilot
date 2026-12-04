@@ -16,10 +16,11 @@ from app.middleware import (
     UnexpectedErrorMiddleware,
     configure_logging,
 )
-from app.routes import auth, system, users
+from app.routes import auth, jobs, resumes, system, users
 from app.security import AuthError, dummy_hash
 from app.services import retriever, vectorstore
 from app.services.llm import LLMError
+from app.services.parser import UnusableDocument
 from app.services.vectorstore import SearchError
 
 
@@ -42,6 +43,10 @@ async def auth_error(request: Request, error: Exception) -> JSONResponse:
 
 async def service_error(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, 503)
+
+
+async def unusable_document(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, 422)
 
 
 async def validation_error(request: Request, error: Exception) -> JSONResponse:
@@ -75,10 +80,11 @@ def create_app() -> FastAPI:
     app.add_exception_handler(AuthError, auth_error)
     app.add_exception_handler(LLMError, service_error)
     app.add_exception_handler(SearchError, service_error)
+    app.add_exception_handler(UnusableDocument, unusable_document)
     app.add_exception_handler(RequestValidationError, validation_error)
 
     app.include_router(system.router)
-    for module in (auth, users):
+    for module in (auth, users, resumes, jobs):
         app.include_router(module.router, prefix="/api/v1")
     return app
 
