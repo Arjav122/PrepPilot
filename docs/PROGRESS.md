@@ -12,7 +12,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
 | 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
 | 6.5 | Important questions, quizzes | Done, `v0.6.5` |
-| 6.6 | DSA round, speaking analytics, resume bullets | Not started |
+| 6.6 | DSA round, speaking analytics, resume bullets | In progress |
 | 7 | Hardening, e2e | Not started |
 | 8 | Evaluation | Not started |
 | 9 | Production deployment, polish | Not started |
@@ -135,7 +135,7 @@ tested against a fake OpenAI server. Try one recording when the live site gets t
 - [x] Pages: question bank, quizzes, quiz, admin review
 - [x] Checked in a real browser at phone, tablet and desktop width
 - [x] Docs, study guide, PR with green CI
-- [ ] Quiz questions loaded on the live site (`deployment.md`, step 5)
+- [x] Quiz questions loaded on the live site (2026-12-04), both modes played there
 - [ ] Owner has looked through `server/knowledge/quizzes.json`
 
 Found in the browser and fixed: the header was too wide for a tablet with five links; taking a mark away also
@@ -144,6 +144,17 @@ changed.
 
 **Not tried: new questions by the real model.** It costs money. The path is tested against a fake OpenAI
 server. How many questions pass the checks, and how good they are, belongs to Phase 8.
+
+## Phase 6.6: DSA round, speaking analytics, resume bullets
+
+- [ ] `delivery.py`: pace, filler words, longest pause; shown after a recording, per answer and in the report
+- [ ] Resume bullets: rewritten for the job, without invented numbers or skills
+- [ ] Coding problems in `questions.json` with approaches, costs, edge cases and a next step
+- [ ] DSA approach round: own rubric; complexity, edge cases and optimisation as follow-ups, in this order
+- [ ] Pages: new interview type and preset, problem card with notes, speaking summary, bullets panel
+- [ ] Checked in a real browser at phone, tablet and desktop width
+- [ ] Docs, study guide, PR with green CI
+- [ ] Owner has reviewed the coding problems (before the merge)
 
 ## First runs with the real model (2026-12-04)
 
