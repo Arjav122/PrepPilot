@@ -57,7 +57,8 @@ next one.
 | `LLM_PROVIDER` | `fake` for now |
 | `RERANKER` | `none`: it needs far more CPU than the free tier has (decision 17) |
 | `CORS_ORIGINS`, `PUBLIC_APP_URL` | `http://127.0.0.1:5173` until step 6 |
-| `FORWARDED_ALLOW_IPS` | `*`, so the API sees the visitor's address instead of Render's proxy |
+| `FORWARDED_ALLOW_IPS` | `*`, so the API knows that the visitor came over HTTPS |
+| `CLIENT_IP_HEADER` | `CF-Connecting-IP`, the visitor's address for the rate limits (decision 35) |
 
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -80,16 +81,16 @@ Invoke-RestMethod "$api/ready"
 
 Then register and log in at `/docs`.
 
-**Check that rate limits cannot be dodged.** Render's documentation does not say what it does with
-an `X-Forwarded-For` header sent by the visitor. If it keeps it, a visitor could fake a new address
-for every request. This sends 12 logins with invented addresses; the last ones must be 429:
+**Check that rate limits cannot be dodged.** Render keeps an `X-Forwarded-For` header sent by the
+visitor, so a visitor can invent a new address for every request. That is why `CLIENT_IP_HEADER` is
+set. This sends 12 logins with invented addresses; the last ones must be 429:
 
 ```powershell
 1..12 | ForEach-Object { curl.exe -s -o NUL -w "%{http_code} " -X POST "$api/api/v1/auth/login" -H "Content-Type: application/json" -H "X-Forwarded-For: 203.0.113.$_" -d "{`"email`":`"nobody$_@example.com`",`"password`":`"x`"}" }
 ```
 
-If they are all 401, the per-IP limits do not work there, and the API must read the address from
-another header before launch. The per-email login limit works either way.
+If they are all 401, `CLIENT_IP_HEADER` is missing or wrong. The per-email login limit works either
+way.
 
 ## 5. Load the knowledge base
 

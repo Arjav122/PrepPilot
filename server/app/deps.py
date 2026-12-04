@@ -116,12 +116,20 @@ async def enforce_limit(rate: str, scope: str, key: str) -> None:
         )
 
 
+def client_ip(request: Request) -> str:
+    """The visitor's address. A visitor can invent X-Forwarded-For, so it is not used for limits
+    where the proxy offers a header of its own (docs/decisions.md, 35)."""
+    header = get_settings().client_ip_header
+    if header and (address := request.headers.get(header)):
+        return address
+    return request.client.host if request.client else "unknown"
+
+
 def limit_by_ip(scope: str, setting: str) -> Callable[[Request], Awaitable[None]]:
     """Dependency for public routes. `setting` names the limit in config.py."""
 
     async def check(request: Request) -> None:
-        ip = request.client.host if request.client else "unknown"
-        await enforce_limit(getattr(get_settings(), setting), scope, ip)
+        await enforce_limit(getattr(get_settings(), setting), scope, client_ip(request))
 
     return check
 

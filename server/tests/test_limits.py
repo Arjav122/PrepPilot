@@ -37,6 +37,21 @@ async def test_login_is_limited_per_ip(client: AsyncClient) -> None:
     assert isinstance(response.json()["detail"], str)
 
 
+async def test_an_invented_address_does_not_reset_the_limit(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Behind a proxy, only the header that the proxy itself writes tells visitors apart."""
+    monkeypatch.setattr(get_settings(), "client_ip_header", "CF-Connecting-IP")
+
+    async def attempt(visitor: str, number: int) -> int:
+        body = {"email": f"user{number}@example.com", "password": "wrong"}
+        headers = {"CF-Connecting-IP": visitor, "X-Forwarded-For": f"203.0.113.{number}"}
+        return (await client.post(f"{AUTH}/login", json=body, headers=headers)).status_code
+
+    assert [await attempt("198.51.100.1", n) for n in range(11)] == [401] * 10 + [429]
+    assert await attempt("198.51.100.2", 11) == 401  # another visitor is not affected
+
+
 async def test_register_and_forgot_password_are_limited(client: AsyncClient) -> None:
     async def statuses(path: str, body: dict[str, str], count: int) -> list[int]:
         return [(await client.post(AUTH + path, json=body)).status_code for _ in range(count)]
