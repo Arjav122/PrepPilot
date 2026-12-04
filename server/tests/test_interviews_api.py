@@ -186,20 +186,7 @@ async def test_daily_limit(
 # --- Several requests at once ---
 
 
-@pytest.fixture
-def slow_evaluation(monkeypatch: pytest.MonkeyPatch) -> None:
-    real = evaluator.evaluate
-
-    async def slow(*args: Any) -> evaluator.Evaluation:
-        await asyncio.sleep(0.3)
-        return await real(*args)
-
-    monkeypatch.setattr(evaluator, "evaluate", slow)
-
-
-async def test_double_answer(
-    client: AsyncClient, account: Account, db: AsyncSession, slow_evaluation: None
-) -> None:
+async def test_double_answer(client: AsyncClient, account: Account, db: AsyncSession) -> None:
     id_ = (await create(client, account))["id"]
     _, turn = (await stream(client, account, id_))[-1]
     send = [
@@ -214,15 +201,24 @@ async def test_double_answer(
 
 
 async def test_finish_while_an_answer_is_scored(
-    client: AsyncClient, account: Account, slow_evaluation: None
+    client: AsyncClient, account: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    real, started, go_on = evaluator.evaluate, asyncio.Event(), asyncio.Event()
+
+    async def paused(*args: Any) -> evaluator.Evaluation:
+        started.set()
+        await go_on.wait()
+        return await real(*args)
+
+    monkeypatch.setattr(evaluator, "evaluate", paused)
     id_ = (await create(client, account))["id"]
     _, turn = (await stream(client, account, id_))[-1]
     answer = asyncio.create_task(
         post(client, account, f"{id_}/answer", turn_id=turn["id"], text=STRONG)
     )
-    await asyncio.sleep(0.1)
+    await started.wait()
     assert (await post(client, account, f"{id_}/finish")).status_code == 409
+    go_on.set()
     assert (await answer).status_code == 200
     report = await post(client, account, f"{id_}/finish")
     assert report.json()["report"]["answered_questions"] == 1

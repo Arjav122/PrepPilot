@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
@@ -270,19 +271,34 @@ async def test_a_broken_stream_asks_again(
     assert (await ask(session_id)).question == "What is a database index?"
 
 
+@dataclass
+class PausedModel:
+    """Writes one word, then waits until the test lets it go on."""
+
+    go_on: asyncio.Event = field(default_factory=asyncio.Event)
+    calls: int = 0
+
+    async def stream(self, *_: Any, **__: Any) -> AsyncIterator[str]:
+        self.calls += 1
+        yield "What "
+        await self.go_on.wait()
+        yield "is it?"
+
+
+@pytest.fixture
+def paused(monkeypatch: pytest.MonkeyPatch) -> PausedModel:
+    model = PausedModel()
+    monkeypatch.setattr(llm, "chat_stream", model.stream)
+    return model
+
+
 async def test_a_reload_gets_the_question_without_asking_twice(
-    db: AsyncSession, account: Account, kb: KnowledgeFiles, monkeypatch: pytest.MonkeyPatch
+    db: AsyncSession,
+    account: Account,
+    kb: KnowledgeFiles,
+    paused: PausedModel,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    calls = 0
-
-    async def slow(*_: Any, **__: Any) -> AsyncIterator[str]:
-        nonlocal calls
-        calls += 1
-        for word in ("What ", "is ", "it?"):
-            yield word
-            await asyncio.sleep(0.1)
-
-    monkeypatch.setattr(llm, "chat_stream", slow)
     session_id = await start(db, account, [("dbms", "easy")])
     stream = interviewer.stream_question(session_id)
     assert await anext(stream) == "What "
@@ -292,8 +308,9 @@ async def test_a_reload_gets_the_question_without_asking_twice(
         patch.setattr(interviewer, "STREAM_PATIENCE", 0)
         with pytest.raises(Conflict, match="still working"):
             await ask(session_id)
+    paused.go_on.set()
     assert (await ask(session_id)).question == "What is it?"
-    assert calls == 1
+    assert paused.calls == 1
 
 
 async def rewind(db: AsyncSession, session_id: UUID, step: str) -> None:
@@ -363,13 +380,14 @@ async def test_deleting_the_account_deletes_the_saved_state(
 
 
 async def test_an_account_deleted_in_the_middle_leaves_no_state(
-    db: AsyncSession, account: Account, kb: KnowledgeFiles, monkeypatch: pytest.MonkeyPatch
+    db: AsyncSession, account: Account, kb: KnowledgeFiles, paused: PausedModel
 ) -> None:
     session_id = await start(db, account, [("dbms", "easy")])
     stream = interviewer.stream_question(session_id)
     await anext(stream)
     await db.delete(account.user)
     await db.commit()
+    paused.go_on.set()
     with pytest.raises(Exception, match="turns"):  # the question has no interview any more
         async for _ in stream:
             pass
