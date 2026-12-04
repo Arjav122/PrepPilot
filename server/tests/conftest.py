@@ -43,7 +43,7 @@ from app import deps
 from app.db import Base, SessionLocal, engine
 from app.main import create_app
 from app.models import User
-from app.services import cache, vectorstore
+from app.services import cache, interviewer, vectorstore
 from scripts.ingest import ingest
 
 if sys.platform == "win32":
@@ -66,10 +66,17 @@ def database() -> None:
     vectorstore.client()  # the app does this at startup
 
 
+@pytest.fixture(scope="session", autouse=True)
+async def checkpoints(database: None) -> AsyncIterator[None]:
+    yield
+    await interviewer.checkpoint_pool().close()
+
+
 @pytest.fixture(autouse=True)
 async def clean_state(database: None) -> AsyncIterator[None]:
     """Real commits, then empty tables: this also lets tests use several connections at once."""
-    tables = ", ".join(f'"{name}"' for name in Base.metadata.tables)
+    saved = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")  # LangGraph's own tables
+    tables = ", ".join(f'"{name}"' for name in [*Base.metadata.tables, *saved])
     async with engine.begin() as connection:
         await connection.execute(text(f"TRUNCATE {tables} CASCADE"))
     await deps.memory_limiter().storage.reset()
