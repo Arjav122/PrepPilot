@@ -6,7 +6,7 @@ Read this first in every session, after `CLAUDE.md`.
 |---|---|---|
 | 0 | Foundation | Done, `v0.0.0` |
 | 1 | Backend core, auth, first deploy | Done, `v0.1.0`; first deploy waits for accounts (issue 9) |
-| 2 | Knowledge base, hybrid retrieval | In progress |
+| 2 | Knowledge base, hybrid retrieval | Done, `v0.2.0` |
 | 3 | Resume/JD parsing, match | Not started |
 | 4 | Interviewer agent, evaluator | Not started |
 | 5 | Frontend core, MVP deploy | Not started |
@@ -61,8 +61,8 @@ Not done in this phase, on purpose:
 - [x] `eval/retrieval_set.json` draft with 50 queries
 - [x] Model files in the Docker image, memory measured with the reranker loaded
 - [x] Tests, docs, study guide
-- [ ] PR with green CI
-- [ ] **Owner reviews the notes and questions**
+- [x] PR with green CI, merge, tag `v0.2.0`
+- [x] Owner approved the notes and questions (2026-12-04)
 
 Not done in this phase, on purpose:
 
@@ -72,11 +72,10 @@ Not done in this phase, on purpose:
 
 ## Next steps
 
-1. **Owner:** review `server/knowledge/notes/*.md` and `server/knowledge/questions.json`. Edit the files
-   directly or list what to change.
+1. Start `phase-3-resume-jd-match` from `main`.
 2. **Owner:** create the Supabase, Qdrant Cloud and Render accounts (`deployment.md`, issue 9). Nothing
    in Phase 3 or 4 depends on it.
-3. Start `phase-3-resume-jd-match` from `main`.
+3. **Owner:** allow one ingest with real embeddings (well under one cent).
 
 ## Remember for later phases
 
