@@ -129,7 +129,7 @@ test("ending early asks first and opens the report", async () => {
         topics: [{ topic: "dbms", name: "Databases", score: 64, questions: 1 }],
         strengths: [],
         weak_topics: ["Databases"],
-        next_steps: ["Practise Databases next."],
+        next_steps: ["Practise this topic next: Databases."],
       },
     }),
   });
@@ -142,5 +142,5 @@ test("ending early asks first and opens the report", async () => {
   await user.click(screen.getByRole("button", { name: "End interview" })); // now in the dialog
   await waitFor(() => expect(router.state.location.pathname).toBe("/app/report/i1"));
   expect(await screen.findByRole("img", { name: "Overall score: 64 of 100" })).toBeInTheDocument();
-  expect(screen.getByText("Practise Databases next.")).toBeInTheDocument();
+  expect(screen.getByText("Practise this topic next: Databases.")).toBeInTheDocument();
 });

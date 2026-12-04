@@ -271,11 +271,13 @@ ASK_PROMPT = f"""You are a friendly, professional interviewer for a {{role}} pos
 
 Write only the words you say next: one question, one to three sentences, no lists, no greeting, and
 never an answer or a hint.
-- For a planned question: ask it in natural spoken words and keep its meaning. Mention the
-  candidate's project if facts about one are given.
+- For a planned question: ask it in natural spoken words and keep its meaning.
+- If facts about the candidate's project are given, be specific: keep the angle of the planned
+  question, but ask it about one technology or feature from the facts, if possible one that was not
+  asked about yet. For example, why this database and not a common alternative.
 - For a follow-up: react in a few words to the last answer, then ask about the missing point without
   naming the solution.
-Do not repeat a question that was already asked."""
+Do not repeat a question from the list of earlier ones."""
 
 
 async def ready(state: InterviewState) -> InterviewState:
@@ -300,10 +302,12 @@ async def ask(state: InterviewState, writer: StreamWriter) -> InterviewState:
                 db, f"{item['text']}\n{item['about']}", k=SOURCES_PER_QUESTION, user_id=user_id
             )
             source_ids = [str(chunk.id) for chunk in chunks]
+        earlier = select(Turn.question).where(Turn.session_id == session_id).order_by(Turn.index)
+        asked = (await db.scalars(earlier)).all()
 
     question = ""
     async for piece in llm.chat_stream(
-        _ask_messages(state, item),
+        _ask_messages(state, item, asked),
         feature="ask",
         user_id=user_id,
         offline=f"Let's go deeper. {state['missing'] or 'Can you give me a concrete example?'}"
@@ -337,8 +341,12 @@ async def ask(state: InterviewState, writer: StreamWriter) -> InterviewState:
     return {"turns": [str(turn.id)], "source_ids": source_ids}
 
 
-def _ask_messages(state: InterviewState, item: PlanItem) -> list[llm.ChatMessage]:
+def _ask_messages(
+    state: InterviewState, item: PlanItem, asked: Sequence[str]
+) -> list[llm.ChatMessage]:
     parts = [llm.as_data("planned", item["text"])]
+    if asked:
+        parts.append(llm.as_data("earlier_questions", "\n".join(asked)))
     if item["about"]:
         parts.append(llm.as_data("project", item["about"]))
     if state["exchange"]:

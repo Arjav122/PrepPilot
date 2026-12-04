@@ -76,7 +76,7 @@ async def test_next_steps_name_the_notes_behind_weak_answers(
     assert session.report is not None
     assert session.report["next_steps"][:2] == [
         "Read the notes on: Deadlocks.",
-        "Practise Operating systems next.",
+        "Practise this topic next: Operating systems.",
     ]
 
     first = session.finished_at

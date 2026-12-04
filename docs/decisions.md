@@ -60,21 +60,21 @@ One section per decision: context, decision, alternatives, consequences.
   must be confirmed with a real call before the OpenAI provider is called done.
 - **Source:** https://developers.openai.com/api/docs/models, `/pricing` and `/deprecations`.
 
-## 7. Voice output: OpenAI's text-to-speech endpoint is going away (open)
+## 7. Voice output: OpenAI's text-to-speech endpoint is going away
 
 - **Context:** the brief has the server stream an mp3 of each question from a text-to-speech
   model. On 2026-12-04 the docs list `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` for shutdown on
   **6 January 2027**. The named replacement, `gpt-realtime-2.1-mini`, works only through the
   Realtime API, not `/v1/audio/speech`. `whisper-1`, the only model documented with word
   timestamps, shuts down on 26 February 2027.
-- **Proposal:** make the browser's `speechSynthesis` the default voice (free, no server work; the
+- **Decision:** make the browser's `speechSynthesis` the default voice (free, no server work; the
   brief already has it as the fallback) and keep `synthesize()` in the provider interface so a
   hosted voice can be added. `OPENAI_TTS_MODEL` is therefore empty by default.
 - **Alternatives:** (a) the Realtime API: better voice, but a more complex integration at a
   higher cost; (b) another vendor's text-to-speech: simple, but one more account and key.
 - **Consequences:** voice quality depends on the user's browser. Speaking analytics skip the
   long-pause metric when the transcript has no timestamps, as the brief already allows.
-- **Status:** open. To be decided before Phase 6 starts; nothing earlier depends on it.
+- **Status:** decided by the owner on 2026-12-04: the browser's voice.
 
 ## 8. Rate limits with `limits`, not `slowapi`
 
