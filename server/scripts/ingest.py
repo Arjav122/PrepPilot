@@ -14,22 +14,43 @@ import sys
 from collections.abc import Collection
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal, engine
 from app.models import KnowledgeChunk, Question, QuizItem
 from app.services import llm, vectorstore
+from app.services.evaluator import PROBLEMS
 from app.services.retriever import question_text
 from app.services.vectorstore import KINDS, Kind, Point
 
 KNOWLEDGE = Path(__file__).parent.parent / "knowledge"
 MAX_SECTION_WORDS = 400  # about 500 tokens; longer passages make vague vectors
 INGEST_LOCK = 20_261_204  # any fixed number: two ingests must not run at the same time
+
+
+class Approach(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    idea: str
+    time: str
+    space: str
+
+
+class ProblemMeta(BaseModel):
+    """What the interviewer knows about a coding problem."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    approaches: list[Approach] = Field(min_length=2)  # from the simplest to the best
+    edge_cases: list[str] = Field(min_length=2)
+    hint: str
+    optimisation: str  # asked if the candidate stops before the best approach
 
 
 class QuestionEntry(BaseModel):
@@ -46,6 +67,12 @@ class QuestionEntry(BaseModel):
     key_points: list[str]
     model_answer: str
     meta: dict[str, Any] = {}
+
+    @model_validator(mode="after")
+    def _meta_fits(self) -> Self:
+        if self.topic == PROBLEMS:
+            ProblemMeta.model_validate(self.meta)
+        return self
 
 
 class QuizEntry(BaseModel):

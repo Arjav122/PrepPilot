@@ -1,7 +1,7 @@
 """Request and response bodies."""
 
 from datetime import date, datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -185,6 +185,17 @@ class JobOut(JobSummary):
     parsed: ParsedJob
 
 
+class Bullet(BaseModel):
+    original: str = Field(description="The line of the resume it replaces, empty if it is new")
+    improved: str
+    why: str = Field(description="One short sentence: what is better now for this job")
+
+
+class ProjectBullets(BaseModel):
+    project: str
+    bullets: list[Bullet]
+
+
 class MatchCreate(RequestBody):
     resume_id: UUID
     jd_id: UUID
@@ -198,13 +209,15 @@ class MatchOut(ResponseBody):
     matched_skills: list[str]
     missing_skills: list[str]
     summary: str
+    bullet_suggestions: list[ProjectBullets] | None = Field(
+        description="Empty until /matches/{id}/improve-bullets is called"
+    )
     created_at: datetime
 
 
 # --- Interviews ---
 
-# "dsa_approach" follows in Phase 6.6.
-InterviewType = Literal["technical", "hr", "mixed", "project_deep_dive"]
+InterviewType = Literal["technical", "hr", "mixed", "project_deep_dive", "dsa_approach"]
 Role = Literal["sde", "backend", "frontend", "data_analyst", "ml_engineer"]
 Difficulty = Literal["easy", "medium", "hard"]
 
@@ -225,7 +238,7 @@ class InterviewCreate(RequestBody):
     type: InterviewType | None = None
     role: Role = "sde"
     difficulty: Difficulty = "medium"
-    num_questions: int = Field(6, ge=3, le=15)
+    num_questions: int = Field(6, ge=1, le=15)
     resume_id: UUID | None = None
     jd_id: UUID | None = None
 
@@ -247,9 +260,20 @@ class AnswerRequest(RequestBody):
     mode: Literal["text", "voice"] = Field("text", description="voice: the text was spoken")
 
 
+class Delivery(ResponseBody):
+    """How something was spoken."""
+
+    duration_s: float = Field(description="From the first to the last sound")
+    longest_pause_s: float
+    words_per_minute: int | None = Field(description="Empty without a real transcript")
+    fillers_per_minute: float | None
+    fillers: dict[str, int] = Field(description="How often each was said, most frequent first")
+    tips: list[str]
+
+
 class Transcript(ResponseBody):
     text: str = Field(description="Let the user check it, then send it as the answer")
-    duration_s: float
+    delivery: Delivery = Field(description="Of all recordings for this answer")
 
 
 class TurnRequest(RequestBody):
@@ -263,11 +287,19 @@ class SourceOut(ResponseBody):
 
 
 class Scores(ResponseBody):
-    correctness: float
-    depth: float
-    clarity: float
-    structure: float
+    """Coding problems are rated by other things than questions, so the names differ."""
+
     overall: float
+    ratings: dict[str, float]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_row(cls, value: Any) -> Any:
+        """Stored in one level: {"depth": 4, ..., "overall": 6.4}."""
+        if isinstance(value, dict) and "ratings" not in value:
+            ratings = {name: rating for name, rating in value.items() if name != "overall"}
+            return {"overall": value["overall"], "ratings": ratings}
+        return value
 
 
 class TurnRow(ResponseBody):
@@ -290,6 +322,7 @@ class TurnRow(ResponseBody):
 
 class TurnOut(TurnRow):
     number: int = Field(description="Position in the interview. A follow-up shares it")
+    delivery: Delivery | None = Field(description="Only for spoken answers")
     sources: list[SourceOut] = Field(description="Empty until the question is answered")
 
 
@@ -330,7 +363,8 @@ class Report(ResponseBody):
     answered_questions: int
     skipped: int
     hints_used: int
-    ratings: dict[str, float] = Field(description="Means from 1 to 10 of the four ratings")
+    ratings: dict[str, float] = Field(description="Means from 1 to 10 of each rating")
+    speaking: Delivery | None = Field(None, description="Of all spoken answers together")
     topics: list[TopicScore]
     strengths: list[str]
     weak_topics: list[str]
@@ -380,6 +414,7 @@ Topic = Literal[
     "system_design",
     "hr",
 ]
+BankTopic = Topic | Literal["dsa_problems"]  # coding problems have no notes or quizzes of their own
 BookmarkStatus = Literal["to_revise", "done"]
 
 

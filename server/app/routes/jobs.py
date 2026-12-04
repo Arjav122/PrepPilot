@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import get_settings
 from app.deps import CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
@@ -69,6 +69,34 @@ async def create_match(
     if match is None:
         raise HTTPException(404, "Not found")
     return MatchOut.model_validate(match)
+
+
+@router.post("/matches/{match_id}/improve-bullets")
+async def improve_bullets(
+    match_id: UUID, user: CurrentUser, db: Db, again: bool = False
+) -> MatchOut:
+    """Rewrites the project bullets of the resume for this job. Stored with the match.
+
+    Asking again returns the same suggestions, or new ones with `again=true`.
+    """
+    match = await get_owned(db, Match, match_id, user)
+    if match.bullet_suggestions and not again:
+        return MatchOut.model_validate(match)
+
+    resume = await db.get_one(Resume, match.resume_id)
+    job = await db.get_one(JobDescription, match.jd_id)
+    if not resume.parsed["projects"]:
+        raise HTTPException(422, "Your resume lists no projects. Add one and upload it again")
+    await enforce_limit(get_settings().rate_limit_analysis, "bullets", str(user.id))
+    await db.commit()  # do not hold a database connection while the model works
+    suggestions = await matcher.improve_bullets(resume, job, match)
+
+    query = update(Match).where(Match.id == match_id).values(bullet_suggestions=suggestions)
+    stored = await db.scalar(query.returning(Match), execution_options={"populate_existing": True})
+    await db.commit()
+    if stored is None:
+        raise HTTPException(404, "Not found")  # deleted in the meantime
+    return MatchOut.model_validate(stored)
 
 
 @router.get("/matches/{match_id}")

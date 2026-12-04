@@ -1,18 +1,19 @@
 """Mock interviews: start one, stream its questions, answer them and read the report."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy import select
 
 from app.config import get_settings
 from app.db import SessionLocal
 from app.deps import CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
-from app.models import InterviewSession, JobDescription, Resume
+from app.models import InterviewSession, JobDescription, Resume, Turn
 from app.schemas import (
     AnswerRequest,
     AnswerResult,
@@ -27,7 +28,7 @@ from app.schemas import (
     TurnOut,
     TurnRequest,
 )
-from app.services import interviewer, reports, speech
+from app.services import delivery, interviewer, reports, speech
 from app.services.interviewer import Conflict
 from app.services.llm import LLMError
 from app.services.vectorstore import SearchError
@@ -135,24 +136,38 @@ async def answer(body: AnswerRequest, session: OwnInterview, db: Db) -> AnswerRe
 
 @router.post("/{interview_id}/answer-audio")
 async def transcribe_answer(
-    file: UploadFile, session: OwnInterview, user: CurrentUser
+    file: UploadFile,
+    session: OwnInterview,
+    user: CurrentUser,
+    db: Db,
+    more: Annotated[bool, Form(description="Adds to the last recording for this answer")] = False,
 ) -> Transcript:
     """Turns a recording into text, and stores neither. Send the checked text as the answer.
+
+    Only numbers about the way of speaking are kept.
 
     The file is WAV, mono, 16 bits, 16 kHz, so its size says how long it is.
     """
     settings = get_settings()
     await enforce_limit(settings.rate_limit_audio_upload, "audio", str(user.id))
-    if session.status != "active":
-        raise Conflict("This interview is over")
+    if session.current_turn_id is None:
+        raise Conflict("There is no open question")
     data = await file.read(speech.max_bytes() + 1)
     if len(data) > speech.max_bytes():
         raise HTTPException(413, f"A recording can last {settings.max_audio_seconds} seconds")
     samples = speech.read_samples(data)
-    return Transcript(
-        text=await speech.transcribe(samples, user_id=user.id),
-        duration_s=round(len(samples) / speech.BYTES_PER_SECOND, 1),
-    )
+    text = await speech.transcribe(samples, user_id=user.id)
+    heard = None if settings.llm_provider == "fake" else text
+    measured = await asyncio.to_thread(delivery.measure, heard, samples)
+
+    turn = await db.get(Turn, session.current_turn_id, with_for_update=True)
+    if turn is None or turn.scores is not None:
+        raise Conflict("This question is not open any more")
+    if more and turn.delivery:
+        measured = delivery.join(turn.delivery, measured)
+    turn.delivery = dict(measured)
+    await db.commit()
+    return Transcript(text=text, delivery=delivery.describe(measured))
 
 
 @router.post("/{interview_id}/skip", dependencies=LIMITED)

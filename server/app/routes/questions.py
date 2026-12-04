@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.deps import CurrentUser, Db, Pagination, enforce_limit
 from app.models import Bookmark, Question
 from app.schemas import (
+    BankTopic,
     BookmarkOut,
     BookmarkStatus,
     BookmarkUpdate,
@@ -18,7 +19,6 @@ from app.schemas import (
     QuestionDetail,
     QuestionSummary,
     Role,
-    Topic,
 )
 from app.services import questions
 from app.services.questions import Filters
@@ -31,7 +31,7 @@ async def list_questions(
     user: CurrentUser,
     db: Db,
     page: Pagination,
-    topic: Topic | None = None,
+    topic: BankTopic | None = None,
     role: Role | None = None,
     difficulty: Difficulty | None = None,
     importance: Literal["high", "medium", "low"] | None = None,

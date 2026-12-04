@@ -12,9 +12,14 @@ from openai import OpenAIError
 
 from app.config import get_settings
 from app.services import llm
+from app.services.delivery import SAMPLE_RATE
 
-SAMPLE_RATE = 16_000
 BYTES_PER_SECOND = SAMPLE_RATE * 2  # 16 bits, one channel
+# Without this, the model leaves out the sounds that delivery.py wants to count.
+PROMPT = (
+    "A candidate answers a question in a job interview. Write down every word as it was spoken, "
+    "including filler words such as um, uh, like and basically."
+)
 OFFLINE_TEXT = (
     "This is sample text, because the AI service is switched off here and nobody listened to your "
     "recording. Please type your answer instead."
@@ -66,6 +71,7 @@ async def transcribe(samples: bytes, *, user_id: UUID) -> str:
             model=settings.openai_stt_model,
             file=("answer.wav", file.getvalue(), "audio/wav"),
             language="en",
+            prompt=PROMPT,
         )
     except OpenAIError as error:
         raise llm.provider_failed(error) from error

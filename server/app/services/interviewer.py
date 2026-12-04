@@ -26,7 +26,7 @@ from functools import lru_cache
 from itertools import cycle, islice
 from pathlib import Path
 from time import monotonic
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, NotRequired, TypedDict
 from uuid import UUID
 
 import anyio
@@ -53,7 +53,7 @@ from app.models import (
 )
 from app.schemas import ParsedJob, ParsedResume
 from app.services import evaluator, llm, matcher, reports, retriever
-from app.services.evaluator import TOPIC_NAMES, AnsweredQuestion
+from app.services.evaluator import PROBLEMS, TOPIC_NAMES, AnsweredQuestion
 from app.services.vectorstore import SearchError
 
 logger = logging.getLogger(__name__)
@@ -107,6 +107,17 @@ ANGLES = [
     ),
 ]
 
+# Follow-ups of a coding problem and their hints. How to do better depends on the problem.
+STEP_QUESTIONS = {
+    "complexity": "What does your approach cost in time and in memory, and why?",
+    "edge_cases": "Which inputs could break it, and what happens with them?",
+}
+STEP_HINTS = {
+    "complexity": "Count how often each element is looked at, and what you keep in memory.",
+    "edge_cases": "Try the smallest inputs, repeated values and the extremes.",
+    "optimisation": "Look for work that is done more than once. What could you remember instead?",
+}
+
 
 class Conflict(Exception):
     """The interview or quiz is not in a state where this is possible. Shown as a 409."""
@@ -121,6 +132,7 @@ class PlanItem(TypedDict):
     hints: list[str]
     question_id: str | None  # from the question bank
     about: str  # facts about the project, for project questions
+    steps: NotRequired[dict[str, str]]  # follow-ups, for coding problems
 
 
 class InterviewState(TypedDict, total=False):
@@ -134,6 +146,8 @@ class InterviewState(TypedDict, total=False):
     plan: list[PlanItem]
     item: int  # position in the plan
     followups: int  # asked so far for this item
+    step: str | None  # of a coding problem: the last follow-up, see evaluator.STEPS
+    hinted: bool  # of a coding problem: a hint was used in any of its parts
     source_ids: list[str]  # notes for this item
     exchange: list[tuple[str, str]]  # questions and answers of this item
     reply: dict[str, str]  # what the user did last: answer, skip or hint
@@ -161,6 +175,8 @@ def plan_slots(
     technical = sorted(ROLE_TOPICS[role], key=lambda topic: topic not in weak)
     if type_ == "hr":
         topics = ["hr"] * count
+    elif type_ == "dsa_approach":
+        topics = [PROBLEMS] * count
     elif type_ == "project_deep_dive":
         topics = ["project"] * count
     elif type_ == "mixed":
@@ -194,19 +210,25 @@ async def plan(state: InterviewState) -> InterviewState:
                 continue
             question = await _pick_question(db, state, topic, difficulty, chosen, recent)
             chosen.add(question.id)
-            items.append(
-                {
-                    "topic": topic,
-                    "difficulty": question.difficulty,
-                    "text": question.text,
-                    "key_points": question.key_points,
-                    "model_answer": question.model_answer,
-                    "hints": [f"Think about this: {point}" for point in question.key_points],
-                    "question_id": str(question.id),
-                    "about": "",
-                }
-            )
+            items.append(_bank_item(question))
     return {"plan": items, "item": 0, "followups": 0, "exchange": [], "source_ids": []}
+
+
+def _bank_item(question: Question) -> PlanItem:
+    item: PlanItem = {
+        "topic": question.topic,
+        "difficulty": question.difficulty,
+        "text": question.text,
+        "key_points": evaluator.reference_points(question.key_points, question.meta),
+        "model_answer": question.model_answer,
+        "hints": [f"Think about this: {point}" for point in question.key_points],
+        "question_id": str(question.id),
+        "about": "",
+    }
+    if question.topic == PROBLEMS:
+        item["hints"] = [question.meta["hint"]]
+        item["steps"] = {**STEP_QUESTIONS, "optimisation": question.meta["optimisation"]}
+    return item
 
 
 async def _pick_question(
@@ -305,14 +327,7 @@ async def ask(state: InterviewState, writer: StreamWriter) -> InterviewState:
         asked = (await db.scalars(earlier)).all()
 
     question = ""
-    async for piece in llm.chat_stream(
-        _ask_messages(state, item, asked),
-        feature="ask",
-        user_id=user_id,
-        offline=f"Let's go deeper. {state['missing'] or 'Can you give me a concrete example?'}"
-        if state["followups"]
-        else item["text"],
-    ):
+    async for piece in _words_of(state, item, asked):
         question += piece
         writer(piece)
     if not question.strip():
@@ -338,6 +353,24 @@ async def ask(state: InterviewState, writer: StreamWriter) -> InterviewState:
         )
         await db.commit()
     return {"turns": [str(turn.id)], "source_ids": source_ids}
+
+
+async def _words_of(
+    state: InterviewState, item: PlanItem, asked: Sequence[str]
+) -> AsyncIterator[str]:
+    if item["topic"] == PROBLEMS and not state["followups"]:
+        yield item["text"]  # in other words, the problem could become another one
+        return
+    stream = llm.chat_stream(
+        _ask_messages(state, item, asked),
+        feature="ask",
+        user_id=UUID(state["user_id"]),
+        offline=f"Let's go deeper. {state['missing'] or 'Can you give me a concrete example?'}"
+        if state["followups"]
+        else item["text"],
+    )
+    async for piece in stream:
+        yield piece
 
 
 def _ask_messages(
@@ -376,12 +409,15 @@ def after_wait(state: InterviewState) -> Literal["hint", "evaluate"]:
 
 async def hint(state: InterviewState) -> InterviewState:
     hints = state["plan"][state["item"]]["hints"]
-    text = hints[min(state["followups"], len(hints) - 1)]
+    if step := state.get("step"):
+        text = STEP_HINTS[step]
+    else:
+        text = hints[min(state["followups"], len(hints) - 1)]
     async with SessionLocal() as db:
         turn_id = UUID(state["turns"][-1])
         await db.execute(update(Turn).where(Turn.id == turn_id).values(used_hint=True, hint=text))
         await db.commit()
-    return {}
+    return {"hinted": True}
 
 
 async def evaluate(state: InterviewState) -> InterviewState:
@@ -400,7 +436,8 @@ async def evaluate(state: InterviewState) -> InterviewState:
         pass  # evaluated and saved just before the server stopped
     elif reply["action"] == "skip":
         turn.skipped = True
-        turn.scores = evaluator.skipped()
+        turn.delivery = None
+        turn.scores = evaluator.skipped(item["topic"])
         turn.feedback = "You skipped this question."
         turn.ideal_answer = item["model_answer"] or None
         await _save_evaluation(turn, user_id)
@@ -414,13 +451,17 @@ async def evaluate(state: InterviewState) -> InterviewState:
                 model_answer=item["model_answer"],
                 sources=[chunks.get(UUID(id_), "(deleted)") for id_ in state["source_ids"]],
                 earlier=state["exchange"],
-                used_hint=turn.used_hint,
+                # Each rating of a coding problem covers all of it, so a hint does, too.
+                used_hint=turn.used_hint
+                or (item["topic"] == PROBLEMS and state.get("hinted", False)),
             ),
             user_id,
         )
         missing = result.missing
         turn.answer_text = reply["text"]
         turn.answer_mode = reply.get("mode", "text")  # older saved states have no mode
+        if turn.answer_mode == "text":
+            turn.delivery = None  # a recording that was replaced by typing
         turn.scores = result.scores
         turn.feedback = result.feedback
         turn.ideal_answer = result.ideal_answer
@@ -439,7 +480,9 @@ async def _save_evaluation(turn: Turn, user_id: UUID) -> None:
     scores = turn.scores or {}
     async with SessionLocal() as db:
         await db.merge(turn)
-        await evaluator.update_mastery(db, user_id, turn.topic, scores["overall"])
+        # Skipping a follow-up of a coding problem says nothing new: it was open before, too.
+        if not (turn.skipped and turn.is_followup and turn.topic == PROBLEMS):
+            await evaluator.update_mastery(db, user_id, turn.topic, scores["overall"])
         await db.execute(
             update(InterviewSession)
             .where(InterviewSession.id == turn.session_id)
@@ -449,11 +492,27 @@ async def _save_evaluation(turn: Turn, user_id: UUID) -> None:
 
 
 async def decide(state: InterviewState) -> InterviewState:
-    """A shallow answer gets a follow-up, at most two. Otherwise go to the next question."""
+    """A shallow answer gets a follow-up, at most two. Otherwise go to the next question.
+
+    A coding problem gets one for each step that the candidate has not covered.
+    """
     answered = state["reply"]["action"] == "answer"
-    if answered and state["followups"] < MAX_FOLLOWUPS and evaluator.is_shallow(state["scores"]):
+    item = state["plan"][state["item"]]
+    if item["topic"] == PROBLEMS:
+        step = evaluator.next_step(state["scores"], state.get("step")) if answered else None
+        if step is not None:
+            question = item["steps"][step]
+            return {"followups": state["followups"] + 1, "step": step, "missing": question}
+    elif answered and state["followups"] < MAX_FOLLOWUPS and evaluator.is_shallow(state["scores"]):
         return {"followups": state["followups"] + 1}
-    return {"item": state["item"] + 1, "followups": 0, "exchange": [], "source_ids": []}
+    return {
+        "item": state["item"] + 1,
+        "followups": 0,
+        "step": None,
+        "hinted": False,
+        "exchange": [],
+        "source_ids": [],
+    }
 
 
 def after_decide(state: InterviewState) -> Literal["follow_up", "next_item", "finish"]:

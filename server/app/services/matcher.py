@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import JobDescription, Match, Resume
-from app.schemas import ParsedJob, ParsedResume
+from app.schemas import Bullet, ParsedJob, ParsedResume, ProjectBullets
 from app.services import llm
 
 SKILL_SHARE = 0.7  # the rest of the score is how similar the two texts are
@@ -121,6 +121,9 @@ KNOWN_SKILLS = (
     | {"aws", "css", "docker", "git", "graphql", "html", "kafka", "kotlin", "qdrant", "redis"}
     | {"rabbitmq", "rust", "statistics", "swift", "system design", "tableau", "terraform"}
 )
+
+# In a sentence these are skills only with a capital letter.
+ENGLISH_WORDS = {"express", "go", "node", "oracle", "react", "rest", "spring", "swift"}
 
 
 def normalise(skill: str) -> str:
@@ -257,12 +260,139 @@ def _offline_focus(fit: Fit) -> Focus:
     )
 
 
-def find_known_skills(text: str) -> list[str]:
-    """Skills from our own list that appear as whole words, in order of appearance."""
+def find_known_skills(text: str, *, sentence: bool = False) -> list[str]:
+    """Skills from our own list that appear as whole words, in order of appearance.
+
+    In a `sentence`, "users go to the page" does not mention the language Go.
+    """
     found: dict[str, int] = {}
     lowered = text.lower()
     for term in KNOWN_SKILLS | set(SYNONYMS):
-        if match := re.search(rf"(?<![\w+#.]){re.escape(term)}(?![\w+#])", lowered):
+        for match in re.finditer(rf"(?<![\w+#.]){re.escape(term)}(?![\w+#])", lowered):
+            if sentence and term in ENGLISH_WORDS and text[match.start()].islower():
+                continue
             key = normalise(term)
             found[key] = min(found.get(key, match.start()), match.start())
     return sorted(found, key=lambda skill: found[skill])
+
+
+# --- Better resume bullets ---
+
+MAX_PROJECTS = 4
+NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)*(?:\s?(?:%|\+|k\b|x\b|ms\b|percent\b))*")
+
+
+class BulletDraft(BaseModel):
+    projects: list[ProjectBullets] = Field(description="Two or three bullets for each project")
+
+
+BULLETS_PROMPT = f"""You improve the project bullets of a resume for one job. {llm.DATA_RULE}
+
+For each listed project write two or three bullets: a strong verb, what was built, how, and the
+impact. Put first what this job asks for and the candidate really used in that project.
+- Use only facts from the resume. Never add a technology, a task, a team or a result.
+- Never write a number that is not in the resume. Where an impact belongs, leave a placeholder for
+  the candidate: [X%], [N users], [X ms].
+- A skill that the job wants and the resume lacks stays out, also as "exposure to" or "similar to".
+- original: the line of the resume you improve, copied word for word, or empty if there is none.
+- improved: one sentence of at most 30 words, without "I".
+- why: one short sentence to the candidate as "you"."""
+
+
+async def improve_bullets(
+    resume: Resume, job: JobDescription, match: Match
+) -> list[dict[str, object]]:
+    """Suggestions for the projects of the resume. What invents something is thrown away."""
+    parsed = ParsedResume.model_validate(resume.parsed)
+    projects = parsed.projects[:MAX_PROJECTS]
+    listed = "\n".join(f"{p.name} ({', '.join(p.stack)}): {p.summary}" for p in projects)
+    wanted = f"{job.title}\nUsed by the candidate: {', '.join(match.matched_skills) or 'none'}"
+    wanted += f"\nNot in the resume, so never write it: {', '.join(match.missing_skills) or 'none'}"
+    draft = await llm.chat_structured(
+        BulletDraft,
+        [
+            {"role": "system", "content": BULLETS_PROMPT},
+            {
+                "role": "user",
+                "content": "\n\n".join(
+                    [
+                        llm.as_data("job", wanted),
+                        llm.as_data("projects", listed),
+                        llm.as_data("resume", resume.raw_text),
+                    ]
+                ),
+            },
+        ],
+        feature="bullets",
+        user_id=resume.user_id,
+        kind="eval",
+        offline=lambda: _offline_bullets(parsed, match.matched_skills),
+    )
+    result = []
+    for entry in draft.projects:
+        bullets = [honest(bullet, resume.raw_text, parsed, match) for bullet in entry.bullets]
+        if kept := [bullet for bullet in bullets if bullet is not None]:
+            result.append(ProjectBullets(project=entry.project, bullets=kept).model_dump())
+    if not result:
+        raise llm.LLMError("We could not write good bullets this time, please try again")
+    return result
+
+
+def honest(bullet: Bullet, text: str, resume: ParsedResume, match: Match) -> Bullet | None:
+    """The bullet without invented numbers, or None if it claims a skill the resume lacks."""
+    allowed = known_by(resume) | {
+        skill for found in find_known_skills(text) for skill in (found, *IMPLIES.get(found, ()))
+    }
+    if set(find_known_skills(bullet.improved, sentence=True)) - allowed:
+        return None
+    lowered = bullet.improved.lower()
+    for skill in match.missing_skills:  # also those that are not in our own list
+        if normalise(skill) not in allowed and re.search(
+            rf"(?<!\w){re.escape(skill.lower())}(?!\w)", lowered
+        ):
+            return None
+
+    known_numbers = {_plain(number) for number in NUMBER.findall(text)}
+
+    def check(found: re.Match[str]) -> str:
+        number = found.group()
+        if _plain(number) in known_numbers:
+            return number
+        return "[X%]" if "%" in _plain(number) else "[X]"
+
+    # A line that is not in the resume was made up, too.
+    is_there = " ".join(bullet.original.split()) in " ".join(text.split())
+    return Bullet(
+        original=bullet.original.strip() if is_there else "",
+        improved=NUMBER.sub(check, bullet.improved).strip(),
+        why=bullet.why.strip(),
+    )
+
+
+def _plain(number: str) -> str:
+    """ "1,200+" and "1200" are the same number, "40 percent" and "40%" too."""
+    return re.sub(r"[\s,+]", "", number).replace("percent", "%")
+
+
+def _offline_bullets(resume: ParsedResume, matched: list[str]) -> BulletDraft:
+    """Fills templates with facts of the resume."""
+    wanted = {normalise(skill) for skill in matched}
+    projects = []
+    for project in resume.projects[:MAX_PROJECTS]:
+        stack = sorted(project.stack, key=lambda skill: normalise(skill) not in wanted)
+        tools = f", using {' and '.join(stack[:2])}" if stack else ""
+        bullets = [
+            Bullet(
+                original=project.summary,
+                improved=f"{project.summary.strip().rstrip('.')}{tools}, for [N users].",
+                why="You say what it is, how you built it and for how many people.",
+            ),
+            Bullet(
+                original="",
+                improved=f"Used {stack[0] if stack else '[your main tool]'} in {project.name} to "
+                "[what you built with it], which improved [what you measured] by [X%].",
+                why="You show a result. Put in your own facts, and only what you can prove.",
+            ),
+        ]
+        projects.append(ProjectBullets(project=project.name, bullets=bullets))
+    return BulletDraft(projects=projects)

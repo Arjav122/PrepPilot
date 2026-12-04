@@ -40,6 +40,16 @@
     "difficulties": ["easy", "medium", "medium", "medium", "easy", "medium", "medium"]
   },
   {
+    "key": "dsa-approach",
+    "name": "DSA approach round",
+    "description": "Two coding problems, solved in words: approach, cost, edge cases and a better way. No code.",
+    "type": "dsa_approach",
+    "role": "sde",
+    "num_questions": 2,
+    "topics": ["dsa_problems", "dsa_problems"],
+    "difficulties": ["easy", "medium"]
+  },
+  {
     "key": "hr-round",
     "name": "HR round",
     "description": "Introduction, motivation and behavioural questions in STAR structure.",
