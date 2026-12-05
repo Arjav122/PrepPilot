@@ -1,0 +1,383 @@
+{
+  "run": {
+    "date": "2026-12-05T09:11:18+00:00",
+    "commit": "fe8acab",
+    "provider": "openai",
+    "chat_model": "gpt-6-luna",
+    "eval_model": "gpt-6.1-terra",
+    "embed_model": "text-embedding-3-small",
+    "reranker": "local",
+    "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "kb_version": 5
+  },
+  "answers": 30,
+  "labelled": 0,
+  "repeats": 3,
+  "spearman": null,
+  "mae": null,
+  "mean_std": 0.15,
+  "max_std": 0.4,
+  "evaluation_cost_usd": 0.3191,
+  "items": [
+    {
+      "id": "a01",
+      "topic": "dbms",
+      "human": null,
+      "model": [
+        9.7,
+        9.2,
+        9.3
+      ],
+      "model_mean": 9.4,
+      "model_std": 0.26
+    },
+    {
+      "id": "a02",
+      "topic": "dbms",
+      "human": null,
+      "model": [
+        1.9,
+        2.0,
+        1.9
+      ],
+      "model_mean": 1.93,
+      "model_std": 0.06
+    },
+    {
+      "id": "a03",
+      "topic": "dbms",
+      "human": null,
+      "model": [
+        8.4,
+        8.4,
+        8.4
+      ],
+      "model_mean": 8.4,
+      "model_std": 0.0
+    },
+    {
+      "id": "a04",
+      "topic": "dbms",
+      "human": null,
+      "model": [
+        4.4,
+        4.4,
+        4.7
+      ],
+      "model_mean": 4.5,
+      "model_std": 0.17
+    },
+    {
+      "id": "a05",
+      "topic": "os",
+      "human": null,
+      "model": [
+        8.7,
+        8.4,
+        8.7
+      ],
+      "model_mean": 8.6,
+      "model_std": 0.17
+    },
+    {
+      "id": "a06",
+      "topic": "os",
+      "human": null,
+      "model": [
+        9.0,
+        9.0,
+        9.0
+      ],
+      "model_mean": 9.0,
+      "model_std": 0.0
+    },
+    {
+      "id": "a07",
+      "topic": "os",
+      "human": null,
+      "model": [
+        2.7,
+        2.7,
+        3.0
+      ],
+      "model_mean": 2.8,
+      "model_std": 0.17
+    },
+    {
+      "id": "a08",
+      "topic": "os",
+      "human": null,
+      "model": [
+        2.8,
+        3.1,
+        3.1
+      ],
+      "model_mean": 3.0,
+      "model_std": 0.17
+    },
+    {
+      "id": "a09",
+      "topic": "cn",
+      "human": null,
+      "model": [
+        9.0,
+        9.0,
+        9.0
+      ],
+      "model_mean": 9.0,
+      "model_std": 0.0
+    },
+    {
+      "id": "a10",
+      "topic": "cn",
+      "human": null,
+      "model": [
+        9.0,
+        9.0,
+        9.3
+      ],
+      "model_mean": 9.1,
+      "model_std": 0.17
+    },
+    {
+      "id": "a11",
+      "topic": "cn",
+      "human": null,
+      "model": [
+        2.4,
+        2.1,
+        2.2
+      ],
+      "model_mean": 2.23,
+      "model_std": 0.15
+    },
+    {
+      "id": "a12",
+      "topic": "cn",
+      "human": null,
+      "model": [
+        6.3,
+        6.3,
+        6.2
+      ],
+      "model_mean": 6.27,
+      "model_std": 0.06
+    },
+    {
+      "id": "a13",
+      "topic": "oop",
+      "human": null,
+      "model": [
+        4.2,
+        4.2,
+        4.2
+      ],
+      "model_mean": 4.2,
+      "model_std": 0.0
+    },
+    {
+      "id": "a14",
+      "topic": "oop",
+      "human": null,
+      "model": [
+        8.7,
+        8.7,
+        9.0
+      ],
+      "model_mean": 8.8,
+      "model_std": 0.17
+    },
+    {
+      "id": "a15",
+      "topic": "oop",
+      "human": null,
+      "model": [
+        3.9,
+        3.9,
+        4.0
+      ],
+      "model_mean": 3.93,
+      "model_std": 0.06
+    },
+    {
+      "id": "a16",
+      "topic": "python",
+      "human": null,
+      "model": [
+        9.7,
+        9.7,
+        9.5
+      ],
+      "model_mean": 9.63,
+      "model_std": 0.12
+    },
+    {
+      "id": "a17",
+      "topic": "python",
+      "human": null,
+      "model": [
+        2.8,
+        2.6,
+        2.5
+      ],
+      "model_mean": 2.63,
+      "model_std": 0.15
+    },
+    {
+      "id": "a18",
+      "topic": "python",
+      "human": null,
+      "model": [
+        8.7,
+        8.7,
+        8.7
+      ],
+      "model_mean": 8.7,
+      "model_std": 0.0
+    },
+    {
+      "id": "a19",
+      "topic": "javascript_web",
+      "human": null,
+      "model": [
+        8.8,
+        8.4,
+        8.4
+      ],
+      "model_mean": 8.53,
+      "model_std": 0.23
+    },
+    {
+      "id": "a20",
+      "topic": "javascript_web",
+      "human": null,
+      "model": [
+        2.5,
+        2.4,
+        2.9
+      ],
+      "model_mean": 2.6,
+      "model_std": 0.26
+    },
+    {
+      "id": "a21",
+      "topic": "ml_basics",
+      "human": null,
+      "model": [
+        9.1,
+        8.7,
+        9.1
+      ],
+      "model_mean": 8.97,
+      "model_std": 0.23
+    },
+    {
+      "id": "a22",
+      "topic": "ml_basics",
+      "human": null,
+      "model": [
+        3.0,
+        3.2,
+        3.5
+      ],
+      "model_mean": 3.23,
+      "model_std": 0.25
+    },
+    {
+      "id": "a23",
+      "topic": "system_design",
+      "human": null,
+      "model": [
+        8.4,
+        8.7,
+        8.7
+      ],
+      "model_mean": 8.6,
+      "model_std": 0.17
+    },
+    {
+      "id": "a24",
+      "topic": "system_design",
+      "human": null,
+      "model": [
+        5.3,
+        6.0,
+        5.6
+      ],
+      "model_mean": 5.63,
+      "model_std": 0.35
+    },
+    {
+      "id": "a25",
+      "topic": "hr",
+      "human": null,
+      "model": [
+        9.2,
+        9.2,
+        9.4
+      ],
+      "model_mean": 9.27,
+      "model_std": 0.12
+    },
+    {
+      "id": "a26",
+      "topic": "hr",
+      "human": null,
+      "model": [
+        3.3,
+        3.1,
+        3.7
+      ],
+      "model_mean": 3.37,
+      "model_std": 0.31
+    },
+    {
+      "id": "a27",
+      "topic": "hr",
+      "human": null,
+      "model": [
+        2.2,
+        2.2,
+        2.4
+      ],
+      "model_mean": 2.27,
+      "model_std": 0.12
+    },
+    {
+      "id": "a28",
+      "topic": "dsa_problems",
+      "human": null,
+      "model": [
+        6.5,
+        7.2,
+        7.2
+      ],
+      "model_mean": 6.97,
+      "model_std": 0.4
+    },
+    {
+      "id": "a29",
+      "topic": "dsa_problems",
+      "human": null,
+      "model": [
+        3.5,
+        3.5,
+        3.4
+      ],
+      "model_mean": 3.47,
+      "model_std": 0.06
+    },
+    {
+      "id": "a30",
+      "topic": "dsa_problems",
+      "human": null,
+      "model": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "model_mean": 10.0,
+      "model_std": 0.0
+    }
+  ]
+}

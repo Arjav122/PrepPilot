@@ -1,0 +1,25 @@
+{
+  "run": {
+    "date": "2026-12-05T10:30:30+00:00",
+    "commit": "d0c18a1",
+    "provider": "openai",
+    "chat_model": "gpt-6-luna",
+    "eval_model": "gpt-6.1-terra",
+    "embed_model": "text-embedding-3-small",
+    "reranker": "none",
+    "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "kb_version": 7
+  },
+  "cold": {
+    "embedding_calls": 11,
+    "cache_hits": 0,
+    "hit_rate": 0.0,
+    "avg_request_s": 3.75
+  },
+  "warm": {
+    "embedding_calls": 0,
+    "cache_hits": 11,
+    "hit_rate": 1.0,
+    "avg_request_s": 3.63
+  }
+}

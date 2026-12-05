@@ -63,7 +63,7 @@ next one.
 | `QDRANT_URL`, `QDRANT_API_KEY` | from step 2 |
 | `JWT_SECRET` | click **Generate** next to the empty box |
 | `LLM_PROVIDER` | `fake` for now |
-| `RERANKER` | `none`: it needs far more CPU than the free tier has (decision 17) |
+| `RERANKER` | `none`, the default: it lowered recall in the evaluation (decision 56) and needs far more CPU than the free tier has (decision 17) |
 | `CORS_ORIGINS`, `PUBLIC_APP_URL` | `http://127.0.0.1:5173` until step 6 |
 | `FORWARDED_ALLOW_IPS` | `*`, so the API knows that the visitor came over HTTPS |
 | `CLIENT_IP_HEADER` | `CF-Connecting-IP`, the visitor's address for the rate limits (decision 35) |

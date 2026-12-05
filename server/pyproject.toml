@@ -45,7 +45,7 @@ known-third-party = ["alembic"] # the migrations folder has the same name as the
 
 [tool.mypy]
 strict = true
-files = ["app", "scripts", "tests"]
+files = ["app", "scripts", "tests", "../eval"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

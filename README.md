@@ -55,7 +55,7 @@ The pictures show sample data and the offline AI provider, which gives simple ca
 |---|---|
 | API | Python 3.12, FastAPI, SQLAlchemy, Alembic |
 | Data | PostgreSQL (source of truth), Qdrant (hybrid search), Redis (optional) |
-| AI | OpenAI behind one provider interface, LangGraph, a local cross-encoder reranker |
+| AI | OpenAI behind one provider interface, LangGraph; a cross-encoder reranker that the evaluation turned off (decision 56) |
 | Web | React, TypeScript, Vite, Tailwind CSS |
 | Delivery | Docker Compose, GitHub Actions, Render, Vercel, Supabase |
 
@@ -153,7 +153,41 @@ That setting applies to every uv project of your Windows user; if you have other
 
 ## Results
 
-TBD (measured in Phase 8). No number appears here until it comes from a real run.
+Measured on 2026-12-05 with the real OpenAI models (`text-embedding-3-small` and the chat and evaluation
+models in `.env.example`) by [`eval/run_eval.py`](eval/run_eval.py). The raw numbers and settings of each run
+are in [`eval/results/`](eval/results/), and the whole evaluation cost $0.62.
+
+**Retrieval** on the 50 test queries of `eval/retrieval_set.json`. Each row adds one technique:
+
+| Pipeline | Notes recall@5 | Notes MRR | Questions recall@5 | Questions MRR | Median search |
+| --- | --- | --- | --- | --- | --- |
+| dense only | 0.75 | 0.68 | 0.77 | 0.56 | 334 ms |
+| BM25 only | 0.84 | 0.70 | 0.40 | 0.27 | 20 ms |
+| hybrid (RRF) | 0.92 | 0.79 | 0.68 | 0.46 | 323 ms |
+| **hybrid + MMR (used by the app)** | **0.91** | **0.78** | **0.68** | **0.46** | **333 ms** |
+| hybrid + cross-encoder reranker | 0.90 | 0.79 | 0.52 | 0.42 | 1234 ms |
+| hybrid + reranker + MMR | 0.88 | 0.78 | 0.53 | 0.42 | 1315 ms |
+
+The reranker lowered recall and added over a second per search on a laptop CPU, so it is off by default
+([decision 56](docs/decisions.md)). The already-asked filter cuts repeated questions across five interviews of
+one user from 100% to 12%.
+
+**Interviews**, three complete interviews of six questions each, start to report:
+
+| Measure | Result |
+| --- | --- |
+| Next question (request, incl. search and model) | 0.99 s average, 1.62 s p95 |
+| Feedback on an answer (evaluator) | 6.18 s average, 8.50 s p95 |
+| Cost per interview | $0.023, of which $0.022 is the evaluator |
+| Cache, same interview cold then warm | 11 embedding calls, then 0 (100% hits) |
+
+**Evaluator consistency:** the same answer scored three times varies by 0.15 points on average (at most 0.4) on
+a 1 to 10 scale, over 30 answers from excellent to wrong. Agreement with a human marker is not measured yet:
+the 30 answers wait for my marks (`eval/answers_labeled.json`).
+
+**Generated quiz questions:** 150 written on 10 topics and three difficulties; all 150 passed the rule checks
+and the second model's check. That second check is done by the same family of models, so a sample of 20 was
+reviewed by hand: so far by an AI assistant (20 correct, one with a weak distractor), not yet by me.
 
 ## Documentation
 

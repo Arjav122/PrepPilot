@@ -462,8 +462,10 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
   practice mode until then, with a label. 20 generations a day for all users together.
 - **Alternatives:** asking "is this answer supported?", which models tend to confirm. Or only a person, so new
   questions would appear days later.
-- **Consequences:** two calls per generation. How many questions pass, and how many of those are good, is
-  TBD (measured in Phase 8).
+- **Consequences:** two calls per generation. Measured on 2026-12-05: all 150 questions written on 10 topics
+  passed both checks, for $0.16. A checker of the same model family tends to agree with the writer, so the
+  check catches little here; of 20 sampled questions an AI review found 20 correct, the owner's own check is
+  still open (`eval/results/quiz.json`). The admin review stays the real safeguard.
 
 ## 44. Quiz questions are never deleted
 
@@ -596,3 +598,28 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
 - **Consequences:** the first upload or real model call after a start can wait for an import if it comes
   before the background thread has finished. A test checks that importing the app does not load these
   libraries, so a new top-level import is caught.
+
+## 56. The reranker is off by default, because the evaluation showed it does not help
+
+- **Context:** the brief asks to keep each retrieval technique only if the evaluation shows it helps. The
+  first real run (2026-12-05, `text-embedding-3-small`, 50 queries, `eval/results/retrieval.json`) measured:
+
+| Pipeline | Notes recall@5 | Notes MRR | Questions recall@5 | Questions MRR | Median search |
+| --- | --- | --- | --- | --- | --- |
+| hybrid (RRF) | 0.92 | 0.79 | 0.68 | 0.46 | 323 ms |
+| hybrid + MMR (now the default) | 0.91 | 0.78 | 0.68 | 0.46 | 333 ms |
+| hybrid + reranker | 0.90 | 0.79 | 0.52 | 0.42 | 1234 ms |
+| hybrid + reranker + MMR (the old default) | 0.88 | 0.78 | 0.53 | 0.42 | 1315 ms |
+
+- **Decision:** `RERANKER=none` is the default everywhere, not only on Render. `local` stays as an option,
+  and `run_eval.py` switches it on for its own rows, so the comparison can be repeated after any change.
+  MMR stays: it costs 0.01 of notes recall, nothing for questions, and about 10 ms, and it gives the
+  interviewer less repetitive material.
+- **Alternatives:** keeping the reranker for notes only, where it raises MRR by about 0.01 and lowers recall,
+  for over a second per search on a laptop CPU. A larger reranking model or a hosted one, which costs memory
+  or money without evidence that it would do better on this content. `ms-marco-MiniLM` was trained on web
+  search queries and passages, not on interview questions with key points.
+- **Consequences:** a new question arrives in 0.99 s on average instead of 1.46 s (`performance.json`, three
+  interviews each). The API no longer needs the model at run time, though the Docker image still contains it
+  so the switch works without internet. Two runs on the same day gave notes MRR 0.77 and 0.79 for the same
+  hybrid setup, so differences of about 0.02 are within run-to-run noise and do not decide anything.

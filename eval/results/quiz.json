@@ -1,0 +1,392 @@
+{
+  "run": {
+    "date": "2026-12-05T09:11:18+00:00",
+    "commit": "fe8acab",
+    "provider": "openai",
+    "chat_model": "gpt-6-luna",
+    "eval_model": "gpt-6.1-terra",
+    "embed_model": "text-embedding-3-small",
+    "reranker": "local",
+    "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "kb_version": 5
+  },
+  "calls": 30,
+  "written": 150,
+  "failed_rules": 0,
+  "rule_reasons": {},
+  "failed_second_check": 0,
+  "kept": 150,
+  "kept_share": 1.0,
+  "cost_usd": 0.16,
+  "spot_check": [
+    {
+      "topic": "oop",
+      "difficulty": "medium",
+      "question": "Why is passing a shared configuration object often preferable to using a Singleton?",
+      "options": [
+        "It prevents configuration objects from being used by several classes.",
+        "It avoids hidden global state that can make tests depend on each other.",
+        "It guarantees that configuration cannot change while a program runs.",
+        "It requires each class to create its own separate configuration object."
+      ],
+      "correct": 2,
+      "explanation": "A Singleton can act as hidden global state, causing tests to affect one another. Passing a shared object makes the dependency explicit.",
+      "sources": [
+        "oop.md#Common design patterns"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "os",
+      "difficulty": "easy",
+      "question": "What is a deadlock?",
+      "options": [
+        "A situation where threads wait for each other indefinitely",
+        "A situation where threads react but make no progress",
+        "A situation where one thread waits while others progress",
+        "A situation where one thread runs a long computation"
+      ],
+      "correct": 1,
+      "explanation": "Deadlock occurs when threads wait for each other indefinitely, such as when each holds a lock the other needs.",
+      "sources": [
+        "os.md#Deadlocks"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "cn",
+      "difficulty": "hard",
+      "question": "A client sends a POST request to create an order, but the connection fails before it receives a response. What is the risk of blindly repeating the request?",
+      "options": [
+        "The order may be created twice if the first request succeeded.",
+        "The original order will necessarily be replaced by the retry.",
+        "The retry will be rejected because POST requests are safe.",
+        "The server will necessarily roll back the first request."
+      ],
+      "correct": 1,
+      "explanation": "POST is not idempotent, so repeating a request that already succeeded may create a duplicate.",
+      "sources": [
+        "cn.md#HTTP and HTTPS"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "javascript_web",
+      "difficulty": "medium",
+      "question": "Why can a discriminated union be safer than an object with optional data and error fields?",
+      "options": [
+        "It validates all external data automatically when the program runs.",
+        "It represents distinct states without allowing incompatible fields together.",
+        "It ensures every property has the same type across all states.",
+        "It removes the need to check which state the object represents."
+      ],
+      "correct": 2,
+      "explanation": "A discriminated union gives each variant a distinct field value and can exclude combinations such as data and error being present together.",
+      "sources": [
+        "javascript_web.md#TypeScript basics"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "python",
+      "difficulty": "hard",
+      "question": "A generator yields 1, 2 and 3 in that order. A program calls next(g), then evaluates list(g) twice. What do the two list calls return?",
+      "options": [
+        "[1, 2, 3], then [1, 2, 3]",
+        "[2, 3], then an empty list",
+        "[2, 3], then [2, 3]",
+        "[1, 2, 3], then an empty list"
+      ],
+      "correct": 2,
+      "explanation": "The first next call consumes 1. The first list call consumes the remaining values, leaving the generator exhausted.",
+      "sources": [
+        "python.md#Iterators, generators and comprehensions"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "python",
+      "difficulty": "easy",
+      "question": "What is a shallow copy of a Python list?",
+      "options": [
+        "A copy of only the outer list container",
+        "A copy of the list and all nested objects",
+        "A new name referring to the original list",
+        "A new list containing only immutable values"
+      ],
+      "correct": 1,
+      "explanation": "A shallow copy copies the outer container but does not also copy its nested objects.",
+      "sources": [
+        "python.md#Data types and mutability"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "oop",
+      "difficulty": "hard",
+      "question": "A C++ program stores a derived object through a base-class pointer, calls an overridden method through that pointer, and later deletes the object through it. What should the base class provide to support both operations correctly?",
+      "options": [
+        "A virtual method and a virtual destructor.",
+        "A static method and a virtual destructor.",
+        "A virtual method and a non-virtual destructor.",
+        "A non-virtual method and a non-virtual destructor."
+      ],
+      "correct": 1,
+      "explanation": "The method must be virtual for dynamic dispatch, and the destructor must be virtual for correct destruction through the base pointer.",
+      "sources": [
+        "oop.md#Overloading, overriding and dynamic dispatch"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "ml_basics",
+      "difficulty": "easy",
+      "question": "What does standardisation do to a feature?",
+      "options": [
+        "Replaces each value with its category",
+        "Scales values into a fixed range",
+        "Gives it a mean of zero and a standard deviation of one",
+        "Removes values that are unusually large"
+      ],
+      "correct": 3,
+      "explanation": "Standardisation transforms a feature to have a mean of zero and a standard deviation of one.",
+      "sources": [
+        "ml_basics.md#Data preparation and imbalanced classes"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "python",
+      "difficulty": "easy",
+      "question": "What is the global interpreter lock (GIL) in the standard CPython build?",
+      "options": [
+        "A lock that limits each process to one object",
+        "A lock that prevents threads from waiting for I/O",
+        "A lock that allows one thread at a time to execute Python bytecode",
+        "A lock that prevents processes from copying data"
+      ],
+      "correct": 3,
+      "explanation": "The GIL allows only one thread at a time to execute Python bytecode in the standard CPython build.",
+      "sources": [
+        "python.md#The GIL, threads, processes and asyncio"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "oop",
+      "difficulty": "easy",
+      "question": "What is an abstract class?",
+      "options": [
+        "A complete object created without a constructor",
+        "An incomplete base class that cannot be instantiated directly",
+        "A collection of objects with identical values",
+        "A contract that cannot contain any finished methods"
+      ],
+      "correct": 2,
+      "explanation": "An abstract class is an incomplete base class and cannot be instantiated directly.",
+      "sources": [
+        "oop.md#Abstract classes and interfaces"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "system_design",
+      "difficulty": "hard",
+      "question": "An application caches private account summaries. Users occasionally see another user's summary, and cache outages cause requests to fail. Which change addresses both problems?",
+      "options": [
+        "Use a shared account key and shorten the expiry time.",
+        "Use user-specific keys and fall back to the database.",
+        "Use a shared account key and refresh entries early.",
+        "Use user-specific keys and fail requests on cache misses."
+      ],
+      "correct": 2,
+      "explanation": "User-specific keys prevent private data from being shared across users. Falling back to the database allows the application to work when the cache fails.",
+      "sources": [
+        "system_design.md#Caching"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "hr",
+      "difficulty": "hard",
+      "question": "A candidate describes a missed deadline by spending a minute on background, saying “we fixed it,” and giving no outcome. Which revision best follows the STAR method?",
+      "options": [
+        "Briefly set the context, explain the candidate’s actions and reasons, and give the actual outcome and lesson.",
+        "Expand the background, describe the team’s general approach, and estimate the outcome with a number.",
+        "Briefly set the context, explain the team’s goal, and focus on what the candidate would do next time.",
+        "Expand the background, list each team member’s duties, and emphasize the candidate’s opinions about teamwork."
+      ],
+      "correct": 1,
+      "explanation": "STAR emphasizes the candidate’s own actions and reasons, followed by the actual result and any learning. Context should be brief, and numbers should be real.",
+      "sources": [
+        "hr.md#The STAR method"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "python",
+      "difficulty": "medium",
+      "question": "What is the consequence of calling a blocking synchronous database driver directly from an asyncio coroutine?",
+      "options": [
+        "The event loop is blocked until the database call returns.",
+        "The event loop moves the database call to a separate process.",
+        "The event loop runs other coroutines while the database call waits.",
+        "The event loop converts the database call into an asynchronous operation."
+      ],
+      "correct": 1,
+      "explanation": "A blocking call stops the event loop while it runs. An asynchronous library or asyncio.to_thread can prevent that blockage.",
+      "sources": [
+        "python.md#The GIL, threads, processes and asyncio"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "dsa",
+      "difficulty": "medium",
+      "question": "Why is comparing each node only with its direct children insufficient to validate a binary search tree?",
+      "options": [
+        "A descendant may violate a constraint imposed by a more distant ancestor.",
+        "A node may have fewer than two children even in a valid tree.",
+        "A descendant may have the same depth as a node in another subtree.",
+        "A node may appear before its parent in an inorder traversal."
+      ],
+      "correct": 1,
+      "explanation": "A node must satisfy ordering constraints from all its ancestors, not just its parent. Passing an allowed range down the tree checks these constraints.",
+      "sources": [
+        "dsa.md#Trees, binary search trees and heaps"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct",
+      "ai_note": "option 4 is a true statement that does not answer the question, a weak distractor"
+    },
+    {
+      "topic": "javascript_web",
+      "difficulty": "hard",
+      "question": "What do the two console.log calls print?\n\nconst a = [];\nconst b = [];\nfor (var i = 0; i < 3; i++) a.push(() => i);\nfor (let j = 0; j < 3; j++) b.push(() => j);\nconsole.log(a.map(f => f()));\nconsole.log(b.map(f => f()));",
+      "options": [
+        "[3, 3, 3] and [0, 1, 2]",
+        "[0, 1, 2] and [0, 1, 2]",
+        "[3, 3, 3] and [3, 3, 3]",
+        "[0, 1, 2] and [3, 3, 3]"
+      ],
+      "correct": 1,
+      "explanation": "The first set of closures shares one var variable, whose final value is 3. Each let iteration gives the second set its own variable.",
+      "sources": [
+        "javascript_web.md#Scope, hoisting and closures"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "dbms",
+      "difficulty": "medium",
+      "question": "Two employees in the same department share the highest salary. Why use DENSE_RANK rather than RANK to find the second-highest distinct salary?",
+      "options": [
+        "DENSE_RANK assigns the next distinct salary rank 2 without a gap.",
+        "DENSE_RANK assigns a different rank to each tied employee.",
+        "RANK assigns the next distinct salary rank 2 without a gap.",
+        "RANK removes tied employees before assigning salary ranks."
+      ],
+      "correct": 1,
+      "explanation": "DENSE_RANK does not leave gaps after ties, so the next distinct salary receives rank 2. RANK would leave a gap.",
+      "sources": [
+        "dbms.md#SQL joins, grouping and window functions"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "javascript_web",
+      "difficulty": "easy",
+      "question": "What is the DOM in the browser rendering process?",
+      "options": [
+        "The structure produced by parsing the page's HTML",
+        "The structure produced by parsing the page's CSS",
+        "The process of calculating element positions",
+        "The process of combining painted visual layers"
+      ],
+      "correct": 1,
+      "explanation": "The browser parses HTML into the DOM and CSS into the CSSOM.",
+      "sources": [
+        "javascript_web.md#How the browser renders a page"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "system_design",
+      "difficulty": "easy",
+      "question": "What does least recently used eviction remove from a full cache?",
+      "options": [
+        "The entry that was added to the cache most recently.",
+        "The entry that has gone unused for the longest time.",
+        "The entry that takes up the most space in the cache.",
+        "The entry that has been requested the greatest number of times."
+      ],
+      "correct": 2,
+      "explanation": "Least recently used eviction removes an entry based on how long it has been since it was last used.",
+      "sources": [
+        "system_design.md#Caching"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "dsa",
+      "difficulty": "medium",
+      "question": "Why is a min-heap of size k useful for finding the k largest elements in a stream?",
+      "options": [
+        "Its root is the largest element seen, so it can be removed immediately.",
+        "Its root is the smallest retained element, making it easy to replace when a larger one arrives.",
+        "Its root is the smallest element in the entire stream, so no other elements need checking.",
+        "Its root is the median retained element, making it easy to split the stream."
+      ],
+      "correct": 2,
+      "explanation": "The root is the smallest of the k retained candidates. A larger incoming element can replace it, preserving the k largest seen so far.",
+      "sources": [
+        "dsa.md#Trees, binary search trees and heaps"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    },
+    {
+      "topic": "ml_basics",
+      "difficulty": "easy",
+      "question": "What is transfer learning?",
+      "options": [
+        "Training a new model without any examples",
+        "Adapting a pre-trained model using your own data",
+        "Splitting a dataset into training and test sets",
+        "Combining features into fewer independent directions"
+      ],
+      "correct": 2,
+      "explanation": "Transfer learning adapts a pre-trained model using a small amount of data from the new task.",
+      "sources": [
+        "ml_basics.md#Neural networks and training"
+      ],
+      "my_verdict": null,
+      "ai_verdict": "correct"
+    }
+  ],
+  "ai_review": {
+    "reviewer": "Claude (AI), not the owner",
+    "date": "2026-12-05",
+    "correct": 20,
+    "ambiguous": 0,
+    "wrong": 0,
+    "note": "my_verdict stays empty for the owner's own check"
+  }
+}

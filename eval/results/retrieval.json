@@ -1,0 +1,122 @@
+{
+  "run": {
+    "date": "2026-12-05T10:30:30+00:00",
+    "commit": "d0c18a1",
+    "provider": "openai",
+    "chat_model": "gpt-6-luna",
+    "eval_model": "gpt-6.1-terra",
+    "embed_model": "text-embedding-3-small",
+    "reranker": "none",
+    "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "kb_version": 7
+  },
+  "queries": 50,
+  "k": 5,
+  "runs": {
+    "dense only": {
+      "chunks": {
+        "queries": 50,
+        "recall_at_5": 0.75,
+        "mrr": 0.677,
+        "median_ms": 334,
+        "p95_ms": 467
+      },
+      "questions": {
+        "queries": 49,
+        "recall_at_5": 0.765,
+        "mrr": 0.559,
+        "median_ms": 324,
+        "p95_ms": 381
+      }
+    },
+    "BM25 only": {
+      "chunks": {
+        "queries": 50,
+        "recall_at_5": 0.84,
+        "mrr": 0.702,
+        "median_ms": 20,
+        "p95_ms": 23
+      },
+      "questions": {
+        "queries": 49,
+        "recall_at_5": 0.398,
+        "mrr": 0.266,
+        "median_ms": 16,
+        "p95_ms": 24
+      }
+    },
+    "hybrid (RRF)": {
+      "chunks": {
+        "queries": 50,
+        "recall_at_5": 0.92,
+        "mrr": 0.792,
+        "median_ms": 323,
+        "p95_ms": 350
+      },
+      "questions": {
+        "queries": 49,
+        "recall_at_5": 0.684,
+        "mrr": 0.459,
+        "median_ms": 324,
+        "p95_ms": 473
+      }
+    },
+    "hybrid + MMR (the app's default)": {
+      "chunks": {
+        "queries": 50,
+        "recall_at_5": 0.91,
+        "mrr": 0.782,
+        "median_ms": 333,
+        "p95_ms": 450
+      },
+      "questions": {
+        "queries": 49,
+        "recall_at_5": 0.684,
+        "mrr": 0.458,
+        "median_ms": 356,
+        "p95_ms": 442
+      }
+    },
+    "hybrid + rerank": {
+      "chunks": {
+        "queries": 50,
+        "recall_at_5": 0.9,
+        "mrr": 0.789,
+        "median_ms": 1234,
+        "p95_ms": 1398
+      },
+      "questions": {
+        "queries": 49,
+        "recall_at_5": 0.52,
+        "mrr": 0.416,
+        "median_ms": 595,
+        "p95_ms": 776
+      }
+    },
+    "hybrid + rerank + MMR": {
+      "chunks": {
+        "queries": 50,
+        "recall_at_5": 0.88,
+        "mrr": 0.779,
+        "median_ms": 1315,
+        "p95_ms": 1714
+      },
+      "questions": {
+        "queries": 49,
+        "recall_at_5": 0.531,
+        "mrr": 0.424,
+        "median_ms": 675,
+        "p95_ms": 866
+      }
+    }
+  },
+  "reranker": {
+    "median_ms": 1310,
+    "p95_ms": 3157,
+    "documents": 30
+  },
+  "repeat_rate": {
+    "with the already-asked filter": 0.125,
+    "without it": 1.0
+  }
+}

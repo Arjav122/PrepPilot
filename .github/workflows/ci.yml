@@ -41,8 +41,8 @@ jobs:
         with:
           version: "0.9.30"
       - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
+      - run: uv run ruff check . ../eval
+      - run: uv run ruff format --check . ../eval
       - run: uv run mypy
       - run: uv run pytest --cov --cov-report=term-missing
       # The brief asks for at least 80% on the business logic.

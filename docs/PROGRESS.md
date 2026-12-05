@@ -13,8 +13,8 @@ Read this first in every session, after `CLAUDE.md`.
 | 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
 | 6.5 | Important questions, quizzes | Done, `v0.6.5` |
 | 6.6 | DSA round, speaking analytics, resume bullets | Done, `v0.6.6` |
-| 7 | Hardening, e2e | In progress |
-| 8 | Evaluation | Not started |
+| 7 | Hardening, e2e | Done, `v0.7.0` |
+| 8 | Evaluation | In progress |
 | 9 | Production deployment, polish | Not started |
 
 ## Phase 0: Foundation
@@ -197,7 +197,7 @@ Two things only showed up on the live site, and both are fixed:
 - [x] Coverage thresholds: 90% of `app/` and `scripts/`, 80% of `app/services` (#56); 98% and 99% in CI
 - [x] Accessibility pass (#57): axe and a width check at 375, 768 and 1280 pixels on every page except a
       running quiz, the interview room's voice mode and the admin pages; a login with the keyboard alone
-- [ ] Docs, study guide, PR with green CI
+- [x] Docs, study guide, PR with green CI, merge, tag `v0.7.0` (2026-12-05)
 
 Trade-offs:
 
@@ -215,10 +215,34 @@ Trade-offs:
   dependency) checks every page the journeys visit for WCAG A and AA problems that a program can find. It
   does not replace the keyboard check by hand.
 
+## Phase 8: Evaluation
+
+- [x] 30 answers of mixed quality in `eval/answers_labeled.json`, and a marking page for the owner (#59)
+- [ ] **Owner** marks the 30 answers (1 to 10). Postponed by the owner: the README says agreement is not measured yet; `run_eval.py scoring --marks-only` adds it for free
+- [x] `eval/run_eval.py` with parts retrieval, scoring, interviews (speed, cost, cache) and quiz, tested with the fake provider; metric functions unit-tested (#60)
+- [x] **Owner** allows the paid runs, after a cost estimate (about $0.70)
+- [x] Every part run with the real model on 2026-12-05, results in `eval/results/`, total cost $0.55 (#61)
+- [x] 20 generated quiz questions reviewed by an AI (20 correct, one weak distractor), labelled as such; the owner's own check is still open
+- [x] **Owner decided:** reranker off by default, because it lowered recall and added over a second per search (decision 56); retrieval and interviews measured again without it, total cost of the phase $0.62
+- [x] Results tables in the README and the docs (#62)
+- [ ] Study guide, PR with green CI
+
+Trade-offs:
+
+- **Who writes the answers.** The 30 answers are written for this test, from excellent to wrong, with one
+  that tries to order a score, so the scores spread over the whole range. Real answers from users would be
+  better, but there are none yet, and they would be personal data. The owner marks them without seeing
+  the evaluator's scores.
+- **Where the evaluation runs.** On the laptop against the Docker stack, with `LLM_PROVIDER=openai` only for
+  the run. The knowledge base is ingested with the real embedding model first, because vectors of two
+  models cannot be mixed (decision 16); afterwards it is ingested again with the fake provider for local
+  development.
+- **Performance and cost** come from `usage_logs`, which already records tokens, cost and latency of every
+  call, so the script reads them rather than timing calls a second time.
+
 ## Next steps
 
-1. Phase 8: evaluation. The owner labels 30 answers in `eval/answers_labeled.json` (a labelling sheet
-   comes first); the paid eval runs need the owner's OK.
+1. Phase 8: see the list above.
 2. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 
@@ -231,6 +255,8 @@ Trade-offs:
 - **Cold start is slow on a small host.** With 0.1 CPU and 512 MB in Docker, the API needed 70 to 79 seconds
   from `docker run` to "startup complete" after Phase 7 (113 before). Most of it is importing FastAPI,
   qdrant-client, LangGraph and SQLAlchemy. The real fix is a host that does not sleep (`deployment.md`).
+- **Render's full wake-up after sleep has not been timed since Phase 7.** Before it, a wake-up spent 33 s
+  importing after the migration (logs of 2026-12-05, 1:44 PM).
 - **The browser journeys need a restart between local runs**, because each run signs up four users and the
   limit is five an hour from one address.
 - **The API does not run directly on Windows**, because psycopg's async mode does not support the

@@ -29,3 +29,6 @@ test-results/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# evaluation runs with the fake provider
+eval/results/offline/
