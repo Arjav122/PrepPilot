@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => {
     server: { host: "127.0.0.1", port: 5173, strictPort: true },
     test: {
       environment: "jsdom",
+      include: ["src/**/*.test.{ts,tsx}"], // e2e/ belongs to Playwright
       setupFiles: "./src/test-setup.ts",
       testTimeout: 30_000,
       restoreMocks: true,

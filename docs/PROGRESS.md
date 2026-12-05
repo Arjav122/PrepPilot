@@ -12,8 +12,8 @@ Read this first in every session, after `CLAUDE.md`.
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
 | 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
 | 6.5 | Important questions, quizzes | Done, `v0.6.5` |
-| 6.6 | DSA round, speaking analytics, resume bullets | Waiting for the owner's review |
-| 7 | Hardening, e2e | Not started |
+| 6.6 | DSA round, speaking analytics, resume bullets | Done, `v0.6.6` |
+| 7 | Hardening, e2e | In progress |
 | 8 | Evaluation | Not started |
 | 9 | Production deployment, polish | Not started |
 
@@ -154,7 +154,9 @@ server. How many questions pass the checks, and how good they are, belongs to Ph
 - [x] Pages: new interview type and preset, problem card with notes, speaking summary, bullets panel
 - [x] Checked in a real browser at phone, tablet and desktop width, with a fake microphone
 - [x] Docs, study guide, PR
-- [ ] Owner has reviewed the coding problems (before the merge)
+- [x] Owner has reviewed the coding problems (2026-12-05)
+- [x] PR with green CI, merge, tag `v0.6.6`
+- [x] Coding problems loaded on the live site (2026-12-05), a DSA round played there
 
 Decisions 47 to 54. Found in the browser and fixed: a problem about brackets cited notes on Python strings,
 so problems now search only the DSA notes.
@@ -183,13 +185,41 @@ Two things only showed up on the live site, and both are fixed:
 - In windows narrower than 640 pixels the logo in the app's header was squeezed away and half the name
   was left. The browser tests of Phase 7 should look at the header at this width.
 
+## Phase 7: Hardening, e2e
+
+- [x] Faster cold start: migrations in the API's own process, the OpenAI library and file readers load when
+      needed, search models warm up in the background (#52). 113 s to 70 and 79 s at a tenth of a CPU
+- [x] Security review against the system design list of the brief (#53): every item has code and a test, live
+      probes and a dependency audit found nothing to fix (`architecture.md`)
+- [x] Playwright journeys against the Docker stack: interview, practice, delete account (#54)
+- [x] CI runs the journeys with an accessibility check (axe) on every page they visit; time limits on all CI
+      jobs (#55)
+- [x] Coverage thresholds: 90% of `app/` and `scripts/`, 80% of `app/services` (#56); 98% and 99% in CI
+- [x] Accessibility pass (#57): axe and a width check at 375, 768 and 1280 pixels on every page except a
+      running quiz, the interview room's voice mode and the admin pages; a login with the keyboard alone
+- [ ] Docs, study guide, PR with green CI
+
+Trade-offs:
+
+- **Cold start.** At a tenth of a CPU, `import app.main` took 89 s in Docker. Replacing the OpenAI library,
+  fastembed, pypdf, python-docx, LangGraph and the connection pool with empty stand-ins brought it to 48 s;
+  the first four alone brought it to 69 s. Options: (a) load all of these lazily, (b) only the four that are
+  used in a few functions, (c) leave it and rely on the "waking up" notice. Pick (b): LangGraph runs the
+  interview itself, and loading it lazily would scatter imports through the agent's code for the remaining
+  20 s. Render's own logs showed 33 s of imports before this change. While building it turned out that
+  qdrant-client imports fastembed by itself, so fastembed stays; the migration step moved into the API's
+  process instead, which saved more (decision 55).
+- **Where the journeys run.** Against `docker compose` with the fake provider, like a user's laptop, rather
+  than against Vite's dev server with a mocked API: it tests the real API, database and search too.
+- **Accessibility checks.** axe-core in the Playwright journeys (`@axe-core/playwright`, one new dev
+  dependency) checks every page the journeys visit for WCAG A and AA problems that a program can find. It
+  does not replace the keyboard check by hand.
+
 ## Next steps
 
-1. **Owner reviews** the 20 coding problems (`dsa_problems` in `server/knowledge/questions.json`), then the
-   PR of phase 6.6 is merged and the problems are loaded on the live site (admin button, or the ingest step in
-   `deployment.md`).
-2. Phase 7: hardening, Playwright journeys in CI, accessibility pass.
-3. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
+1. Phase 8: evaluation. The owner labels 30 answers in `eval/answers_labeled.json` (a labelling sheet
+   comes first); the paid eval runs need the owner's OK.
+2. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 
 ## Remember for later phases
@@ -198,8 +228,11 @@ Two things only showed up on the live site, and both are fixed:
 
 ## Known issues
 
-- **Cold start is slow on a small host.** With 0.1 CPU and 512 MB, like Render's free tier, the API took
-  47 seconds to start in Docker. Phase 7 should look at what is imported.
+- **Cold start is slow on a small host.** With 0.1 CPU and 512 MB in Docker, the API needed 70 to 79 seconds
+  from `docker run` to "startup complete" after Phase 7 (113 before). Most of it is importing FastAPI,
+  qdrant-client, LangGraph and SQLAlchemy. The real fix is a host that does not sleep (`deployment.md`).
+- **The browser journeys need a restart between local runs**, because each run signs up four users and the
+  limit is five an hour from one address.
 - **The API does not run directly on Windows**, because psycopg's async mode does not support the
   event loop uvicorn uses there. Run it in Docker. The tests do run on Windows.
 

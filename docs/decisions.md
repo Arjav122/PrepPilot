@@ -575,3 +575,24 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
   wrong too.
 - **Consequences:** a skill that our list does not know and the job does not ask for is not caught. Words like
   "go" or "react" count as skills only with a capital letter inside a sentence.
+
+## 55. A faster start: one Python process, and slow libraries later
+
+- **Context:** Render's free instance sleeps when idle, and the first visitor waits until the API has started
+  again. With a tenth of a CPU, Python spends most of that time importing libraries: `import app.main` took
+  about 90 seconds in Docker with `--cpus 0.1`. The start command also ran `alembic upgrade head` in a second
+  Python process first, which imported SQLAlchemy, psycopg and our models once more.
+- **Decision:** the API runs the migrations itself, at the start of its lifespan and before the first request
+  (`app/main.py`), so the code still never meets an old schema. The OpenAI library and the PDF and DOCX
+  readers are imported inside the functions that use them; the fake provider never needs OpenAI. The search
+  models and these libraries load in a background thread right after the start. Measured with
+  `--cpus 0.1 -m 512m` from `docker run` to "Application startup complete", two runs each on 2026-12-05:
+  113 and 113 seconds before, 70 and 79 seconds after. These are Docker numbers on a laptop; Render's logs
+  showed 33 seconds between the migration and the start of uvicorn before the change.
+- **Alternatives:** loading LangGraph and qdrant-client lazily too. A test with empty stand-ins showed another
+  20 seconds or so, but LangGraph is the interview itself and qdrant-client imports fastembed whenever it is
+  installed, so the imports would spread through the agent and search code. A host that does not sleep is
+  the real fix (`deployment.md`, upgrade path).
+- **Consequences:** the first upload or real model call after a start can wait for an import if it comes
+  before the background thread has finished. A test checks that importing the app does not load these
+  libraries, so a new top-level import is caught.

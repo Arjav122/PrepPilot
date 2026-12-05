@@ -11,18 +11,23 @@ import re
 import secrets
 import struct
 import time
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from contextlib import contextmanager
 from functools import lru_cache
-from typing import Any, Literal, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, TypedDict
 from uuid import UUID
 
-from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, ValidationError
 
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import UsageLog
 from app.services import cache
+
+# The OpenAI library takes seconds to import on a small host, and the fake provider never needs it.
+# It is imported on first use (docs/decisions.md, 55).
+if TYPE_CHECKING:
+    from openai import AsyncOpenAI
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +47,9 @@ class LLMError(Exception):
 
 
 @lru_cache
-def openai_client() -> AsyncOpenAI:
+def openai_client() -> "AsyncOpenAI":
+    from openai import AsyncOpenAI
+
     settings = get_settings()
     # The SDK retries 408, 409, 429, 5xx and timeouts with exponential backoff and jitter.
     return AsyncOpenAI(
@@ -89,17 +96,16 @@ async def chat_structured[T: BaseModel](
     for _ in range(2):
         started = time.perf_counter()
         try:
-            response = await openai_client().responses.parse(
-                model=model,
-                input=_as_input(messages),
-                text_format=schema,
-                store=False,  # do not keep resumes and answers on OpenAI's side
-            )
+            with openai_errors():
+                response = await openai_client().responses.parse(
+                    model=model,
+                    input=_as_input(messages),
+                    text_format=schema,
+                    store=False,  # do not keep resumes and answers on OpenAI's side
+                )
         except ValidationError:
             logger.warning("model output did not fit %s", schema.__name__)
             continue
-        except OpenAIError as error:
-            raise provider_failed(error) from error
         await _log_chat(feature, kind, response.usage, started, user_id)
         if response.output_parsed is not None:
             return response.output_parsed
@@ -124,7 +130,7 @@ async def chat_stream(
 
     model, _, _ = _model_and_prices(kind)
     started = time.perf_counter()
-    try:
+    with openai_errors():
         stream = await openai_client().responses.create(
             model=model, input=_as_input(messages), stream=True, store=False
         )
@@ -135,8 +141,6 @@ async def chat_stream(
                 await _log_chat(feature, kind, event.response.usage, started, user_id)
             elif event.type in {"response.failed", "response.incomplete", "error"}:
                 raise LLMError("The AI service stopped before finishing its answer")
-    except OpenAIError as error:
-        raise provider_failed(error) from error
 
 
 def embed_model() -> str:
@@ -180,20 +184,25 @@ def _as_input(messages: Sequence[ChatMessage]) -> Any:
     return [{"role": message["role"], "content": message["content"]} for message in messages]
 
 
-def provider_failed(error: OpenAIError) -> LLMError:
-    # The class name only: the message can quote the request, which holds personal data.
-    logger.error("OpenAI call failed: %s", type(error).__name__)
-    return LLMError("The AI service is unavailable right now, please try again")
+@contextmanager
+def openai_errors() -> Iterator[None]:
+    """Turns an error of the OpenAI library, after all its retries, into LLMError (a 503)."""
+    from openai import OpenAIError
+
+    try:
+        yield
+    except OpenAIError as error:
+        # The class name only: the message can quote the request, which holds personal data.
+        logger.error("OpenAI call failed: %s", type(error).__name__)
+        raise LLMError("The AI service is unavailable right now, please try again") from error
 
 
 async def _openai_embed(
     batch: list[str], model: str, feature: str, user_id: UUID | None
 ) -> list[list[float]]:
     started = time.perf_counter()
-    try:
+    with openai_errors():
         response = await openai_client().embeddings.create(model=model, input=batch)
-    except OpenAIError as error:
-        raise provider_failed(error) from error
     tokens = response.usage.prompt_tokens
     await log_usage(
         feature,

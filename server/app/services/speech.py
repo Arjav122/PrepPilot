@@ -8,8 +8,6 @@ import time
 import wave
 from uuid import UUID
 
-from openai import OpenAIError
-
 from app.config import get_settings
 from app.services import llm
 from app.services.delivery import SAMPLE_RATE
@@ -66,15 +64,13 @@ async def transcribe(samples: bytes, *, user_id: UUID) -> str:
         out.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
         out.writeframes(samples)
     started = time.perf_counter()
-    try:
+    with llm.openai_errors():
         result = await llm.openai_client().audio.transcriptions.create(
             model=settings.openai_stt_model,
             file=("answer.wav", file.getvalue(), "audio/wav"),
             language="en",
             prompt=PROMPT,
         )
-    except OpenAIError as error:
-        raise llm.provider_failed(error) from error
     minutes = len(samples) / BYTES_PER_SECOND / 60
     await llm.log_usage(
         "transcribe",

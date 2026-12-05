@@ -3,3 +3,5 @@ node_modules
 openapi.json
 package-lock.json
 src/lib/schema.d.ts
+playwright-report
+test-results

@@ -69,3 +69,6 @@ dev = [
 [tool.coverage.run]
 source = ["app", "scripts"]
 concurrency = ["thread", "greenlet"] # SQLAlchemy's async engine runs in greenlets
+
+[tool.coverage.report]
+fail_under = 90 # CI also checks app/services alone against the brief's 80%

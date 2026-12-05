@@ -1,0 +1,28 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 /MediaBox [0 0 595 842] >>
+endobj
+3 0 obj
+<< /Length 448 >>
+stream
+BT /F1 10 Tf 12 TL 50 780 Td (Asha Rao) Tj T* (Backend developer, final-year student) Tj T* () Tj T* (Skills) Tj T* (Python, FastAPI, PostgreSQL, Docker, Git, Machine Learning) Tj T* () Tj T* (Projects) Tj T* (Campus Cart - a marketplace for students with FastAPI and PostgreSQL) Tj T* (Designed the API and the database, added full-text search and deployed it with Docker.) Tj T* () Tj T* (Education) Tj T* (B.Tech Computer Science, 2027) Tj T* ET
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 3 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>
+endobj
+xref
+0 5
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000139 00000 n 
+0000000638 00000 n 
+trailer
+<< /Size 5 /Root 1 0 R >>
+startxref
+789
+%%EOF

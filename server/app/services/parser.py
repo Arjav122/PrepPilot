@@ -8,10 +8,6 @@ from collections.abc import Iterator
 from typing import Any
 from uuid import UUID
 
-import docx
-from docx.table import Table
-from pypdf import PdfReader
-
 from app.schemas import ParsedJob, ParsedResume, Project
 from app.services import llm, matcher
 
@@ -61,7 +57,12 @@ def extract_text(data: bytes) -> str:
     return text
 
 
+# The readers are imported where they are used, so that the API starts faster (decisions, 55).
+
+
 def _read_pdf(data: bytes) -> str:
+    from pypdf import PdfReader
+
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted:
         raise UnusableDocument("This PDF is protected with a password")
@@ -77,11 +78,15 @@ def _read_docx(data: bytes) -> str:
         # A few kilobytes can unpack to gigabytes ("zip bomb").
         if sum(entry.file_size for entry in archive.infolist()) > MAX_UNZIPPED_BYTES:
             raise UnusableDocument("This document is too large")
+    import docx
+
     return "\n".join(_docx_lines(docx.Document(io.BytesIO(data))))
 
 
 def _docx_lines(container: Any) -> Iterator[str]:
     """Paragraphs and table cells in reading order. Many resume templates are tables."""
+    from docx.table import Table
+
     for block in container.iter_inner_content():
         if not isinstance(block, Table):
             yield block.text
