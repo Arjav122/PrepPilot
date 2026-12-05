@@ -642,3 +642,17 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
 - **Consequences:** new users wait for a person, and nothing tells the admin yet that someone is waiting:
   email from Render is not set up (`deployment.md`). The demo shows sample reports but cannot start an
   interview; to show the real thing, the owner approves the visitor's own account.
+
+## Scalability notes: what breaks at 10x and 100x users
+
+Documented, not built: today one free instance is enough. Numbers in brackets are today's settings.
+
+| Load | What breaks first | The fix |
+| --- | --- | --- |
+| 10x (a few hundred users a day) | The free Render instance: 0.1 CPU, sleeps when idle, one process. Rate limits and the cache live in its memory without `REDIS_URL`. | A paid instance that does not sleep, or the small VM of `deployment.md`. Set `REDIS_URL` (Upstash) so limits and cache survive restarts. |
+| 10x | Database connections: 5 per process for SQLAlchemy plus up to 4 for LangGraph's checkpointer, against Supabase's pooler limit. | Use the session pooler as now, keep pools small per instance, add instances rather than connections. |
+| 100x (thousands a day, many at once) | One instance cannot hold enough open SSE streams and model calls. | Several API instances behind a load balancer. Nothing important is kept in process memory: interview state is in LangGraph's Postgres tables, the lease on a session is a database row, so any instance can serve any request. Redis then becomes required, or every instance has its own limits and cache. |
+| 100x | Transcription and evaluation run inside the request (6 s average for an evaluation). | A job queue with workers for transcription and quiz generation; the API returns at once and the client waits on the stream it already has. |
+| 100x | OpenAI rate limits and cost per organisation. | Per-plan limits per user, the approval of decision 57, a monthly spending limit at OpenAI, a cheaper model for the evaluator where the evaluation shows it is good enough. |
+| 100x | Reads for dashboards and reports compete with interview writes. | A read replica for dashboards and the admin's usage page; the report is already stored as JSON when an interview ends. |
+| Larger knowledge base | Qdrant Cloud's free cluster (1 GB). | A paid cluster or self-hosted Qdrant; the index is rebuilt from Postgres with `ingest.py --rebuild` and switched by alias without downtime. |
