@@ -88,8 +88,9 @@ answer is different, so the saving is in calls and milliseconds, not in the expe
 
 ## Rejected alternatives
 
-- **An LLM writing the retrieval test set.** Faster, but the same kind of model would then judge what a model
-  should find. The 50 queries and their answers were written by hand from the notes.
+- **Generating test queries during each run.** The 50 queries and the notes that answer them were drafted once
+  in Phase 2 (with the AI assistant, from the notes) and kept fixed, so every version of the pipeline is
+  measured on the same set. Its weakness: the same author wrote the notes and the queries (question 10).
 - **Using the evaluator's own scores as the truth.** Consistency is not correctness. Only a person's marks can
   show whether the scores mean anything, which is why that number stays "not measured" until the marks exist.
 - **Marking the 30 answers by an AI assistant.** It had already seen the evaluator's scores, and the README would
@@ -101,7 +102,7 @@ answer is different, so the saving is in calls and milliseconds, not in the expe
 
 ## Interview questions
 
-1. *How do you know your retrieval works?* A hand-made set of 50 queries with the notes that answer them,
+1. *How do you know your retrieval works?* A fixed set of 50 queries with the notes that answer them,
    Recall@5 and MRR for each version of the pipeline. Hybrid found 92% of the right notes in the top five.
 2. *What is the difference between recall@5 and MRR?* Recall: how many of the right items are in the top five.
    MRR: how high the first right item is, 1/rank, averaged.
