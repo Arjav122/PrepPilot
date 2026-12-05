@@ -3228,7 +3228,7 @@
           },
           "num_questions": {
             "type": "integer",
-            "maximum": 15.0,
+            "maximum": 30.0,
             "minimum": 1.0,
             "title": "Num Questions",
             "default": 6
@@ -4434,7 +4434,7 @@
           },
           "count": {
             "type": "integer",
-            "maximum": 15.0,
+            "maximum": 30.0,
             "minimum": 5.0,
             "title": "Count",
             "default": 5

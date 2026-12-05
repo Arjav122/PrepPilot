@@ -155,13 +155,52 @@ async def parse_job(text: str, user_id: UUID) -> ParsedJob:
 # --- Without a language model: rough, but good enough for tests and demos ---
 
 
+# Headings that end the projects section of a resume.
+HEADINGS = re.compile(
+    r"(education|experience|work experience|internships?|skills|technical skills|certifications?"
+    r"|achievements|awards|publications|activities|extracurricular|languages|interests"
+    r"|summary|objective|positions of responsibility|coursework)\b.{0,20}",
+    re.I,
+)
+BULLET = re.compile("^[\u2022\u25cf\u25aa\u25e6\u00b7*\u2013-]\\s*")  # bullets and dashes
+NAME_END = re.compile("\\s+[|\u2013\u2014-]\\s+")
+
+
 def _offline_resume(text: str) -> ParsedResume:
-    skills = matcher.find_known_skills(text)
+    return ParsedResume(
+        skills=matcher.find_known_skills(text),
+        projects=_offline_projects(text),
+        experience=[],
+        education=[],
+    )
+
+
+def _offline_projects(text: str) -> list[Project]:
+    """Every project under "Projects": a name line, then bullets or one line of summary."""
+    section = re.search(r"^projects?\b[^\n]*\n(.*)", text, re.I | re.M | re.S)
+    if not section:
+        return []
+    found: list[tuple[str, list[str]]] = []  # the name line, then the lines below it
+    for raw in section[1].splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if HEADINGS.fullmatch(line):
+            break
+        bullet = BULLET.match(line)
+        line = BULLET.sub("", line)
+        if found and (bullet or line[0].islower() or not found[-1][1]):
+            found[-1][1].append(line)  # a bullet, a wrapped line, or the one line of summary
+        else:
+            found.append((line, []))
     projects = []
-    if section := re.search(r"^projects?\b[^\n]*\n+([^\n]+)\n*([^\n]*)", text, re.I | re.M):
-        stack = matcher.find_known_skills(section[0])
-        projects = [Project(name=section[1].strip()[:80], stack=stack, summary=section[2].strip())]
-    return ParsedResume(skills=skills, projects=projects, experience=[], education=[])
+    for heading, below in found:
+        # "Campus Cart | FastAPI" or "Campus Cart - a marketplace": the name comes first.
+        name, *about = NAME_END.split(heading, maxsplit=1)
+        summary = " ".join(below) or " ".join(about)  # lines of the resume, for bullet suggestions
+        stack = matcher.find_known_skills(f"{heading}\n{summary}")
+        projects.append(Project(name=name[:80], stack=stack, summary=summary[:500]))
+    return projects
 
 
 def _offline_job(text: str) -> ParsedJob:

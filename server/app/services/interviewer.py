@@ -107,6 +107,12 @@ ANGLES = [
     ),
 ]
 
+# Follow-ups without a model, when the evaluator named no missing point.
+OFFLINE_FOLLOWUPS = [
+    "Can you give me a concrete example?",
+    "How would you know that it worked? What would you measure?",
+]
+
 # Follow-ups of a coding problem and their hints. How to do better depends on the problem.
 STEP_QUESTIONS = {
     "complexity": "What does your approach cost in time and in memory, and why?",
@@ -193,10 +199,8 @@ def plan_slots(
 async def plan(state: InterviewState) -> InterviewState:
     """Choose all questions now, so the interview covers the topics it should."""
     user_id = UUID(state["user_id"])
-    slots, projects = state["slots"], state["projects"]
-    if not projects:  # nothing to ask about, so use the topics of the role instead
-        spare = cycle(ROLE_TOPICS[state["role"]])
-        slots = [(next(spare) if topic == "project" else topic, level) for topic, level in slots]
+    projects = state["projects"]
+    slots = _fit_projects(state["slots"], projects, state["role"])
 
     items: list[PlanItem] = []
     project_count = sum(topic == "project" for topic, _ in slots)
@@ -247,26 +251,57 @@ async def _pick_question(
         {"role": role, "exclude": chosen | recent},
         {"exclude": chosen | recent},
         {"exclude": chosen},  # better a question from last week than none
-        {"exclude": set()},
     ]
+    user_id = UUID(state["user_id"])
     for wishes in attempts:
-        user_id = UUID(state["user_id"])
         found = await retriever.search_questions(
             db, query, topic=topic, k=1, user_id=user_id, **wishes
         )
         if found:
             return found[0]
-    raise SearchError(f"The question bank has nothing about {topic}")
+    used_up = await retriever.search_questions(db, query, topic=topic, k=1, user_id=user_id)
+    if not used_up:
+        raise SearchError(f"The question bank has nothing about {topic}")
+    # Long interviews: every question on this topic is in the plan, so borrow from the role.
+    for other in ROLE_TOPICS[role]:
+        found = await retriever.search_questions(
+            db, TOPIC_NAMES[other], topic=other, k=1, user_id=user_id, exclude=chosen
+        )
+        if found:
+            return found[0]
+    return used_up[0]
+
+
+def _fit_projects(
+    slots: list[tuple[str, str]], projects: list[dict[str, Any]], role: str
+) -> list[tuple[str, str]]:
+    """Each project has one question per angle. Slots beyond that get the topics of the role."""
+    room = len(projects) * len(ANGLES)
+    spare = cycle(ROLE_TOPICS[role])
+    fitted = []
+    for topic, level in slots:
+        if topic == "project":
+            if room:
+                room -= 1
+            else:
+                topic = next(spare)
+        fitted.append((topic, level))
+    return fitted
 
 
 def _project_item(
     projects: list[dict[str, Any]], number: int, total: int, difficulty: str
 ) -> PlanItem:
-    """Stay with one project for several angles, like a real interviewer. Two projects at most."""
-    used = projects[:2] if total > 3 else projects[:1]
-    per_project = -(-total // len(used))
-    project = used[number // per_project]
-    angle, question, hint = ANGLES[number % per_project % len(ANGLES)]
+    """Every project in turn, several angles each, like a real interviewer."""
+    used = projects[:total]
+    base, extra = divmod(total, len(used))
+    index = start = 0
+    while number >= start + base + (index < extra):  # find the project of this question
+        start += base + (index < extra)
+        index += 1
+    project = used[index]
+    # Projects start at different angles, so one question each still differs.
+    angle, question, hint = ANGLES[(number - start + index) % len(ANGLES)]
     facts = [
         f"Angle: {angle}",
         f"Project: {project['name']}",
@@ -370,12 +405,24 @@ async def _words_of(
         _ask_messages(state, item, asked),
         feature="ask",
         user_id=UUID(state["user_id"]),
-        offline=f"Let's go deeper. {state['missing'] or 'Can you give me a concrete example?'}"
-        if state["followups"]
-        else item["text"],
+        offline=_offline_followup(state, item) if state["followups"] else item["text"],
     )
     async for piece in stream:
         yield piece
+
+
+def _offline_followup(state: InterviewState, item: PlanItem) -> str:
+    """Without a model: ask about the missing point, else about the angle, then for an example.
+
+    Never the same follow-up twice for one question.
+    """
+    options = [*(item["hints"] if item["topic"] == "project" else []), *OFFLINE_FOLLOWUPS]
+    start = (state["followups"] - 1) % len(options)
+    points = [state["missing"]] if state["missing"] else []
+    points += options[start:] + options[:start]
+    questions = [f"Let's go deeper. {point}" for point in points]
+    asked = {question for question, _ in state.get("exchange", [])}
+    return next((question for question in questions if question not in asked), questions[0])
 
 
 def _ask_messages(
@@ -648,7 +695,7 @@ async def create(
         "user_id": str(user.id),
         "role": session.role,
         "slots": slots,
-        "projects": [project.model_dump() for project in parsed.projects[:2]] if parsed else [],
+        "projects": [project.model_dump() for project in parsed.projects] if parsed else [],
         "gaps": _gaps(parsed, ParsedJob.model_validate(job.parsed) if job else None),
     }
     try:

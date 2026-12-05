@@ -113,12 +113,40 @@ def test_every_role_and_preset_uses_known_topics() -> None:
     assert used <= evaluator.TOPIC_NAMES.keys()
 
 
-def test_deep_dive_stays_with_one_project_at_a_time() -> None:
-    items = [interviewer._project_item(PROJECTS, number, 6, "medium") for number in range(6)]
-    assert ["Campus Cart" in item["text"] for item in items] == [True] * 3 + [False] * 3
+def test_deep_dive_covers_every_project_one_at_a_time() -> None:
+    three = [*PROJECTS, {"name": "Rain Map", "stack": ["React"], "summary": "A weather map."}]
+    items = [interviewer._project_item(three, number, 6, "medium") for number in range(6)]
+    names = [
+        next(str(p["name"]) for p in three if str(p["name"]) in item["text"]) for item in items
+    ]
+    assert names == ["Campus Cart"] * 2 + ["Note Bot"] * 2 + ["Rain Map"] * 2
     assert len({item["text"] for item in items}) == 6
-    short = [interviewer._project_item(PROJECTS, number, 3, "medium") for number in range(3)]
-    assert all("Campus Cart" in item["text"] for item in short)
+    short = [interviewer._project_item(PROJECTS, number, 2, "medium") for number in range(2)]
+    assert ["Campus Cart" in item["text"] for item in short] == [True, False]
+
+
+def test_project_questions_never_repeat() -> None:
+    slots = [("project", "hard")] * 8
+    fitted = interviewer._fit_projects(slots, PROJECTS[:1], "sde")
+    assert [topic for topic, _ in fitted].count("project") == len(interviewer.ANGLES)
+    assert all(topic in interviewer.ROLE_TOPICS["sde"] for topic, _ in fitted[5:])
+    assert interviewer._fit_projects(slots[:2], [], "sde")[0][0] in interviewer.ROLE_TOPICS["sde"]
+    items = [interviewer._project_item(PROJECTS[:1], number, 5, "hard") for number in range(5)]
+    assert len({item["text"] for item in items}) == 5
+
+
+def test_offline_followups_do_not_repeat() -> None:
+    item = interviewer._project_item(PROJECTS, 0, 2, "medium")
+    state: Any = {"missing": "", "followups": 1}
+    first = interviewer._offline_followup(state, item)
+    state["followups"] = 2
+    second = interviewer._offline_followup(state, item)
+    assert first != second
+    state["missing"] = "indexes"
+    third = interviewer._offline_followup(state, item)
+    assert third.endswith("indexes")
+    state["exchange"] = [(third, "An answer.")]
+    assert interviewer._offline_followup(state, item) not in {third, first}
 
 
 async def test_plan_takes_new_questions(
@@ -135,6 +163,15 @@ async def test_plan_takes_new_questions(
     second = await start(db, account, [("dbms", "easy")])
     again = (await state_of(second)).values["plan"][0]
     assert again["text"] != texts[0]  # asked in the last seven days
+
+
+async def test_a_used_up_topic_borrows_from_the_role(
+    db: AsyncSession, account: Account, kb: KnowledgeFiles
+) -> None:
+    session_id = await start(db, account, [("dbms", "medium")] * 4)  # the bank has 3 on dbms
+    texts = [item["text"] for item in (await state_of(session_id)).values["plan"]]
+    assert len(set(texts)) == 4
+    assert texts[3] == "What is a deadlock?"  # os is another topic of the backend role
 
 
 async def test_without_projects_the_role_decides(

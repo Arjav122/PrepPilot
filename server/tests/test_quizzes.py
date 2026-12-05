@@ -133,7 +133,7 @@ async def test_invalid_input(client: AsyncClient, account: Account, kb: Knowledg
     bad: list[dict[str, Any]] = [
         {"topic": "project"},
         {"topic": "dbms", "count": 4},
-        {"topic": "dbms", "count": 16},
+        {"topic": "dbms", "count": 31},
         {"topic": "dbms", "mode": "exam"},
     ]
     for body in bad:

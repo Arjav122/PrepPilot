@@ -246,7 +246,7 @@ class InterviewSession(Base):
         one_of("type", "technical", "hr", "mixed", "project_deep_dive", "dsa_approach"),
         one_of("difficulty", "easy", "medium", "hard"),
         one_of("status", "active", "finished", "abandoned"),
-        between("num_questions", 1, 20),
+        between("num_questions", 1, 30),
         between("overall_score", 0, 100),
         Index(None, "user_id", "created_at"),
     )
