@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.deps import CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
+from app.deps import AI, CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
 from app.models import Resume
 from app.schemas import PageOut, ResumeOut, ResumeSummary
 from app.services import parser
@@ -13,7 +13,7 @@ from app.services import parser
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=AI)
 async def upload_resume(file: UploadFile, user: CurrentUser, db: Db) -> ResumeOut:
     """PDF or DOCX. Only the text is kept, never the file."""
     settings = get_settings()

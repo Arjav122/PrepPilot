@@ -623,3 +623,22 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
   interviews each). The API no longer needs the model at run time, though the Docker image still contains it
   so the switch works without internet. Two runs on the same day gave notes MRR 0.77 and 0.79 for the same
   hybrid setup, so differences of about 0.02 are within run-to-run noise and do not decide anything.
+
+## 57. An admin approves each account before it can use the AI
+
+- **Context:** with the real model, every interview costs money (about $0.023, `eval/results/performance.json`).
+  Anyone can sign up on the live site, and "Try demo" makes a new account per click, so a stranger could spend
+  the owner's OpenAI budget. Rate limits slow this down per account, not across many accounts.
+- **Decision:** `users.is_approved`, false for new accounts. Routes that call a model (resume and job upload,
+  matching, bullet suggestions, starting and answering interviews, practice answers) depend on
+  `require_ai_access` and answer 403 with a clear message; new quiz questions are not written for such accounts,
+  quizzes from existing questions still work. Admins pass always. Demo accounts can look around but never use
+  the AI, so the demo's daily interview limit is gone. Admins approve and remove access on the admin page.
+  Existing accounts were approved by the migration. `NEW_USERS_NEED_APPROVAL=false` turns the step off for
+  local tests and the browser journeys in CI.
+- **Alternatives:** a global daily budget for all users (one stranger could still use it up for everyone), an
+  invite code (shared codes leak, no way to stop one person), or only closing sign-up (no way for a recruiter
+  to ask for access).
+- **Consequences:** new users wait for a person, and nothing tells the admin yet that someone is waiting:
+  email from Render is not set up (`deployment.md`). The demo shows sample reports but cannot start an
+  interview; to show the real thing, the owner approves the visitor's own account.

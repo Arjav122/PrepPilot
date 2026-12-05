@@ -91,6 +91,7 @@ class UserOut(ResponseBody):
     full_name: str
     role: Literal["user", "admin"]
     is_demo: bool = Field(description="A temporary account with sample data")
+    can_use_ai: bool = Field(description="Approved by an admin, or an admin: AI features work")
     created_at: datetime
 
 
@@ -573,6 +574,21 @@ class ReviewItem(ResponseBody):
 
 class ReviewUpdate(RequestBody):
     review_status: Literal["approved", "rejected"]
+
+
+class AccountOut(ResponseBody):
+    """An account as the admin sees it when deciding about access."""
+
+    id: UUID
+    email: str
+    full_name: str
+    role: Literal["user", "admin"]
+    is_approved: bool
+    created_at: datetime
+
+
+class AccessUpdate(RequestBody):
+    is_approved: bool
 
 
 class IngestResult(ResponseBody):

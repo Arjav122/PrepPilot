@@ -177,6 +177,12 @@ Reload the site. The menu at the top right now has **Admin**. On your own comput
 docker compose exec postgres psql -U preppilot -d preppilot -c "UPDATE users SET role = 'admin' WHERE email = 'you@example.com'"
 ```
 
+**Letting people use the AI.** A new account can sign in and look around, but interviews, uploads, practice
+answers and new quiz questions wait until you approve it (decision 57). Open **Admin**, card **Access to the
+AI**: *Waiting* lists new accounts, **Approve** lets one in, and *Approved* has **Remove access**. It takes
+effect with the account's next request. Admins need no approval, and demo accounts never get it. For local
+tests without this step, put `NEW_USERS_NEED_APPROVAL=false` in your `.env`; never on Render.
+
 ## Email
 
 Password-reset emails need an SMTP provider, and Render's free tier blocks the usual ports. Options,

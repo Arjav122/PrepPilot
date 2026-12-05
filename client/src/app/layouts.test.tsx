@@ -43,3 +43,16 @@ test("no demo notice in a normal account", async () => {
   expect(screen.queryByRole("menuitem", { name: "Admin" })).not.toBeInTheDocument();
   expect(screen.queryByText(/demo with sample data/)).not.toBeInTheDocument();
 });
+
+test("a new account sees that it waits for approval", async () => {
+  fakeApi({ ...lists, "GET /users/me": () => person({ can_use_ai: false }) });
+  renderApp("/app/history");
+  expect(await screen.findByText(/waiting for approval/)).toBeInTheDocument();
+});
+
+test("an approved account sees no such notice", async () => {
+  fakeApi(lists);
+  renderApp("/app/history");
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+  expect(screen.queryByText(/waiting for approval/)).not.toBeInTheDocument();
+});

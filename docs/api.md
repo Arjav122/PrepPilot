@@ -19,7 +19,7 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 |---|---|
 | 400 | wrong current password, or a reset link that is invalid or used |
 | 401 | not logged in, or the token is invalid; refresh, then log in again |
-| 403 | logged in, but not an admin |
+| 403 | logged in, but not an admin; or an AI route for an account that is not approved yet, or a demo |
 | 404 | does not exist, or belongs to someone else |
 | 409 | conflicts with what exists: a registered email, a question that was answered, no quiz questions, an interview still at work |
 | 413 / 422 | body or file too large / not valid, or a document we cannot use |
@@ -68,6 +68,8 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | `POST /quizzes/{id}/answer` | owner | `{question_id, choice}`, choice is 0 to 3, or null when the time is over; final |
 | `POST /quizzes/{id}/retry` | owner | a new quiz with the wrong ones, in practice mode |
 | `GET /dashboard` | user | score trend, topics, this week, streak, revision list, last interviews and quizzes |
+| `GET /admin/users?status=waiting` | admin | accounts waiting for access to the AI (`approved` for the others), newest first |
+| `PATCH /admin/users/{id}` | admin | `{is_approved}`: allow or stop the AI features for one account |
 | `GET /admin/usage?days=14` | admin | calls, cost and cache hits per day, and by feature; up to 90 days |
 | `GET /admin/quiz-items?review_status=pending` | admin | quiz questions written by the AI, with answers |
 | `PATCH /admin/quiz-items/{id}` | admin | `{review_status}`: `approved` or `rejected` |

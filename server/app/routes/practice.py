@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
 from app.config import get_settings
-from app.deps import CurrentUser, Db, enforce_limit
+from app.deps import AI, CurrentUser, Db, enforce_limit
 from app.models import Question
 from app.schemas import PracticeAnswerRequest, PracticeQuestion, PracticeResult
 from app.services import practice
@@ -19,7 +19,7 @@ async def read_today(user: CurrentUser, db: Db) -> list[PracticeQuestion]:
     return await practice.today(db, user.id)
 
 
-@router.post("/{question_id}/answer")
+@router.post("/{question_id}/answer", dependencies=AI)
 async def answer(
     question_id: UUID, body: PracticeAnswerRequest, user: CurrentUser, db: Db
 ) -> PracticeResult:

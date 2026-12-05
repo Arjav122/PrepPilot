@@ -102,8 +102,10 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: client/package-lock.json
-      # Every journey signs up a new user, more than the default limit of 5 an hour allows on rerun.
+      # Every journey signs up a new user, more than the default limit of 5 an hour allows on rerun,
+      # and uses the AI (the fake provider) at once, without waiting for an admin's approval.
       - run: echo "RATE_LIMIT_REGISTER=100/hour" > .env
+      - run: echo "NEW_USERS_NEED_APPROVAL=false" >> .env
       - run: docker compose --profile redis up --build --wait --wait-timeout 180
       - run: curl --fail --silent --show-error http://127.0.0.1:8000/ready
       - run: curl --fail --silent --show-error http://127.0.0.1:5173/app/setup | grep PrepPilot

@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     max_resume_mb: int = 5
     max_audio_seconds: int = 120
     max_sessions_per_day: int = 5
-    demo_max_sessions_per_day: int = 3
+    new_users_need_approval: bool = True  # an admin approves each account before it uses the AI
     max_quiz_generations_per_day: int = 20
     reranker: Literal["local", "none"] = "none"  # it lowered recall (decisions, 56)
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"

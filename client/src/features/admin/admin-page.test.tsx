@@ -26,6 +26,7 @@ test("shows cost, calls and the share of the cache", async () => {
       interviews: 2,
     }),
     "GET /admin/quiz-items": () => page([]),
+    "GET /admin/users": () => page([]),
   });
   renderApp("/admin");
   const cache = (await screen.findByText("Cache hits")).parentElement as HTMLElement;
@@ -66,6 +67,7 @@ test("questions by the AI can be approved and rejected", async () => {
     "GET /users/me": () => person({ role: "admin" }),
     "GET /admin/usage": () => ({ days: [], features: [], users: 0, interviews: 0 }),
     "GET /admin/quiz-items": () => page(items),
+    "GET /admin/users": () => page([]),
     "PATCH /admin/quiz-items/q0": review("q0"),
     "PATCH /admin/quiz-items/q1": review("q1"),
   });
@@ -83,4 +85,35 @@ test("questions by the AI can be approved and rejected", async () => {
     { review_status: "approved" },
     { review_status: "rejected" },
   ]);
+});
+
+test("a new account gets access to the AI", async () => {
+  const user = userEvent.setup();
+  const ravi = {
+    id: "u2",
+    email: "ravi@example.com",
+    full_name: "Ravi Kumar",
+    role: "user",
+    is_approved: false,
+    created_at: "2026-12-05T09:00:00Z",
+  };
+  let waiting = [ravi];
+  const calls = fakeApi({
+    "GET /users/me": () => person({ role: "admin" }),
+    "GET /admin/usage": () => ({ days: [], features: [], users: 0, interviews: 0 }),
+    "GET /admin/quiz-items": () => page([]),
+    "GET /admin/users": () => page(waiting),
+    "PATCH /admin/users/u2": () => {
+      waiting = [];
+      return { ...ravi, is_approved: true };
+    },
+  });
+  renderApp("/admin");
+  const row = await screen.findByRole("listitem", { name: "ravi@example.com" });
+  expect(row).toHaveTextContent("Ravi Kumar");
+  await user.click(within(row).getByRole("button", { name: "Approve" }));
+  expect(await screen.findByText("Nobody is waiting.")).toBeInTheDocument();
+  expect(calls.find((call) => call.route === "PATCH /admin/users/u2")?.body).toEqual({
+    is_approved: true,
+  });
 });
