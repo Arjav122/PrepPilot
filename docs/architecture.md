@@ -209,3 +209,37 @@ flowchart LR
 | `services/quizzes.py` | quizzes: choosing, checking answers, writing new questions |
 | `services/demo.py` | accounts with sample data for visitors |
 | `services/mail.py` | password-reset email |
+
+## Starting on a small host
+
+`uvicorn` imports `app.main`, then the lifespan migrates the database, builds the Qdrant client and the
+dummy password hash, and starts a background thread that loads the search models and the libraries used
+only by uploads and real model calls. Requests are served after the migration, not after the background
+thread. Why, and the measured times: `decisions.md`, 55.
+
+## Security review (Phase 7, 2026-12-05)
+
+Every item of the system design list in the brief, where it lives, and the test that holds it. Checked on
+the live API too: a preflight from another site gets no CORS header, an unknown field gets a 422, a 13 MB
+body gets a 413, and the security headers are present. `pip-audit` and `npm audit` found no known
+vulnerabilities in the locked dependencies.
+
+| Item | Where | Held by |
+|---|---|---|
+| argon2id, dummy hash for unknown emails, one message for every login failure | `security.py` | `test_auth.py`: `test_password_is_stored_as_argon2id`, `test_unknown_email_still_checks_a_password`, `test_every_login_failure_looks_the_same` |
+| Access JWT: pinned algorithm, required claims, types not interchangeable | `security.py` | `test_bad_tokens_are_rejected` (none, HS512, other key, expired, missing claims), `test_token_types_are_not_interchangeable` |
+| Single-use refresh tokens, reuse ends every session, logout revokes | `security.py` | `test_reusing_a_refresh_token_ends_every_session`, `test_two_refreshes_at_once_cannot_both_win`, `test_logout_revokes_the_refresh_token` |
+| Reset links: hashed, single use, 30 minutes, no account enumeration | `security.py`, `routes/auth.py` | `test_reset_password_flow`, `test_reset_token_is_stored_hashed`, `test_forgot_password_does_not_reveal_accounts` |
+| User loaded from the database on every request; admin routes; ownership | `deps.py` | `test_deactivation_works_at_once`; `test_access.py` walks every route as anonymous, another user, owner and admin, and fails for a route it does not list |
+| Rate limits with 429 and `Retry-After`, keyed by the address the proxy wrote | `deps.py` | `test_limits.py`, plus one test per limited route; `test_an_invented_address_does_not_reset_the_limit` |
+| Unknown fields rejected; resume by content, 5 MB; job 15,000 characters; recording 2 minutes | `schemas.py`, `parser.py`, `speech.py` | `test_unusable_files_get_a_clear_message`, `test_unusable_recordings`, `test_register_rejects_bad_input` |
+| Pagination: `limit` 1 to 100, `offset`, `{items, total, limit, offset}` | `deps.Page` | the list tests of each route |
+| Two answers to one question: the second gets a 409; finishing twice is harmless | `interviewer.exclusive` | `test_double_answer`, `test_finish_while_an_answer_is_scored`, `test_evaluating_twice_after_a_crash_counts_once` |
+| Model calls: timeout, retries with backoff, a clear 503 | `services/llm.py` | `test_llm.py` (a fake OpenAI server that answers 429 first) |
+| Headers, CSP, HSTS in production, body size limit, plain 500s, request id | `middleware.py` | `test_middleware.py` |
+| Production refuses the default or a short JWT secret | `config.py` | `test_production_refuses_a_weak_jwt_secret` |
+| Prompt injection: user text in tags, never followed; output by schema; scores clamped | `llm.as_data`, `evaluator.py` | `test_evaluator.py`, `test_parser.py` (answers and resumes that ask for 10/10), `test_ratings_are_clamped` |
+| No personal text in logs; recordings only in memory; export; delete everything | `middleware.py`, `speech.py`, `routes/users.py` | `test_access_log_has_no_personal_data`, `test_export_holds_my_data_and_no_secrets`, `test_every_user_owned_table_is_exported`, `test_deleting_the_account_deletes_everything` |
+
+Not in place, on purpose: the text-to-speech rate limit, because the browser speaks the questions
+(`decisions.md`, 7).
