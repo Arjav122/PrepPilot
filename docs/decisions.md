@@ -665,7 +665,7 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
 - **Context:** the owner wanted to choose 10, 20 or 30 questions. Interviews allowed at most 15 (20 in the
   database) and quizzes 5 to 15, as the brief said. The bank has eight questions per topic, so a long interview
   on one topic would run out and repeat questions.
-- **Decision:** custom interviews offer 5, 10, 20 or 30 questions (the API and the database allow 1 to 30,
+- **Decision:** custom interviews offer 3, 5, 10, 20 or 30 questions (the API and the database allow 1 to 30,
   migration 0006); quizzes offer 10, 20 or 30 (the API allows 5 to 30). A DSA round stays at 1 to 5 problems,
   and an HR round at 3, 5 or 8 questions, because the bank has eight HR questions. When the plan has used every
   question of a topic, it borrows an unused question from another topic of the role before it would repeat one.

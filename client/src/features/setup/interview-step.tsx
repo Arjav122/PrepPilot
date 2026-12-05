@@ -12,7 +12,7 @@ export const CUSTOM = "custom";
 // Problems for a DSA round; HR is limited by the eight HR questions in the bank.
 function counts(type: Choice["type"]): number[] {
   if (type === "dsa_approach") return [1, 2, 3, 5];
-  return type === "hr" ? [3, 5, 8] : [5, 10, 20, 30];
+  return type === "hr" ? [3, 5, 8] : [3, 5, 10, 20, 30];
 }
 
 export interface Choice {

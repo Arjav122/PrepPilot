@@ -269,7 +269,7 @@ Trade-offs:
 
 - [x] Project deep-dive asked only about one project and repeated questions: every project is used now, each
   angle once per project, varied offline follow-ups, and the offline reader finds every project (decision 58)
-- [x] Choice of 10, 20 or 30 questions: interviews 5/10/20/30 (HR 3/5/8, DSA 1–5 problems), quizzes 10/20/30;
+- [x] Choice of 10, 20 or 30 questions: interviews 3/5/10/20/30 (HR 3/5/8, DSA 1–5 problems), quizzes 10/20/30;
   used-up topics borrow from the role instead of repeating (decision 59, migration 0006)
 
 ## Next steps
