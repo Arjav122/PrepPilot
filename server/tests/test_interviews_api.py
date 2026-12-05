@@ -15,8 +15,17 @@ from app.config import get_settings
 from app.models import InterviewSession, Turn
 from app.services import evaluator, interviewer, llm
 from scripts.ingest import ingest
-from tests.conftest import NOTES, QUESTIONS, Account, KnowledgeFiles, _question, make_account
+from tests.conftest import (
+    NOTES,
+    QUESTIONS,
+    Account,
+    KnowledgeFiles,
+    _problem,
+    _question,
+    make_account,
+)
 from tests.documents import JOB, RESUME, pdf
+from tests.test_speech import recording
 
 API = "/api/v1/interviews"
 STRONG = (
@@ -93,7 +102,7 @@ async def test_whole_interview(client: AsyncClient, account: Account) -> None:
     short = "The point about index is an answer."
     result = (await post(client, account, f"{id_}/answer", turn_id=turn["id"], text=short)).json()
     assert result["finished"] is False
-    assert result["turn"]["scores"]["correctness"] >= 3
+    assert result["turn"]["scores"]["ratings"]["correctness"] >= 3
     assert result["turn"]["feedback"]
     assert result["turn"]["sources"][0]["number"] == 1
     assert "[1]" in result["turn"]["ideal_answer"]
@@ -145,7 +154,7 @@ async def test_preset(client: AsyncClient, account: Account) -> None:
         {},
         {"preset": "hr-round", "type": "hr"},
         {"preset": "unknown"},
-        {"type": "dsa_approach"},
+        {"type": "hr", "num_questions": 0},
         {"type": "hr", "num_questions": 50},
         {"type": "hr", "role": "astronaut"},
         {"type": "project_deep_dive"},  # without a resume
@@ -285,3 +294,57 @@ async def test_answers_are_rate_limited(
         response = await client.get(f"{API}/{id_}/stream", headers=account.headers)
         assert response.status_code == expected
     assert "Retry-After" in response.headers
+
+
+async def test_coding_problem_round(
+    client: AsyncClient, account: Account, files: KnowledgeFiles, db: AsyncSession
+) -> None:
+    """Steps of a problem, a recording replaced by typing, a spoken answer and the report.
+
+    The offline evaluator looks for cost words ("O(n²)") and edge words ("empty").
+    """
+    files.write(NOTES, [*QUESTIONS, _problem("pair", "easy"), _problem("triple", "medium")])
+    await ingest(db, folder=files.folder)
+    created = await client.post(API, json={"preset": "dsa-approach"}, headers=account.headers)
+    assert created.status_code == 201, created.text
+    id_ = created.json()["id"]
+    audio = {"file": ("answer.wav", recording(), "audio/wav")}
+
+    _, turn = (await stream(client, account, id_))[-1]
+    assert (turn["topic"], turn["question"]) == ("dsa_problems", "Solve pair.")
+    hinted = (await post(client, account, f"{id_}/hint", turn_id=turn["id"])).json()
+    assert hinted["hint"] == "A hint for pair"
+    await client.post(f"{API}/{id_}/answer-audio", files=audio, headers=account.headers)
+    idea = "The point about pair: I try every pair with two loops."  # no cost, no edge cases
+    result = (await post(client, account, f"{id_}/answer", turn_id=turn["id"], text=idea)).json()
+    assert set(result["turn"]["scores"]["ratings"]) == set(evaluator.PROBLEM_WEIGHTS)
+    assert result["turn"]["delivery"] is None  # typed after all
+
+    _, step = (await stream(client, account, id_))[-1]
+    assert step["is_followup"]
+    assert "What does your approach cost" in step["question"]
+    await client.post(f"{API}/{id_}/answer-audio", files=audio, headers=account.headers)
+    rest = "It takes O(n²) time. An empty list or a single number has no pair."
+    body = {"turn_id": step["id"], "text": rest, "mode": "voice"}
+    result = (await post(client, account, f"{id_}/answer", **body)).json()
+    scores = result["turn"]["scores"]
+    weighted = sum(
+        evaluator.PROBLEM_WEIGHTS[name] * value for name, value in scores["ratings"].items()
+    )
+    assert scores["overall"] == round(weighted - 1, 1)  # the hint of the first answer counts
+    assert result["turn"]["delivery"]["duration_s"] == 1.0
+
+    # It works, but is not the best way, so the last step asks for a better one.
+    _, better = (await stream(client, account, id_))[-1]
+    assert "Can you solve pair in one pass?" in better["question"]
+    await post(client, account, f"{id_}/skip", turn_id=better["id"])
+
+    _, second = (await stream(client, account, id_))[-1]
+    assert (second["question"], second["is_followup"]) == ("Solve triple.", False)
+    assert (await post(client, account, f"{id_}/skip", turn_id=second["id"])).json()["finished"]
+
+    report = (await client.get(f"{API}/{id_}/report", headers=account.headers)).json()["report"]
+    assert report["overall_score"] == round(scores["overall"] * 10 / 2)
+    assert set(report["ratings"]) == set(evaluator.PROBLEM_WEIGHTS)
+    assert report["topics"][0]["name"] == "Coding problems"
+    assert report["speaking"]["duration_s"] == 1.0  # only the spoken answer

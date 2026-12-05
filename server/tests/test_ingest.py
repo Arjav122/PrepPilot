@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import SessionLocal
 from app.models import KnowledgeChunk, Question, QuizItem
 from app.services import llm, vectorstore
+from app.services.evaluator import PROBLEMS
 from app.services.vectorstore import SearchError
 from scripts.ingest import (
     KNOWLEDGE,
@@ -23,7 +24,7 @@ from scripts.ingest import (
     read_questions,
     read_quizzes,
 )
-from tests.conftest import NOTES, QUESTIONS, QUIZZES, KnowledgeFiles
+from tests.conftest import NOTES, QUESTIONS, QUIZZES, KnowledgeFiles, _problem
 
 
 async def collections() -> set[str]:
@@ -230,6 +231,28 @@ def test_unknown_question_field_is_refused(tmp_path: Path) -> None:
         read_questions(file)
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {},  # no meta at all
+        {"edge_cases": ["only one"]},
+        {"approaches": _problem("pair", "easy")["meta"]["approaches"][:1]},
+        {"time": "O(n)"},  # unknown field
+    ],
+)
+def test_coding_problem_without_its_details_is_refused(
+    tmp_path: Path, change: dict[str, Any]
+) -> None:
+    problem = _problem("pair", "easy")
+    meta = {**problem["meta"], **change} if change else {}
+    file = tmp_path / "questions.json"
+    file.write_text(json.dumps([{**problem, "meta": meta}]), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        read_questions(file)
+    file.write_text(json.dumps([problem]), encoding="utf-8")
+    assert read_questions(file)[0]["meta"]["hint"] == "A hint for pair"
+
+
 def test_real_content_is_consistent() -> None:
     """The files in knowledge/ load, ids are unique, and questions and presets use known topics."""
     chunks = read_notes(KNOWLEDGE / "notes")
@@ -241,11 +264,17 @@ def test_real_content_is_consistent() -> None:
     roles = {"all", "sde", "backend", "frontend", "data_analyst", "ml_engineer"}
     assert len({chunk["id"] for chunk in chunks}) == len(chunks)
     assert len({question["id"] for question in questions}) == len(questions)
-    assert {question["topic"] for question in questions} <= topics
+    assert {question["topic"] for question in questions} <= topics | {PROBLEMS}
+    problems = [question for question in questions if question["topic"] == PROBLEMS]
+    assert Counter(question["difficulty"] for question in problems) == {
+        "easy": 6,
+        "medium": 10,
+        "hard": 4,
+    }
     assert len({quiz["id"] for quiz in quizzes}) == len({quiz["stem"] for quiz in quizzes}) == 100
     assert Counter(quiz["topic"] for quiz in quizzes) == dict.fromkeys(topics, 10)
     assert {role for question in questions for role in question["role_tags"]} <= roles
     for preset in presets:
         assert len(preset["topics"]) == len(preset["difficulties"]) == preset["num_questions"]
-        assert set(preset["topics"]) <= topics | {"project"}
+        assert set(preset["topics"]) <= topics | {"project", PROBLEMS}
         assert preset["role"] in roles

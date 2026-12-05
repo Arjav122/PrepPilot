@@ -1,11 +1,13 @@
 """The rules behind the match score. `compare` is pure, so each rule has exact numbers."""
 
+from typing import Any
 from uuid import uuid4
 
 import pytest
 
-from app.schemas import ParsedJob, ParsedResume, Project
-from app.services import matcher
+from app.models import JobDescription, Match, Resume
+from app.schemas import Bullet, ParsedJob, ParsedResume, Project, ProjectBullets
+from app.services import llm, matcher
 from app.services.matcher import IMPLIES, KNOWN_SKILLS, SYNONYMS, compare, normalise
 
 
@@ -91,3 +93,108 @@ async def test_similar_texts_are_closer() -> None:
     other = await matcher.similarity(text, "pastry chef in a hotel kitchen", uuid4())
     assert same == pytest.approx(1)
     assert other < 0.3
+
+
+# --- Resume bullets ---
+
+TEXT = """Projects
+Campus Cart - a marketplace with FastAPI and PostgreSQL
+Built the API for 1,200+ students and cut page load time by 40%."""
+CART = ParsedResume(
+    skills=["Python", "FastAPI", "PostgreSQL"],
+    projects=[
+        Project(name="Campus Cart", stack=["FastAPI", "PostgreSQL"], summary="A marketplace.")
+    ],
+    experience=[],
+    education=[],
+)
+
+
+def found(**values: Any) -> Match:
+    return Match(
+        matched_skills=["python", "postgresql"],
+        missing_skills=["kubernetes", "Terraform Cloud"],
+        **values,
+    )
+
+
+def bullet(improved: str, original: str = "") -> Bullet:
+    return Bullet(original=original, improved=improved, why="Shows the result.")
+
+
+@pytest.mark.parametrize(
+    "improved",
+    [
+        "Deployed Campus Cart on Kubernetes.",  # in our list, not in the resume
+        "Provisioned servers with terraform cloud.",  # missing for the job, not in our list
+        "Built a Java client for the API.",
+    ],
+)
+def test_bullets_with_skills_the_resume_lacks_are_dropped(improved: str) -> None:
+    assert matcher.honest(bullet(improved), TEXT, CART, found()) is None
+
+
+def test_skills_the_resume_implies_and_plain_words_are_allowed() -> None:
+    kept = "Built a REST API in Python that lets students go from search to checkout."
+    assert matcher.honest(bullet(kept), TEXT, CART, found()) is not None
+
+
+def test_numbers_not_in_the_resume_become_placeholders() -> None:
+    improved = "Served 1200 students in 3 cities, 40 percent faster, and cut costs by 25%."
+    result = matcher.honest(bullet(improved), TEXT, CART, found())
+    assert result is not None
+    assert (
+        result.improved
+        == "Served 1200 students in [X] cities, 40 percent faster, and cut costs by [X%]."
+    )
+
+
+def test_an_original_line_must_be_in_the_resume() -> None:
+    real = "Built the API for 1,200+ students and  cut page load time by 40%."
+    assert matcher.honest(bullet("Built it.", real), TEXT, CART, found()).original == real  # type: ignore[union-attr]
+    made_up = matcher.honest(bullet("Built it.", "Led a team of five."), TEXT, CART, found())
+    assert made_up is not None
+    assert made_up.original == ""
+
+
+async def test_improver_keeps_only_honest_bullets(monkeypatch: pytest.MonkeyPatch) -> None:
+    drafts = [
+        ProjectBullets(
+            project="Campus Cart",
+            bullets=[bullet("Ran it on Kubernetes."), bullet("Built the API for 500 students.")],
+        ),
+        ProjectBullets(project="Invented", bullets=[bullet("Used Kubernetes.")]),
+    ]
+
+    async def model(*args: object, **kwargs: object) -> matcher.BulletDraft:
+        return matcher.BulletDraft(projects=drafts)
+
+    monkeypatch.setattr(llm, "chat_structured", model)
+    resume = Resume(user_id=uuid4(), raw_text=TEXT, parsed=CART.model_dump())
+    job = JobDescription(title="Backend")
+    result = await matcher.improve_bullets(resume, job, found())
+    assert result == [
+        {
+            "project": "Campus Cart",
+            "bullets": [
+                {
+                    "original": "",
+                    "improved": "Built the API for [X] students.",
+                    "why": "Shows the result.",
+                }
+            ],
+        }
+    ]
+
+    drafts.pop(0)
+    with pytest.raises(llm.LLMError, match="could not write good bullets"):
+        await matcher.improve_bullets(resume, job, found())
+
+
+async def test_offline_bullets_use_only_the_resume() -> None:
+    resume = Resume(user_id=uuid4(), raw_text=TEXT, parsed=CART.model_dump())
+    result = await matcher.improve_bullets(resume, JobDescription(title="Backend"), found())
+    bullets = result[0]["bullets"]
+    assert isinstance(bullets, list)
+    assert bullets[0]["improved"] == "A marketplace, using PostgreSQL and FastAPI, for [N users]."
+    assert "[X%]" in bullets[1]["improved"]
