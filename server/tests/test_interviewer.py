@@ -143,7 +143,10 @@ def test_offline_followups_do_not_repeat() -> None:
     second = interviewer._offline_followup(state, item)
     assert first != second
     state["missing"] = "indexes"
-    assert interviewer._offline_followup(state, item).endswith("indexes")
+    third = interviewer._offline_followup(state, item)
+    assert third.endswith("indexes")
+    state["exchange"] = [(third, "An answer.")]
+    assert interviewer._offline_followup(state, item) not in {third, first}
 
 
 async def test_plan_takes_new_questions(

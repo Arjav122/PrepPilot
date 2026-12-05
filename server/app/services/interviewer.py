@@ -412,11 +412,17 @@ async def _words_of(
 
 
 def _offline_followup(state: InterviewState, item: PlanItem) -> str:
-    """Without a model: ask about the missing point, else about the angle, then for an example."""
-    if state["missing"]:
-        return f"Let's go deeper. {state['missing']}"
+    """Without a model: ask about the missing point, else about the angle, then for an example.
+
+    Never the same follow-up twice for one question.
+    """
     options = [*(item["hints"] if item["topic"] == "project" else []), *OFFLINE_FOLLOWUPS]
-    return f"Let's go deeper. {options[(state['followups'] - 1) % len(options)]}"
+    start = (state["followups"] - 1) % len(options)
+    points = [state["missing"]] if state["missing"] else []
+    points += options[start:] + options[:start]
+    questions = [f"Let's go deeper. {point}" for point in points]
+    asked = {question for question, _ in state.get("exchange", [])}
+    return next((question for question in questions if question not in asked), questions[0])
 
 
 def _ask_messages(
