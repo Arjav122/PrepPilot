@@ -2,13 +2,15 @@ import { BookOpen } from "lucide-react";
 import Markdown from "react-markdown";
 import { ScoreBar } from "@/components/ui/score";
 import type { Schemas } from "@/lib/api";
-import { sourceName } from "@/lib/format";
+import { namedRatings, sourceName } from "@/lib/format";
 import type { Turn } from "./queries";
+import { Speaking } from "./speaking";
 
 export const prose =
   "space-y-1 text-sm leading-relaxed [&_li]:pl-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5";
 
-type Rated = Pick<Turn, "scores" | "skipped" | "feedback" | "ideal_answer" | "sources">;
+type Rated = Pick<Turn, "scores" | "skipped" | "feedback" | "ideal_answer" | "sources"> &
+  Partial<Pick<Turn, "delivery">>; // practice answers are typed
 
 /** Scores, feedback, the ideal answer and the notes it cites. */
 export function Feedback({ turn }: { turn: Rated }) {
@@ -18,12 +20,12 @@ export function Feedback({ turn }: { turn: Rated }) {
     <div className="space-y-5">
       {!turn.skipped && (
         <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-          <ScoreBar label="Correctness" value={scores.correctness} max={10} />
-          <ScoreBar label="Depth" value={scores.depth} max={10} />
-          <ScoreBar label="Clarity" value={scores.clarity} max={10} />
-          <ScoreBar label="Structure" value={scores.structure} max={10} />
+          {namedRatings(scores.ratings).map(([name, label, value]) => (
+            <ScoreBar key={name} label={label} value={value} max={10} />
+          ))}
         </div>
       )}
+      {turn.delivery && <Speaking delivery={turn.delivery} title="How you spoke" />}
       {turn.feedback && (
         <div>
           <h3 className="text-sm font-medium">Feedback</h3>

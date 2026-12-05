@@ -925,6 +925,65 @@
         ]
       }
     },
+    "/api/v1/matches/{match_id}/improve-bullets": {
+      "post": {
+        "tags": [
+          "jobs and matches"
+        ],
+        "summary": "Improve Bullets",
+        "description": "Rewrites the project bullets of the resume for this job. Stored with the match.\n\nAsking again returns the same suggestions, or new ones with `again=true`.",
+        "operationId": "improve_bullets_api_v1_matches__match_id__improve_bullets_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Match Id"
+            }
+          },
+          {
+            "name": "again",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Again"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/matches/{match_id}": {
       "get": {
         "tags": [
@@ -1286,7 +1345,7 @@
           "interviews"
         ],
         "summary": "Transcribe Answer",
-        "description": "Turns a recording into text, and stores neither. Send the checked text as the answer.\n\nThe file is WAV, mono, 16 bits, 16 kHz, so its size says how long it is.",
+        "description": "Turns a recording into text, and stores neither. Send the checked text as the answer.\n\nOnly numbers about the way of speaking are kept.\n\nThe file is WAV, mono, 16 bits, 16 kHz, so its size says how long it is.",
         "operationId": "transcribe_answer_api_v1_interviews__interview_id__answer_audio_post",
         "security": [
           {
@@ -1677,6 +1736,10 @@
                     "system_design",
                     "hr"
                   ],
+                  "type": "string"
+                },
+                {
+                  "const": "dsa_problems",
                   "type": "string"
                 },
                 {
@@ -2541,6 +2604,12 @@
             "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More",
+            "description": "Adds to the last recording for this answer",
+            "default": false
           }
         },
         "type": "object",
@@ -2623,6 +2692,31 @@
         ],
         "title": "BookmarkUpdate"
       },
+      "Bullet": {
+        "properties": {
+          "original": {
+            "type": "string",
+            "title": "Original",
+            "description": "The line of the resume it replaces, empty if it is new"
+          },
+          "improved": {
+            "type": "string",
+            "title": "Improved"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "One short sentence: what is better now for this job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original",
+          "improved",
+          "why"
+        ],
+        "title": "Bullet"
+      },
       "Dashboard": {
         "properties": {
           "trend": {
@@ -2687,6 +2781,68 @@
           "to_revise"
         ],
         "title": "Dashboard"
+      },
+      "Delivery": {
+        "properties": {
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S",
+            "description": "From the first to the last sound"
+          },
+          "longest_pause_s": {
+            "type": "number",
+            "title": "Longest Pause S"
+          },
+          "words_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words Per Minute",
+            "description": "Empty without a real transcript"
+          },
+          "fillers_per_minute": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fillers Per Minute"
+          },
+          "fillers": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Fillers",
+            "description": "How often each was said, most frequent first"
+          },
+          "tips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tips"
+          }
+        },
+        "type": "object",
+        "required": [
+          "duration_s",
+          "longest_pause_s",
+          "words_per_minute",
+          "fillers_per_minute",
+          "fillers",
+          "tips"
+        ],
+        "title": "Delivery",
+        "description": "How something was spoken."
       },
       "Education": {
         "properties": {
@@ -2844,7 +3000,8 @@
                   "technical",
                   "hr",
                   "mixed",
-                  "project_deep_dive"
+                  "project_deep_dive",
+                  "dsa_approach"
                 ]
               },
               {
@@ -2878,7 +3035,7 @@
           "num_questions": {
             "type": "integer",
             "maximum": 15.0,
-            "minimum": 3.0,
+            "minimum": 1.0,
             "title": "Num Questions",
             "default": 6
           },
@@ -3353,6 +3510,21 @@
             "type": "string",
             "title": "Summary"
           },
+          "bullet_suggestions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProjectBullets"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bullet Suggestions",
+            "description": "Empty until /matches/{id}/improve-bullets is called"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -3368,6 +3540,7 @@
           "matched_skills",
           "missing_skills",
           "summary",
+          "bullet_suggestions",
           "created_at"
         ],
         "title": "MatchOut"
@@ -3774,7 +3947,8 @@
               "technical",
               "hr",
               "mixed",
-              "project_deep_dive"
+              "project_deep_dive",
+              "dsa_approach"
             ],
             "title": "Type"
           },
@@ -3832,6 +4006,27 @@
           "summary"
         ],
         "title": "Project"
+      },
+      "ProjectBullets": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "bullets": {
+            "items": {
+              "$ref": "#/components/schemas/Bullet"
+            },
+            "type": "array",
+            "title": "Bullets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "bullets"
+        ],
+        "title": "ProjectBullets"
       },
       "QuestionDetail": {
         "properties": {
@@ -4403,7 +4598,18 @@
             },
             "type": "object",
             "title": "Ratings",
-            "description": "Means from 1 to 10 of the four ratings"
+            "description": "Means from 1 to 10 of each rating"
+          },
+          "speaking": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Delivery"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of all spoken answers together"
           },
           "topics": {
             "items": {
@@ -4639,36 +4845,25 @@
       },
       "Scores": {
         "properties": {
-          "correctness": {
-            "type": "number",
-            "title": "Correctness"
-          },
-          "depth": {
-            "type": "number",
-            "title": "Depth"
-          },
-          "clarity": {
-            "type": "number",
-            "title": "Clarity"
-          },
-          "structure": {
-            "type": "number",
-            "title": "Structure"
-          },
           "overall": {
             "type": "number",
             "title": "Overall"
+          },
+          "ratings": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Ratings"
           }
         },
         "type": "object",
         "required": [
-          "correctness",
-          "depth",
-          "clarity",
-          "structure",
-          "overall"
+          "overall",
+          "ratings"
         ],
-        "title": "Scores"
+        "title": "Scores",
+        "description": "Coding problems are rated by other things than questions, so the names differ."
       },
       "SourceOut": {
         "properties": {
@@ -4753,15 +4948,15 @@
             "title": "Text",
             "description": "Let the user check it, then send it as the answer"
           },
-          "duration_s": {
-            "type": "number",
-            "title": "Duration S"
+          "delivery": {
+            "$ref": "#/components/schemas/Delivery",
+            "description": "Of all recordings for this answer"
           }
         },
         "type": "object",
         "required": [
           "text",
-          "duration_s"
+          "delivery"
         ],
         "title": "Transcript"
       },
@@ -4896,6 +5091,17 @@
             "title": "Number",
             "description": "Position in the interview. A follow-up shares it"
           },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Delivery"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for spoken answers"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/SourceOut"
@@ -4921,6 +5127,7 @@
           "feedback",
           "ideal_answer",
           "number",
+          "delivery",
           "sources"
         ],
         "title": "TurnOut"

@@ -3,9 +3,11 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
+import type { Schemas } from "@/lib/api";
 import type { AnswerMode } from "./answer-mode";
 import { Microphone } from "./microphone";
 import type { Turn, useInterviewActions } from "./queries";
+import { Speaking } from "./speaking";
 import { useRecorder } from "./use-recorder";
 
 const MAX_LENGTH = 5000;
@@ -25,18 +27,24 @@ export function AnswerForm({ turn, mode, actions, onRecord }: Props) {
   const [text, setText] = useState(() => sessionStorage.getItem(draftKey) ?? "");
   const [spoken, setSpoken] = useState(false);
   const [checking, setChecking] = useState(text !== ""); // there was something to check
+  const [delivery, setDelivery] = useState<Schemas["Delivery"] | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const adding = useRef(false); // the new recording continues the spoken answer
 
   const { mutate: sendRecording } = transcribe;
   const onRecording = useCallback(
     (wav: Blob) =>
-      sendRecording(wav, {
-        onSuccess: (transcript) => {
-          setText((old) => `${old.trim()} ${transcript.text}`.trim().slice(0, MAX_LENGTH));
-          setSpoken(true);
-          setChecking(true);
+      sendRecording(
+        { wav, more: adding.current },
+        {
+          onSuccess: (transcript) => {
+            setText((old) => `${old.trim()} ${transcript.text}`.trim().slice(0, MAX_LENGTH));
+            setSpoken(true);
+            setChecking(true);
+            setDelivery(transcript.delivery);
+          },
         },
-      }),
+      ),
     [sendRecording],
   );
   const recorder = useRecorder(onRecording);
@@ -87,6 +95,7 @@ export function AnswerForm({ turn, mode, actions, onRecord }: Props) {
           onStart={() => {
             reset();
             onRecord();
+            adding.current = spoken && text.trim() !== "";
             void recorder.start();
           }}
         />
@@ -108,6 +117,7 @@ export function AnswerForm({ turn, mode, actions, onRecord }: Props) {
           onKeyDown={onKeyDown}
         />
       )}
+      {spoken && delivery && <Speaking delivery={delivery} title="How you spoke so far" />}
       {error && <ErrorState error={error} />}
       <div className="flex flex-wrap items-center gap-2">
         {typing && (

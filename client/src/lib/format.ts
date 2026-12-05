@@ -12,6 +12,7 @@ export const TYPE_NAMES: Record<string, string> = {
   hr: "HR",
   mixed: "Mixed",
   project_deep_dive: "Project deep-dive",
+  dsa_approach: "DSA approach",
 };
 
 export const ROLE_NAMES: Record<string, string> = {
@@ -34,10 +35,35 @@ const TOPIC_NAMES: Record<string, string> = {
   system_design: "System design",
   hr: "HR and behavioural",
   project: "Your projects",
+  dsa_problems: "Coding problems",
 };
 
 /** Topics with notes, questions and quizzes. */
-export const TOPICS = Object.keys(TOPIC_NAMES).filter((topic) => topic !== "project");
+export const TOPICS = Object.keys(TOPIC_NAMES).filter(
+  (topic) => topic !== "project" && topic !== "dsa_problems",
+);
+
+/** The question bank has coding problems, too. They have no notes or quizzes. */
+export const BANK_TOPICS = [...TOPICS, "dsa_problems"];
+
+/** Questions and coding problems are rated by different things. */
+export const RATING_NAMES: Record<string, string> = {
+  correctness: "Correctness",
+  depth: "Depth",
+  clarity: "Clarity",
+  structure: "Structure",
+  approach: "Approach",
+  complexity: "Time and space",
+  edge_cases: "Edge cases",
+  communication: "Communication",
+};
+
+/** The ratings in a fixed order, with their names. */
+export function namedRatings(ratings: Record<string, number>): [string, string, number][] {
+  return Object.entries(RATING_NAMES)
+    .filter(([name]) => name in ratings)
+    .map(([name, label]) => [name, label, ratings[name] ?? 0]);
+}
 
 export function topicName(topic: string): string {
   return TOPIC_NAMES[topic] ?? topic;

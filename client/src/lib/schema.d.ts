@@ -338,6 +338,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/matches/{match_id}/improve-bullets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Improve Bullets
+         * @description Rewrites the project bullets of the resume for this job. Stored with the match.
+         *
+         *     Asking again returns the same suggestions, or new ones with `again=true`.
+         */
+        post: operations["improve_bullets_api_v1_matches__match_id__improve_bullets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/matches/{match_id}": {
         parameters: {
             query?: never;
@@ -466,6 +488,8 @@ export interface paths {
         /**
          * Transcribe Answer
          * @description Turns a recording into text, and stores neither. Send the checked text as the answer.
+         *
+         *     Only numbers about the way of speaking are kept.
          *
          *     The file is WAV, mono, 16 bits, 16 kHz, so its size says how long it is.
          */
@@ -872,6 +896,12 @@ export interface components {
              * Format: binary
              */
             file: string;
+            /**
+             * More
+             * @description Adds to the last recording for this answer
+             * @default false
+             */
+            more: boolean;
         };
         /** Body_upload_resume_api_v1_resumes_post */
         Body_upload_resume_api_v1_resumes_post: {
@@ -900,6 +930,21 @@ export interface components {
             status: "to_revise" | "done";
             /** Note */
             note?: string | null;
+        };
+        /** Bullet */
+        Bullet: {
+            /**
+             * Original
+             * @description The line of the resume it replaces, empty if it is new
+             */
+            original: string;
+            /** Improved */
+            improved: string;
+            /**
+             * Why
+             * @description One short sentence: what is better now for this job
+             */
+            why: string;
         };
         /** Dashboard */
         Dashboard: {
@@ -934,6 +979,35 @@ export interface components {
              * @description Questions on the revision list
              */
             to_revise: number;
+        };
+        /**
+         * Delivery
+         * @description How something was spoken.
+         */
+        Delivery: {
+            /**
+             * Duration S
+             * @description From the first to the last sound
+             */
+            duration_s: number;
+            /** Longest Pause S */
+            longest_pause_s: number;
+            /**
+             * Words Per Minute
+             * @description Empty without a real transcript
+             */
+            words_per_minute: number | null;
+            /** Fillers Per Minute */
+            fillers_per_minute: number | null;
+            /**
+             * Fillers
+             * @description How often each was said, most frequent first
+             */
+            fillers: {
+                [key: string]: number;
+            };
+            /** Tips */
+            tips: string[];
         };
         /** Education */
         Education: {
@@ -1012,7 +1086,7 @@ export interface components {
              */
             preset?: string | null;
             /** Type */
-            type?: ("technical" | "hr" | "mixed" | "project_deep_dive") | null;
+            type?: ("technical" | "hr" | "mixed" | "project_deep_dive" | "dsa_approach") | null;
             /**
              * Role
              * @default sde
@@ -1223,6 +1297,11 @@ export interface components {
             /** Summary */
             summary: string;
             /**
+             * Bullet Suggestions
+             * @description Empty until /matches/{id}/improve-bullets is called
+             */
+            bullet_suggestions: components["schemas"]["ProjectBullets"][] | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -1371,7 +1450,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "technical" | "hr" | "mixed" | "project_deep_dive";
+            type: "technical" | "hr" | "mixed" | "project_deep_dive" | "dsa_approach";
             /**
              * Role
              * @enum {string}
@@ -1394,6 +1473,13 @@ export interface components {
              * @description What it does and what the candidate did, 1-2 sentences
              */
             summary: string;
+        };
+        /** ProjectBullets */
+        ProjectBullets: {
+            /** Project */
+            project: string;
+            /** Bullets */
+            bullets: components["schemas"]["Bullet"][];
         };
         /** QuestionDetail */
         QuestionDetail: {
@@ -1623,11 +1709,13 @@ export interface components {
             hints_used: number;
             /**
              * Ratings
-             * @description Means from 1 to 10 of the four ratings
+             * @description Means from 1 to 10 of each rating
              */
             ratings: {
                 [key: string]: number;
             };
+            /** @description Of all spoken answers together */
+            speaking?: components["schemas"]["Delivery"] | null;
             /** Topics */
             topics: components["schemas"]["TopicScore"][];
             /** Strengths */
@@ -1721,18 +1809,17 @@ export interface components {
              */
             review_status: "approved" | "rejected";
         };
-        /** Scores */
+        /**
+         * Scores
+         * @description Coding problems are rated by other things than questions, so the names differ.
+         */
         Scores: {
-            /** Correctness */
-            correctness: number;
-            /** Depth */
-            depth: number;
-            /** Clarity */
-            clarity: number;
-            /** Structure */
-            structure: number;
             /** Overall */
             overall: number;
+            /** Ratings */
+            ratings: {
+                [key: string]: number;
+            };
         };
         /** SourceOut */
         SourceOut: {
@@ -1777,8 +1864,8 @@ export interface components {
              * @description Let the user check it, then send it as the answer
              */
             text: string;
-            /** Duration S */
-            duration_s: number;
+            /** @description Of all recordings for this answer */
+            delivery: components["schemas"]["Delivery"];
         };
         /** TrendPoint */
         TrendPoint: {
@@ -1832,6 +1919,8 @@ export interface components {
              * @description Position in the interview. A follow-up shares it
              */
             number: number;
+            /** @description Only for spoken answers */
+            delivery: components["schemas"]["Delivery"] | null;
             /**
              * Sources
              * @description Empty until the question is answered
@@ -2634,6 +2723,39 @@ export interface operations {
             };
         };
     };
+    improve_bullets_api_v1_matches__match_id__improve_bullets_post: {
+        parameters: {
+            query?: {
+                again?: boolean;
+            };
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_match_api_v1_matches__match_id__get: {
         parameters: {
             query?: never;
@@ -3072,7 +3194,7 @@ export interface operations {
     list_questions_api_v1_questions_get: {
         parameters: {
             query?: {
-                topic?: ("dsa" | "dbms" | "os" | "cn" | "oop" | "python" | "javascript_web" | "ml_basics" | "system_design" | "hr") | null;
+                topic?: ("dsa" | "dbms" | "os" | "cn" | "oop" | "python" | "javascript_web" | "ml_basics" | "system_design" | "hr") | "dsa_problems" | null;
                 role?: ("sde" | "backend" | "frontend" | "data_analyst" | "ml_engineer") | null;
                 difficulty?: ("easy" | "medium" | "hard") | null;
                 importance?: ("high" | "medium" | "low") | null;

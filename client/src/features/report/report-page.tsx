@@ -6,10 +6,16 @@ import { ScoreBar, ScoreRing } from "@/components/ui/score";
 import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { Feedback } from "@/features/interview/feedback";
 import { reportQuery, type Turn } from "@/features/interview/queries";
+import { Speaking } from "@/features/interview/speaking";
 import type { Schemas } from "@/lib/api";
-import { formatDate, ROLE_NAMES, scoreTone, topicName, TYPE_NAMES } from "@/lib/format";
-
-const RATINGS = ["correctness", "depth", "clarity", "structure"];
+import {
+  formatDate,
+  namedRatings,
+  ROLE_NAMES,
+  scoreTone,
+  topicName,
+  TYPE_NAMES,
+} from "@/lib/format";
 
 export function Component() {
   const { id = "" } = useParams();
@@ -41,6 +47,15 @@ export function Component() {
       </header>
 
       <Summary report={report} />
+
+      {report.speaking && (
+        <Speaking
+          delivery={report.speaking}
+          title="How you spoke in your recorded answers"
+          heading="h2"
+          className="bg-background p-5 sm:p-6"
+        />
+      )}
 
       {report.topics.length > 0 && (
         <Card aria-labelledby="topics">
@@ -89,13 +104,8 @@ function Summary({ report }: { report: Schemas["Report"] }) {
         </p>
       </div>
       <div className="space-y-4">
-        {RATINGS.filter((name) => name in report.ratings).map((name) => (
-          <ScoreBar
-            key={name}
-            label={name.charAt(0).toUpperCase() + name.slice(1)}
-            value={report.ratings[name] ?? 0}
-            max={10}
-          />
+        {namedRatings(report.ratings).map(([name, label, value]) => (
+          <ScoreBar key={name} label={label} value={value} max={10} />
         ))}
       </div>
       <div className="space-y-4 text-sm">
