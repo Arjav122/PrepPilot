@@ -319,8 +319,13 @@ async def ask(state: InterviewState, writer: StreamWriter) -> InterviewState:
         if existing is not None:
             return {"turns": [str(existing.id)], "source_ids": source_ids}
         if state["followups"] == 0:
+            # A coding problem is about algorithms, whatever words its story uses.
             chunks = await retriever.search_chunks(
-                db, f"{item['text']}\n{item['about']}", k=SOURCES_PER_QUESTION, user_id=user_id
+                db,
+                f"{item['text']}\n{item['about']}",
+                topic="dsa" if item["topic"] == PROBLEMS else None,
+                k=SOURCES_PER_QUESTION,
+                user_id=user_id,
             )
             source_ids = [str(chunk.id) for chunk in chunks]
         earlier = select(Turn.question).where(Turn.session_id == session_id).order_by(Turn.index)

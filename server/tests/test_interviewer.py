@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal
-from app.models import InterviewSession, Question, TopicMastery, Turn
+from app.models import InterviewSession, KnowledgeChunk, Question, TopicMastery, Turn
 from app.services import evaluator, interviewer, llm
 from app.services.evaluator import Evaluation
 from app.services.interviewer import Conflict
@@ -427,7 +427,9 @@ PROBLEM = {"approach": 7, "complexity": 3, "edge_cases": 3, "communication": 6, 
 
 @pytest.fixture
 async def problems(files: KnowledgeFiles, db: AsyncSession) -> KnowledgeFiles:
-    files.write(NOTES, [*QUESTIONS, _problem("pair", "easy"), _problem("triple", "medium")])
+    dsa = "# DSA\n\n## Hash maps\n\nA hash map finds a value by its key in constant time.\n"
+    notes = {**NOTES, "dsa.md": dsa}
+    files.write(notes, [*QUESTIONS, _problem("pair", "easy"), _problem("triple", "medium")])
     await ingest(db, folder=files.folder)
     return files
 
@@ -464,6 +466,8 @@ async def test_a_coding_problem_asks_each_missing_step_in_order(
         await interviewer.reply(session_id, turns[-1].id, "answer", "My idea.")
 
     assert turns[0].question == "Solve pair."  # word for word, without the model
+    notes = select(KnowledgeChunk.topic).where(KnowledgeChunk.id.in_(turns[0].source_ids))
+    assert set(await db.scalars(notes)) == {"dsa"}  # not the notes of other topics
     assert "What does your approach cost" in turns[1].question
     assert "Which inputs could break it" in turns[2].question
     assert "Can you solve pair in one pass?" in turns[3].question
