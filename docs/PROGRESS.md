@@ -265,6 +265,13 @@ Trade-offs:
 - **The live site stays on the fake provider.** Switching costs money per interview, which is the owner's
   call; approval (decision 57) makes it safe to switch.
 
+## After v1.0.0: owner feedback
+
+- [x] Project deep-dive asked only about one project and repeated questions: every project is used now, each
+  angle once per project, varied offline follow-ups, and the offline reader finds every project (decision 58)
+- [x] Choice of 10, 20 or 30 questions: interviews 5/10/20/30 (HR 3/5/8, DSA 1–5 problems), quizzes 10/20/30;
+  used-up topics borrow from the role instead of repeating (decision 59, migration 0006)
+
 ## Next steps
 
 1. **Owner:** mark the 30 answers (marking page), then `uv run python ../eval/run_eval.py scoring --marks-only`
