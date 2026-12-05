@@ -45,7 +45,11 @@ test("the newest resume and job are chosen, with their match", async () => {
   expect(screen.getByText("Kafka")).toBeInTheDocument();
 
   await user.click(await screen.findByRole("radio", { name: /Your own mix/ }));
+  const options = () =>
+    Array.from(screen.getByLabelText("Questions").querySelectorAll("option"), (o) => o.text);
+  expect(options()).toEqual(["5", "10", "20", "30"]);
   await user.selectOptions(screen.getByLabelText("Type"), "HR");
+  expect(options()).toEqual(["3", "5", "8"]); // the bank has eight HR questions
   await user.click(screen.getByRole("button", { name: "Start the interview" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/app/interview/i1"));
   expect(calls.find((call) => call.route === "POST /interviews")?.body).toEqual({

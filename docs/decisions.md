@@ -643,6 +643,39 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
   email from Render is not set up (`deployment.md`). The demo shows sample reports but cannot start an
   interview; to show the real thing, the owner approves the visitor's own account.
 
+## 58. A project deep-dive asks about every project, and never the same angle twice
+
+- **Context:** the brief planned a deep-dive around one or two projects. Trying it on the live site, the owner
+  got only one project and questions that came back: the offline resume reader kept only the first project,
+  the plan used one project for up to three questions and two at most, a project with more than five
+  questions went through the five angles again, and the offline follow-up was always the same sentence.
+- **Decision:** at the owner's request, the interview uses every project on the resume, one after the other,
+  with the questions shared out evenly. Each project has at most one question per angle (five); further
+  question slots get the topics of the role, as when the resume has no projects. Projects start at different
+  angles, so mixed interviews with one question per project do not all ask about design choices. The offline
+  reader finds every project under "Projects" (a name line, then bullets or one line of summary), and the
+  offline follow-up asks about the angle's hint, then for an example or a measurement.
+- **Alternatives:** keep two projects and only stop the repeats (not what the owner asked for), or let the model
+  invent more angles (costs a call and cannot be tested with the fake provider).
+- **Consequences:** with many projects and few questions, each project gets one or two questions and less
+  depth. The offline reader is still a rough heuristic; the real model reads projects from any layout.
+
+## 59. Longer interviews and quizzes: 10, 20 or 30 questions
+
+- **Context:** the owner wanted to choose 10, 20 or 30 questions. Interviews allowed at most 15 (20 in the
+  database) and quizzes 5 to 15, as the brief said. The bank has eight questions per topic, so a long interview
+  on one topic would run out and repeat questions.
+- **Decision:** custom interviews offer 5, 10, 20 or 30 questions (the API and the database allow 1 to 30,
+  migration 0006); quizzes offer 10, 20 or 30 (the API allows 5 to 30). A DSA round stays at 1 to 5 problems,
+  and an HR round at 3, 5 or 8 questions, because the bank has eight HR questions. When the plan has used every
+  question of a topic, it borrows an unused question from another topic of the role before it would repeat one.
+- **Alternatives:** write more questions for the bank first (better, but needs the owner's review of new
+  content), or allow repeats in long interviews (what the owner complained about).
+- **Consequences:** with the real model, cost grows with the number of questions, so a 30-question interview
+  costs roughly five times a 6-question one, follow-ups on top. A timed quiz gives 30 to 45 seconds per
+  question, so 30 questions take up to about 23 minutes. More bank questions would keep long interviews closer
+  to their topics.
+
 ## Scalability notes: what breaks at 10x and 100x users
 
 Documented, not built: today one free instance is enough. Numbers in brackets are today's settings.

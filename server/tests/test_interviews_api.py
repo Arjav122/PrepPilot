@@ -155,7 +155,7 @@ async def test_preset(client: AsyncClient, account: Account) -> None:
         {"preset": "hr-round", "type": "hr"},
         {"preset": "unknown"},
         {"type": "hr", "num_questions": 0},
-        {"type": "hr", "num_questions": 50},
+        {"type": "hr", "num_questions": 31},
         {"type": "hr", "role": "astronaut"},
         {"type": "project_deep_dive"},  # without a resume
     ],

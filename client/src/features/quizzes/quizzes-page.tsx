@@ -39,7 +39,7 @@ function NewQuiz() {
   const [choice, setChoice] = useState<Choice>(() => ({
     topic: (TOPICS.find((topic) => topic === params.get("topic")) ?? "dsa") as Choice["topic"],
     difficulty: "mixed",
-    count: 5,
+    count: 10,
     mode: "practice",
   }));
   const set = (change: Partial<Choice>) => setChoice({ ...choice, ...change });
@@ -104,7 +104,7 @@ function NewQuiz() {
                 value={choice.count}
                 onChange={(event) => set({ count: Number(event.target.value) })}
               >
-                {[5, 10, 15].map((count) => (
+                {[10, 20, 30].map((count) => (
                   <option key={count}>{count}</option>
                 ))}
               </Select>

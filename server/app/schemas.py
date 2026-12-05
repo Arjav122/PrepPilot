@@ -239,7 +239,7 @@ class InterviewCreate(RequestBody):
     type: InterviewType | None = None
     role: Role = "sde"
     difficulty: Difficulty = "medium"
-    num_questions: int = Field(6, ge=1, le=15)
+    num_questions: int = Field(6, ge=1, le=30)
     resume_id: UUID | None = None
     jd_id: UUID | None = None
 
@@ -452,7 +452,7 @@ QuizMode = Literal["practice", "timed"]
 class QuizCreate(RequestBody):
     topic: Topic
     difficulty: Difficulty | Literal["mixed"] = "mixed"
-    count: int = Field(5, ge=5, le=15)
+    count: int = Field(5, ge=5, le=30)
     mode: QuizMode = "practice"
 
 

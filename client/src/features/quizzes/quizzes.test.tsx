@@ -150,12 +150,12 @@ test("starts a quiz from the chosen topic", async () => {
   });
   const router = renderApp("/app/quizzes?topic=os");
   expect(await screen.findByText("No quizzes yet")).toBeInTheDocument();
-  await user.selectOptions(screen.getByRole("combobox", { name: "Questions" }), "10");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Questions" }), "30");
   await user.click(screen.getByRole("radio", { name: /Timed/ }));
   await user.click(screen.getByRole("button", { name: "Start the quiz" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/app/quizzes/z1"));
   const sent = calls.find((call) => call.route === "POST /quizzes");
-  expect(sent?.body).toEqual({ topic: "os", difficulty: "mixed", count: 10, mode: "timed" });
+  expect(sent?.body).toEqual({ topic: "os", difficulty: "mixed", count: 30, mode: "timed" });
 });
 
 test("repeats the wrong answers in a new quiz", async () => {
