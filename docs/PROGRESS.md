@@ -14,8 +14,8 @@ Read this first in every session, after `CLAUDE.md`.
 | 6.5 | Important questions, quizzes | Done, `v0.6.5` |
 | 6.6 | DSA round, speaking analytics, resume bullets | Done, `v0.6.6` |
 | 7 | Hardening, e2e | Done, `v0.7.0` |
-| 8 | Evaluation | In progress |
-| 9 | Production deployment, polish | Not started |
+| 8 | Evaluation | Done, `v0.8.0`; then sign-up approval (#64) |
+| 9 | Production deployment, polish | In progress |
 
 ## Phase 0: Foundation
 
@@ -225,7 +225,7 @@ Trade-offs:
 - [x] 20 generated quiz questions reviewed by an AI (20 correct, one weak distractor), labelled as such; the owner's own check is still open
 - [x] **Owner decided:** reranker off by default, because it lowered recall and added over a second per search (decision 56); retrieval and interviews measured again without it, total cost of the phase $0.62
 - [x] Results tables in the README and the docs (#62)
-- [ ] Study guide, PR with green CI
+- [x] Study guide, PR with green CI, merged and tagged `v0.8.0` (#63)
 
 Trade-offs:
 
@@ -240,11 +240,38 @@ Trade-offs:
 - **Performance and cost** come from `usage_logs`, which already records tokens, cost and latency of every
   call, so the script reads them rather than timing calls a second time.
 
+## Sign-up approval (after Phase 8)
+
+- [x] New accounts look around, AI routes answer 403 until an admin approves them; demo accounts never use the
+  AI; admin page card "Access to the AI"; migration approves existing accounts (decision 57, #64)
+- [x] Checked: server and client tests, the journeys, migration on the local database, the gate with approval on
+- [ ] **Owner:** on the live site, sign up a test account, check it is blocked, approve it on the admin page
+
+## Phase 9: Production deployment, polish
+
+- [x] README in the brief's order: demo GIF, pitch, live link, features, highlights, architecture, results,
+  stack, quick start, screenshots, structure, decisions, testing, limitations, future work (#65)
+- [x] Demo GIF from a local run with the fake provider, labelled as such (`docs/assets/demo.gif`)
+- [x] `docs/INTERVIEW_GUIDE.md`, scalability notes in `decisions.md` (they were missing), study guide
+- [x] Live deploy of everything up to the approval feature; error pages and per-visitor demo exist since Phase 5/6
+- [ ] Release `v1.0.0`, resume bullets from measured numbers only (#66)
+- [ ] **Owner decides:** switch the live site to the real model (`deployment.md`, step 8): set a monthly limit at
+  OpenAI first, then approve the accounts that may use it
+
+Trade-offs:
+
+- **A GIF made of screenshots, not a screen recording.** No recorder or ffmpeg on this machine; Playwright
+  takes the screenshots of a real journey and Pillow joins them. Small (about 250 KB) and reproducible.
+- **The live site stays on the fake provider.** Switching costs money per interview, which is the owner's
+  call; approval (decision 57) makes it safe to switch.
+
 ## Next steps
 
-1. Phase 8: see the list above.
-2. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
-   interview, so set a monthly limit at OpenAI first.
+1. **Owner:** mark the 30 answers (marking page), then `uv run python ../eval/run_eval.py scoring --marks-only`
+   and update the README line on agreement.
+2. **Owner:** check the 20 sampled quiz questions yourself (`my_verdict` in `eval/results/quiz.json`).
+3. **Owner decides:** the real model on the live site (above).
+4. **Owner:** `RERANKER=none` in your own `.env`.
 
 ## Remember for later phases
 
@@ -257,8 +284,10 @@ Trade-offs:
   qdrant-client, LangGraph and SQLAlchemy. The real fix is a host that does not sleep (`deployment.md`).
 - **Render's full wake-up after sleep has not been timed since Phase 7.** Before it, a wake-up spent 33 s
   importing after the migration (logs of 2026-12-05, 1:44 PM).
-- **The browser journeys need a restart between local runs**, because each run signs up four users and the
-  limit is five an hour from one address.
+- **The browser journeys need two lines in `.env`** locally: `NEW_USERS_NEED_APPROVAL=false` and
+  `RATE_LIMIT_REGISTER=100/hour`, because each run signs up four users that use the AI at once.
+- **Qdrant Cloud's free cluster** is suspended after a week without use and deleted after four; rebuild with
+  `scripts/ingest.py` if that happens.
 - **The API does not run directly on Windows**, because psycopg's async mode does not support the
   event loop uvicorn uses there. Run it in Docker. The tests do run on Windows.
 
