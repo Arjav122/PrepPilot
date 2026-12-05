@@ -219,7 +219,7 @@ Trade-offs:
 
 - [x] 30 answers of mixed quality in `eval/answers_labeled.json`, and a marking page for the owner (#59)
 - [ ] **Owner** marks the 30 answers (1 to 10)
-- [ ] `eval/run_eval.py` with one part per section of the brief, tested with the fake provider (#60)
+- [x] `eval/run_eval.py` with parts retrieval, scoring, interviews (speed, cost, cache) and quiz, tested with the fake provider; metric functions unit-tested (#60)
 - [ ] **Owner** allows the paid runs, after a cost estimate
 - [ ] Every part run with the real model, results in `eval/results/` (#61)
 - [ ] Results tables in the README and the docs, follow-up limits checked against the scores (#62)
