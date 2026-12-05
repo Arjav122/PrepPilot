@@ -167,6 +167,10 @@ After editing the files, run `docker compose up --build` first, because they are
 |---|---|
 | ![An answered question with explanation and note](docs/assets/quiz.png) | ![A revealed answer with key points and notes](docs/assets/questions.png) |
 
+| Interview report | DSA round report |
+|---|---|
+| ![Score ring, rubric bars, next steps and every question](docs/assets/report.png) | ![DSA rubric, speaking summary and follow-ups](docs/assets/dsa-report.png) |
+
 The pictures show sample data and the offline AI provider, which gives simple canned feedback.
 
 ## Project structure
