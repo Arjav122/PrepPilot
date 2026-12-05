@@ -493,3 +493,85 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
 - **Alternatives:** treating a quiz like a practice answer. Choosing one of four is easier than explaining, so
   a good quiz would hide a topic for weeks too early.
 - **Consequences:** the daily practice can contain a topic a few minutes after a bad quiz.
+
+## 47. Pauses are measured in the recording itself
+
+- **Context:** the brief wants pace, filler words and long pauses. The speech-to-text model returns text, but
+  no times for words.
+- **Decision:** the server measures the loudness of the WAV ten times a second. Quieter than a tenth of the
+  95th percentile, and at least below a fixed noise level, counts as silence. Duration runs from the first to
+  the last sound. `POST /answer-audio` stores only the numbers with the open turn; `more=true` adds a
+  recording to the earlier ones of the same answer.
+- **Alternatives:** an older speech model with word times, which costs more and transcribes worse. Measuring
+  in the browser, which the server could not check.
+- **Consequences:** a noisy room makes pauses shorter than they were. The numbers belong to the turn, so a
+  typed answer after a recording removes them.
+
+## 48. No pace without a real transcript
+
+- **Context:** the fake provider returns sample text for every recording.
+- **Decision:** with the fake provider the word count is empty, and so are pace and filler words per minute.
+  Below five seconds of speech there is no pace either.
+- **Alternatives:** counting the sample text, which would show an invented number.
+- **Consequences:** the live site, on the fake provider, shows duration and pauses only. The demo data has
+  times and real answer texts, so it shows a pace.
+
+## 49. The speech-to-text model is asked to keep filler words
+
+- **Context:** speech models tend to clean up "um" and "uh", and then nothing is left to count.
+- **Decision:** the transcription request has a short prompt with filler words in it, which OpenAI documents
+  as a way to keep them.
+- **Alternatives:** none without word-level audio analysis.
+- **Consequences:** not tried with the real model yet. If it still drops them, the filler count is too low,
+  never too high. Checked in Phase 8.
+
+## 50. No live pace indicator
+
+- **Context:** the brief asks for a small live pace indicator in voice mode.
+- **Decision:** none. Words are only known after the recording is transcribed, so the pace is shown right
+  after each recording, then per answer and in the report.
+- **Alternatives:** guessing words from loudness while the user speaks, which would look precise and is not.
+- **Consequences:** a small deviation from the brief, recorded here.
+
+## 51. A coding problem is rated as a whole
+
+- **Context:** a problem gets up to three follow-ups. Each answer adds to the earlier ones.
+- **Decision:** the evaluator rates everything said about the problem so far, with its own rubric (approach,
+  complexity, edge cases, communication). The last answered turn is the score of the problem. A hint anywhere
+  in the problem costs its point in all later ratings. A skipped follow-up changes neither the score nor the
+  topic mastery.
+- **Alternatives:** averaging the turns, which would count the first answer several times and punish a
+  candidate who explains step by step.
+- **Consequences:** the report lists every turn with its own score, but only the last answered one counts.
+
+## 52. Coding problems: their own text, a fixed order of follow-ups, only DSA notes
+
+- **Context:** a model asked to "ask this problem" may change it, and the brief wants complexity, then edge
+  cases, then a better way.
+- **Decision:** the problem is streamed word for word from `questions.json`. Follow-ups come in a fixed order,
+  each skipped if its rating already shows it is covered, and a candidate with an approach that fails gets
+  the next problem. Notes for a problem are searched only among the DSA notes, because the story of a problem
+  ("a string of brackets") found notes on Python strings.
+- **Alternatives:** letting the model choose the next follow-up freely, which is harder to test and to explain.
+- **Consequences:** `ingest.py` refuses a problem without approaches, edge cases, hint and optimisation
+  question. The owner reviews the twenty problems.
+
+## 53. `scores` has `overall` and `ratings`
+
+- **Context:** questions and coding problems are rated by different things.
+- **Decision:** the API returns `{overall, ratings: {name: value}}`. The database keeps the flat JSON it had,
+  and the schema converts it.
+- **Alternatives:** a second field only for problems, so every reader would need to know both.
+- **Consequences:** a breaking change of the API, made while the only client is our own and changed in the
+  same pull request.
+
+## 54. Resume bullets are checked by code
+
+- **Context:** the brief forbids invented numbers and skills. A prompt alone does not guarantee that.
+- **Decision:** after the model, `matcher.honest` replaces every number that is not in the resume with `[X]` or
+  `[X%]`, drops a bullet that names a skill the resume does not have, and empties an "original" line that is
+  not in the resume. The result is stored with the match and written again only on request.
+- **Alternatives:** trusting the prompt, or asking a second model to check, which costs a call and can be
+  wrong too.
+- **Consequences:** a skill that our list does not know and the job does not ask for is not caught. Words like
+  "go" or "react" count as skills only with a capital letter inside a sentence.

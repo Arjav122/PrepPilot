@@ -12,7 +12,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
 | 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
 | 6.5 | Important questions, quizzes | Done, `v0.6.5` |
-| 6.6 | DSA round, speaking analytics, resume bullets | In progress |
+| 6.6 | DSA round, speaking analytics, resume bullets | Waiting for the owner's review |
 | 7 | Hardening, e2e | Not started |
 | 8 | Evaluation | Not started |
 | 9 | Production deployment, polish | Not started |
@@ -147,32 +147,20 @@ server. How many questions pass the checks, and how good they are, belongs to Ph
 
 ## Phase 6.6: DSA round, speaking analytics, resume bullets
 
-- [ ] `delivery.py`: pace, filler words, longest pause; shown after a recording, per answer and in the report
-- [ ] Resume bullets: rewritten for the job, without invented numbers or skills
-- [ ] Coding problems in `questions.json` with approaches, costs, edge cases and a next step
-- [ ] DSA approach round: own rubric; complexity, edge cases and optimisation as follow-ups, in this order
-- [ ] Pages: new interview type and preset, problem card with notes, speaking summary, bullets panel
-- [ ] Checked in a real browser at phone, tablet and desktop width
-- [ ] Docs, study guide, PR with green CI
+- [x] `delivery.py`: pace, filler words, longest pause; shown after a recording, per answer and in the report
+- [x] Resume bullets: rewritten for the job, without invented numbers or skills
+- [x] Coding problems in `questions.json` with approaches, costs, edge cases and a next step
+- [x] DSA approach round: own rubric; complexity, edge cases and optimisation as follow-ups, in this order
+- [x] Pages: new interview type and preset, problem card with notes, speaking summary, bullets panel
+- [x] Checked in a real browser at phone, tablet and desktop width, with a fake microphone
+- [x] Docs, study guide, PR
 - [ ] Owner has reviewed the coding problems (before the merge)
 
-**Paused in the middle of the server part.** The code for all three features is written on the server; lint and
-types pass. The tests are not adapted and not run to the end, at least one fails, and no new ones exist. The
-client is not touched, and `client/openapi.json` is old, so CI on the branch is red.
+Decisions 47 to 54. Found in the browser and fixed: a problem about brackets cited notes on Python strings,
+so problems now search only the DSA notes.
 
-Decided so far, to be written into `decisions.md` (from 47 on):
-
-- Pauses are measured in the recording itself, because the speech-to-text model returns no times. The numbers
-  are stored with the open turn by `POST /answer-audio`; `more=true` adds to the last recording.
-- With the fake provider there is no pace, because nobody heard the words.
-- The speech-to-text prompt asks for filler words. Not tried with the real model.
-- No live pace indicator as in the brief: nothing counts words while the user speaks. The pace is shown right
-  after the recording.
-- Each rating of a coding problem covers everything said so far, so its last answer is the score. Skipping a
-  follow-up costs nothing extra.
-- The text of a coding problem is shown word for word, without a model call.
-- `scores` in the API now has `overall` and `ratings`, because coding problems are rated by other things.
-- Resume bullets: code replaces numbers that are not in the resume, and drops bullets with unknown skills.
+**Not tried with the real model:** whether the speech model keeps filler words (decision 49), and how well the
+bullets and the problem rubric work. Checked in Phase 8.
 
 ## First runs with the real model (2026-12-04)
 
@@ -197,11 +185,10 @@ Two things only showed up on the live site, and both are fixed:
 
 ## Next steps
 
-1. Go on with `phase-6.6-dsa-delivery-bullets`: run the server tests, adapt the old ones (`scores`, the answer
-   to `/answer-audio`, topics, access matrix for `/matches/{id}/improve-bullets`) and write the new ones
-   (`CLAUDE.md`, phase 6.6).
-2. Export the API types, then the pages: interview type and preset, problem card with local notes, speaking
-   summary, bullets panel, `dsa_problems` as a topic name.
+1. **Owner reviews** the 20 coding problems (`dsa_problems` in `server/knowledge/questions.json`), then the
+   PR of phase 6.6 is merged and the problems are loaded on the live site (admin button, or the ingest step in
+   `deployment.md`).
+2. Phase 7: hardening, Playwright journeys in CI, accessibility pass.
 3. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 

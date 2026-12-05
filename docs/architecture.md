@@ -69,6 +69,22 @@ This is the LangGraph graph in `interviewer.py`. It pauses in `ready` and `wait`
 its state is saved in Postgres after every step, under the id of the interview. A restart of the server or
 a reload of the page continues where it was.
 
+A coding problem goes through the same graph. Its first question is the problem text itself, and `decide`
+asks up to three follow-ups in a fixed order, skipping each one the ratings already cover:
+
+```mermaid
+flowchart LR
+    problem[problem, word for word] --> cost{complexity 7+?}
+    cost -->|no| askcost[ask about the cost] --> edges
+    cost -->|yes| edges{edge cases 7+?}
+    edges -->|no| askedges[ask about edge cases] --> best
+    edges -->|yes| best{approach 8+?}
+    best -->|no| askbest[ask for a better way] --> next([next problem])
+    best -->|yes| next
+```
+
+A first answer with an approach below 3 goes straight to the next problem.
+
 ```mermaid
 sequenceDiagram
     participant B as Browser
@@ -105,12 +121,14 @@ sequenceDiagram
     B->>A: POST /answer-audio
     A->>A: check format and length, in memory
     A->>S: transcribe
-    A-->>B: text
+    A->>A: measure duration and pauses from the sound
+    A->>A: count words and filler words in the text
+    A-->>B: text, speaking numbers and tips
     U->>B: corrects the text
     B->>A: POST /answer, mode voice
 ```
 
-From there on it is a typed answer.
+From there on it is a typed answer. Only the numbers are stored, with the open question.
 
 ## Practice and progress
 
@@ -180,11 +198,12 @@ flowchart LR
 | `services/retriever.py` | the search pipeline: fusion, reranking, variety, cache |
 | `scripts/ingest.py` | files to Postgres to Qdrant |
 | `services/parser.py` | uploaded file to text, text to structured resume or job |
-| `services/matcher.py` | skill names, match score, gaps, what to focus on |
+| `services/matcher.py` | skill names, match score, gaps, what to focus on, honest resume bullets |
 | `services/interviewer.py` | the interview graph, its saved state, one request at a time |
 | `services/evaluator.py` | rubric, scores, ideal answer with sources, topic mastery |
 | `services/reports.py` | the report, turns as the API shows them, dashboard, usage figures |
 | `services/speech.py` | checks a recording and turns it into text |
+| `services/delivery.py` | pace, filler words and pauses, by counting |
 | `services/practice.py` | the daily set and when a topic comes back |
 | `services/questions.py` | the question bank: list, search, answer, marks |
 | `services/quizzes.py` | quizzes: choosing, checking answers, writing new questions |

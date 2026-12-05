@@ -60,6 +60,14 @@ erDiagram
 - Uniqueness: email, one match per resume and JD, one turn per index in a session, one bookmark per
   user and question, one mastery row per user and topic.
 
+## What the JSON columns of this phase hold
+
+- `turns.delivery`: for spoken answers only, `{duration_s, longest_pause_s, words, fillers}`. `words` is null
+  when nobody transcribed the recording (fake provider). Never the sound or the text.
+- `turns.scores`: one level, `{overall, ...ratings}`; which ratings depends on the kind of question.
+- `matches.bullet_suggestions`: `[{project, bullets: [{original, improved, why}]}]`, after the checks of
+  decision 54.
+
 ## Tables we do not model
 
 `checkpoints`, `checkpoint_blobs`, `checkpoint_writes` and `checkpoint_migrations` belong to LangGraph.
