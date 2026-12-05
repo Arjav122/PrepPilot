@@ -223,7 +223,7 @@ Trade-offs:
 - [x] **Owner** allows the paid runs, after a cost estimate (about $0.70)
 - [x] Every part run with the real model on 2026-12-05, results in `eval/results/`, total cost $0.55 (#61)
 - [ ] **Owner** spot-checks 20 generated quiz questions (marking page)
-- [ ] **Owner decides:** the reranker lowered recall (questions 0.68 to 0.52) and adds about 1.3 s per search
+- [x] **Owner decided:** reranker off by default, because it lowered recall and added over a second per search (decision 56); retrieval and interviews measured again without it, total cost of the phase $0.62
 - [ ] Results tables in the README and the docs, follow-up limits checked against the scores (#62)
 - [ ] Study guide, PR with green CI
 

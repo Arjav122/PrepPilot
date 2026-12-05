@@ -55,7 +55,7 @@ The pictures show sample data and the offline AI provider, which gives simple ca
 |---|---|
 | API | Python 3.12, FastAPI, SQLAlchemy, Alembic |
 | Data | PostgreSQL (source of truth), Qdrant (hybrid search), Redis (optional) |
-| AI | OpenAI behind one provider interface, LangGraph, a local cross-encoder reranker |
+| AI | OpenAI behind one provider interface, LangGraph; a cross-encoder reranker that the evaluation turned off (decision 56) |
 | Web | React, TypeScript, Vite, Tailwind CSS |
 | Delivery | Docker Compose, GitHub Actions, Render, Vercel, Supabase |
 
