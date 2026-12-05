@@ -129,3 +129,26 @@ answer is different, so the saving is in calls and milliseconds, not in the expe
 Run `uv run python ../eval/run_eval.py retrieval` with the fake provider and compare the table with the real one
 in `eval/results/retrieval.md`. Then remove BM25 from the hybrid search for questions only (dense for questions,
 hybrid for notes), run it with the real provider, and decide from the numbers whether to keep the change.
+
+## Added after the evaluation: sign-up approval
+
+The numbers above put a price on every interview, and anyone can sign up on the live site. So a new account
+can now sign in and look around, but every route that calls a model needs an admin's approval first
+(decision 57).
+
+- **One dependency, many routes.** `require_ai_access` in `deps.py` runs before the route, like
+  `require_admin`. Routes list it in `dependencies=AI`, so the rule is visible where the route is declared.
+- **Checked on every request.** `current_user` loads the user from the database each time, so approving or
+  removing access works at once, without a new login or a token change.
+- **A property, not a role.** `User.can_use_ai` combines role, approval and demo status in one place, and the
+  client gets it from `/users/me` to show the "waiting for approval" notice.
+- **Migration with a backfill.** `0005` adds the column with `false` as the default and approves the accounts
+  that existed before, so nobody loses access by surprise.
+
+Files: `server/app/deps.py` (`require_ai_access`), `server/app/routes/admin.py` (`/admin/users`),
+`server/alembic/versions/0005_user_approval.py`, `server/tests/test_approval.py`,
+`client/src/features/admin/access.tsx`.
+
+*Interview question: how do you stop strangers from running up your API bill?* Approval per account for the
+routes that cost money, checked on the server for every request; rate limits per account; a spending limit at
+the provider as the last line.
