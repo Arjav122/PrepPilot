@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from app.config import get_settings
+
 SCRIPT = Path(__file__).resolve().parents[2] / "eval" / "run_eval.py"
 spec = importlib.util.spec_from_file_location("run_eval", SCRIPT)
 assert spec is not None and spec.loader is not None
@@ -78,3 +80,10 @@ def test_marks_are_added_to_saved_scores() -> None:
     assert [item["human"] for item in data["items"]] == [a["human_score"] for a in answers]
     assert data["labelled"] == sum(a["human_score"] is not None for a in answers)
     assert (data["mean_std"], data["evaluation_cost_usd"]) == (0.71, 0.1)
+
+
+def test_the_reranker_is_switched_on_only_for_the_ablation() -> None:
+    assert get_settings().reranker == "none"
+    with run_eval.reranker_on():
+        assert get_settings().reranker == "local"
+    assert get_settings().reranker == "none"

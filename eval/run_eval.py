@@ -21,7 +21,8 @@ import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from itertools import cycle
 from pathlib import Path
@@ -54,6 +55,7 @@ RETRIEVAL_RUNS = {
     "dense only": Stages(dense=True, bm25=False, rerank=False, mmr=False),
     "BM25 only": Stages(dense=False, bm25=True, rerank=False, mmr=False),
     "hybrid (RRF)": Stages(dense=True, bm25=True, rerank=False, mmr=False),
+    "hybrid + MMR (the app's default)": Stages(dense=True, bm25=True, rerank=False, mmr=True),
     "hybrid + rerank": Stages(dense=True, bm25=True, rerank=True, mmr=False),
     "hybrid + rerank + MMR": Stages(),
 }
@@ -188,62 +190,26 @@ async def kb_version() -> int | None:
 # --- 1. Retrieval ---
 
 
+@contextmanager
+def reranker_on() -> Iterator[None]:
+    """The ablation measures the reranker even where RERANKER=none, the default (decision 56)."""
+    settings = get_settings()
+    saved = settings.reranker
+    settings.reranker = "local"
+    try:
+        yield
+    finally:
+        settings.reranker = saved
+
+
 async def run_retrieval() -> tuple[dict[str, Any], str]:
     entries = json.loads((EVAL / "retrieval_set.json").read_text(encoding="utf-8"))
-    if get_settings().reranker == "local":
-        retriever.reranker()
+    retriever.reranker()
     vectorstore.bm25()
-    results: dict[str, Any] = {}
-    rows = []
     async with SessionLocal() as db:
-        await retriever.search_chunks(db, "warm up")  # model loading is not part of the latency
-        for name, stages in RETRIEVAL_RUNS.items():
-            results[name] = {}
-            for kind in ("chunks", "questions"):
-                recalls, mrrs, latencies = [], [], []
-                for entry in entries:
-                    if not entry[kind]:
-                        continue
-                    cache.clear_memory()
-                    started = time.perf_counter()
-                    if kind == "chunks":
-                        found: list[Any] = [
-                            chunk.source
-                            for chunk in await retriever.search_chunks(
-                                db, entry["query"], k=K, stages=stages
-                            )
-                        ]
-                        wanted = set(entry["chunks"])
-                    else:
-                        found = [
-                            question.id
-                            for question in await retriever.search_questions(
-                                db, entry["query"], k=K, stages=stages
-                            )
-                        ]
-                        wanted = {question_id(key) for key in entry["questions"]}
-                    latencies.append((time.perf_counter() - started) * 1000)
-                    recalls.append(recall_at_k(found, wanted))
-                    mrrs.append(reciprocal_rank(found, wanted))
-                results[name][kind] = {
-                    "queries": len(recalls),
-                    "recall_at_5": round(statistics.fmean(recalls), 3),
-                    "mrr": round(statistics.fmean(mrrs), 3),
-                    "median_ms": round(statistics.median(latencies)),
-                    "p95_ms": round(percentile(latencies, 0.95)),
-                }
-            chunks, questions = results[name]["chunks"], results[name]["questions"]
-            rows.append(
-                [
-                    name,
-                    chunks["recall_at_5"],
-                    chunks["mrr"],
-                    questions["recall_at_5"],
-                    questions["mrr"],
-                    f"{chunks['median_ms']} / {chunks['p95_ms']}",
-                ]
-            )
-        rerank = await reranker_latency(db, entries)
+        with reranker_on():
+            results, rows = await ablation(db, entries)
+            rerank = await reranker_latency(db, entries)
         repeats = {
             "with the already-asked filter": await simulated_repeat_rate(db, use_filter=True),
             "without it": await simulated_repeat_rate(db, use_filter=False),
@@ -277,6 +243,62 @@ async def run_retrieval() -> tuple[dict[str, Any], str]:
         ]
     )
     return data, markdown
+
+
+async def ablation(
+    db: Any, entries: list[dict[str, Any]]
+) -> tuple[dict[str, Any], list[list[Any]]]:
+    """Every row of RETRIEVAL_RUNS on every query, with an empty cache each time."""
+    results: dict[str, Any] = {}
+    rows: list[list[Any]] = []
+    await retriever.search_chunks(db, "warm up")  # model loading is not part of the latency
+    for name, stages in RETRIEVAL_RUNS.items():
+        results[name] = {}
+        for kind in ("chunks", "questions"):
+            recalls, mrrs, latencies = [], [], []
+            for entry in entries:
+                if not entry[kind]:
+                    continue
+                cache.clear_memory()
+                started = time.perf_counter()
+                if kind == "chunks":
+                    found: list[Any] = [
+                        chunk.source
+                        for chunk in await retriever.search_chunks(
+                            db, entry["query"], k=K, stages=stages
+                        )
+                    ]
+                    wanted = set(entry["chunks"])
+                else:
+                    found = [
+                        question.id
+                        for question in await retriever.search_questions(
+                            db, entry["query"], k=K, stages=stages
+                        )
+                    ]
+                    wanted = {question_id(key) for key in entry["questions"]}
+                latencies.append((time.perf_counter() - started) * 1000)
+                recalls.append(recall_at_k(found, wanted))
+                mrrs.append(reciprocal_rank(found, wanted))
+            results[name][kind] = {
+                "queries": len(recalls),
+                "recall_at_5": round(statistics.fmean(recalls), 3),
+                "mrr": round(statistics.fmean(mrrs), 3),
+                "median_ms": round(statistics.median(latencies)),
+                "p95_ms": round(percentile(latencies, 0.95)),
+            }
+        chunks, questions = results[name]["chunks"], results[name]["questions"]
+        rows.append(
+            [
+                name,
+                chunks["recall_at_5"],
+                chunks["mrr"],
+                questions["recall_at_5"],
+                questions["mrr"],
+                f"{chunks['median_ms']} / {chunks['p95_ms']}",
+            ]
+        )
+    return results, rows
 
 
 async def reranker_latency(db: Any, entries: list[dict[str, Any]]) -> dict[str, Any]:

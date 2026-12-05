@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     max_sessions_per_day: int = 5
     demo_max_sessions_per_day: int = 3
     max_quiz_generations_per_day: int = 20
-    reranker: Literal["local", "none"] = "local"
+    reranker: Literal["local", "none"] = "none"  # it lowered recall (decisions, 56)
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 
     client_ip_header: str = ""  # set only if the proxy in front always overwrites it
