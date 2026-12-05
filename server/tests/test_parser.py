@@ -87,10 +87,33 @@ def test_odd_whitespace_does_not_block_the_server(monkeypatch: pytest.MonkeyPatc
     assert time.perf_counter() - started < 2
 
 
+async def test_offline_reader_finds_every_project() -> None:
+    text = """Ravi Kumar
+Projects
+Campus Cart | FastAPI, PostgreSQL
+• Built a marketplace for students
+  with search and payments
+Note Bot - a chat bot in Python
+- Answers questions from lecture notes
+Rain Map
+A weather map in React.
+Education
+B.Tech, 2027
+"""
+    resume = await parser.parse_resume(text, uuid4())
+    assert [p.name for p in resume.projects] == ["Campus Cart", "Note Bot", "Rain Map"]
+    assert resume.projects[0].summary.startswith("Built a marketplace")
+    assert "with search and payments" in resume.projects[0].summary
+    assert resume.projects[1].summary == "Answers questions from lecture notes"
+    assert "postgresql" in resume.projects[0].stack
+    assert resume.projects[2].summary == "A weather map in React."
+
+
 async def test_resume_and_job_are_structured() -> None:
     resume = await parser.parse_resume(RESUME, uuid4())
     assert resume.skills[:3] == ["python", "fastapi", "postgresql"]
-    assert resume.projects[0].name.startswith("Campus Cart")
+    assert [project.name for project in resume.projects] == ["Campus Cart"]
+    assert resume.projects[0].summary in RESUME  # a line of the resume, for bullet suggestions
     assert "postgresql" in resume.projects[0].stack
 
     job = await parser.parse_job(JOB, uuid4())
