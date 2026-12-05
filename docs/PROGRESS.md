@@ -15,7 +15,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 6.6 | DSA round, speaking analytics, resume bullets | Done, `v0.6.6` |
 | 7 | Hardening, e2e | Done, `v0.7.0` |
 | 8 | Evaluation | Done, `v0.8.0`; then sign-up approval (#64) |
-| 9 | Production deployment, polish | In progress |
+| 9 | Production deployment, polish | Done, `v1.0.0` (tag on the merge commit of the Phase 9 PR) |
 
 ## Phase 0: Foundation
 
@@ -254,7 +254,7 @@ Trade-offs:
 - [x] Demo GIF from a local run with the fake provider, labelled as such (`docs/assets/demo.gif`)
 - [x] `docs/INTERVIEW_GUIDE.md`, scalability notes in `decisions.md` (they were missing), study guide
 - [x] Live deploy of everything up to the approval feature; error pages and per-visitor demo exist since Phase 5/6
-- [ ] Release `v1.0.0`, resume bullets from measured numbers only (#66)
+- [x] Release `v1.0.0` on the merge of the Phase 9 PR; resume bullets from measured numbers only, given in the PR (#66)
 - [ ] **Owner decides:** switch the live site to the real model (`deployment.md`, step 8): set a monthly limit at
   OpenAI first, then approve the accounts that may use it
 
