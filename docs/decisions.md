@@ -462,8 +462,10 @@ The lists are `GET /questions` and `GET /quizzes`, like all others, and not `/qu
   practice mode until then, with a label. 20 generations a day for all users together.
 - **Alternatives:** asking "is this answer supported?", which models tend to confirm. Or only a person, so new
   questions would appear days later.
-- **Consequences:** two calls per generation. How many questions pass, and how many of those are good, is
-  TBD (measured in Phase 8).
+- **Consequences:** two calls per generation. Measured on 2026-12-05: all 150 questions written on 10 topics
+  passed both checks, for $0.16. A checker of the same model family tends to agree with the writer, so the
+  check catches little here; of 20 sampled questions an AI review found 20 correct, the owner's own check is
+  still open (`eval/results/quiz.json`). The admin review stays the real safeguard.
 
 ## 44. Quiz questions are never deleted
 

@@ -34,7 +34,8 @@
       "sources": [
         "oop.md#Common design patterns"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "os",
@@ -51,7 +52,8 @@
       "sources": [
         "os.md#Deadlocks"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "cn",
@@ -68,7 +70,8 @@
       "sources": [
         "cn.md#HTTP and HTTPS"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "javascript_web",
@@ -85,7 +88,8 @@
       "sources": [
         "javascript_web.md#TypeScript basics"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "python",
@@ -102,7 +106,8 @@
       "sources": [
         "python.md#Iterators, generators and comprehensions"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "python",
@@ -119,7 +124,8 @@
       "sources": [
         "python.md#Data types and mutability"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "oop",
@@ -136,7 +142,8 @@
       "sources": [
         "oop.md#Overloading, overriding and dynamic dispatch"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "ml_basics",
@@ -153,7 +160,8 @@
       "sources": [
         "ml_basics.md#Data preparation and imbalanced classes"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "python",
@@ -170,7 +178,8 @@
       "sources": [
         "python.md#The GIL, threads, processes and asyncio"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "oop",
@@ -187,7 +196,8 @@
       "sources": [
         "oop.md#Abstract classes and interfaces"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "system_design",
@@ -204,7 +214,8 @@
       "sources": [
         "system_design.md#Caching"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "hr",
@@ -221,7 +232,8 @@
       "sources": [
         "hr.md#The STAR method"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "python",
@@ -238,7 +250,8 @@
       "sources": [
         "python.md#The GIL, threads, processes and asyncio"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "dsa",
@@ -255,7 +268,9 @@
       "sources": [
         "dsa.md#Trees, binary search trees and heaps"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct",
+      "ai_note": "option 4 is a true statement that does not answer the question, a weak distractor"
     },
     {
       "topic": "javascript_web",
@@ -272,7 +287,8 @@
       "sources": [
         "javascript_web.md#Scope, hoisting and closures"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "dbms",
@@ -289,7 +305,8 @@
       "sources": [
         "dbms.md#SQL joins, grouping and window functions"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "javascript_web",
@@ -306,7 +323,8 @@
       "sources": [
         "javascript_web.md#How the browser renders a page"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "system_design",
@@ -323,7 +341,8 @@
       "sources": [
         "system_design.md#Caching"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "dsa",
@@ -340,7 +359,8 @@
       "sources": [
         "dsa.md#Trees, binary search trees and heaps"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     },
     {
       "topic": "ml_basics",
@@ -357,7 +377,16 @@
       "sources": [
         "ml_basics.md#Neural networks and training"
       ],
-      "my_verdict": null
+      "my_verdict": null,
+      "ai_verdict": "correct"
     }
-  ]
+  ],
+  "ai_review": {
+    "reviewer": "Claude (AI), not the owner",
+    "date": "2026-12-05",
+    "correct": 20,
+    "ambiguous": 0,
+    "wrong": 0,
+    "note": "my_verdict stays empty for the owner's own check"
+  }
 }

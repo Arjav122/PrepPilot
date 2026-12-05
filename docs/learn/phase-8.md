@@ -73,3 +73,58 @@ answer is different, so the saving is in calls and milliseconds, not in the expe
 2. `server/tests/test_eval.py`: the metrics on small cases worked out by hand
 3. `eval/retrieval_set.json` and `eval/answers_labeled.json`
 4. `eval/results/*.md`, then the Results section of the README
+
+## What the numbers said
+
+- Hybrid search beat each half alone for notes (recall@5 0.92 against 0.75 dense and 0.84 BM25).
+- For bank questions, dense alone was best (0.77) and BM25 weak (0.40): the questions are short and phrased
+  differently from what users type, so exact words help little. Hybrid still reached 0.68.
+- The cross-encoder reranker made things worse (questions 0.68 to 0.52) and slower (over a second per
+  search), so it is now off by default (decision 56). Measuring this was the point of the phase.
+- The evaluator gives almost the same score three times in a row (0.15 points apart on average).
+- One interview costs about $0.023, nearly all of it the evaluator.
+- All 150 generated quiz questions passed the second model's check, which says more about the checker than
+  about the questions; the sample review is what counts.
+
+## Rejected alternatives
+
+- **An LLM writing the retrieval test set.** Faster, but the same kind of model would then judge what a model
+  should find. The 50 queries and their answers were written by hand from the notes.
+- **Using the evaluator's own scores as the truth.** Consistency is not correctness. Only a person's marks can
+  show whether the scores mean anything, which is why that number stays "not measured" until the marks exist.
+- **Marking the 30 answers by an AI assistant.** It had already seen the evaluator's scores, and the README would
+  then claim agreement with a person. The quiz sample was reviewed by an AI before any scores were known, and is
+  labelled as such.
+- **Timing calls a second time in the script.** `usage_logs` already records tokens, cost and latency of every
+  call, so each simulated interview runs as its own user and its rows are summed.
+- **Keeping the reranker because it is a well-known technique.** The measurements disagreed.
+
+## Interview questions
+
+1. *How do you know your retrieval works?* A hand-made set of 50 queries with the notes that answer them,
+   Recall@5 and MRR for each version of the pipeline. Hybrid found 92% of the right notes in the top five.
+2. *What is the difference between recall@5 and MRR?* Recall: how many of the right items are in the top five.
+   MRR: how high the first right item is, 1/rank, averaged.
+3. *Your reranker made results worse. Why could that be?* It was trained on web search passages, not short
+   interview questions with key points; and our first stage was already good, so there was little to fix and
+   room to break. Measured, so it is off by default.
+4. *How do you evaluate an LLM grader?* Consistency (same answer several times), agreement with human marks
+   (Spearman for order, MAE for scale), and attacks such as an answer that tells it to give 10/10.
+5. *Why Spearman and not Pearson?* Marks are ordinal; Spearman compares the order and ignores a constant offset
+   or a non-linear scale.
+6. *Why report p95 and not only the average?* The slow requests are the ones users notice; an average hides
+   them.
+7. *What does one interview cost, and how do you know?* About $0.023, summed from `usage_logs` over three
+   simulated interviews; each model call logs its tokens and the price per token.
+8. *Did the cache help?* It removed every embedding call in the second run of the same interview. Latency barely
+   changed, because the expensive part, the evaluator, is never cached.
+9. *How do you keep fake numbers out of the README?* Runs with the fake provider write to an ignored folder, and
+   every result file records the provider, models, date and commit.
+10. *What would you measure next?* Agreement with human marks, and a larger retrieval set written by someone
+    else than the author of the notes.
+
+## Exercise
+
+Run `uv run python ../eval/run_eval.py retrieval` with the fake provider and compare the table with the real one
+in `eval/results/retrieval.md`. Then remove BM25 from the hybrid search for questions only (dense for questions,
+hybrid for notes), run it with the real provider, and decide from the numbers whether to keep the change.

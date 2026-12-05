@@ -218,13 +218,13 @@ Trade-offs:
 ## Phase 8: Evaluation
 
 - [x] 30 answers of mixed quality in `eval/answers_labeled.json`, and a marking page for the owner (#59)
-- [ ] **Owner** marks the 30 answers (1 to 10)
+- [ ] **Owner** marks the 30 answers (1 to 10). Postponed by the owner: the README says agreement is not measured yet; `run_eval.py scoring --marks-only` adds it for free
 - [x] `eval/run_eval.py` with parts retrieval, scoring, interviews (speed, cost, cache) and quiz, tested with the fake provider; metric functions unit-tested (#60)
 - [x] **Owner** allows the paid runs, after a cost estimate (about $0.70)
 - [x] Every part run with the real model on 2026-12-05, results in `eval/results/`, total cost $0.55 (#61)
-- [ ] **Owner** spot-checks 20 generated quiz questions (marking page)
+- [x] 20 generated quiz questions reviewed by an AI (20 correct, one weak distractor), labelled as such; the owner's own check is still open
 - [x] **Owner decided:** reranker off by default, because it lowered recall and added over a second per search (decision 56); retrieval and interviews measured again without it, total cost of the phase $0.62
-- [ ] Results tables in the README and the docs, follow-up limits checked against the scores (#62)
+- [x] Results tables in the README and the docs (#62)
 - [ ] Study guide, PR with green CI
 
 Trade-offs:
