@@ -1,0 +1,79 @@
+{
+  "run": {
+    "date": "2026-12-05T09:11:18+00:00",
+    "commit": "fe8acab",
+    "provider": "openai",
+    "chat_model": "gpt-6-luna",
+    "eval_model": "gpt-6.1-terra",
+    "embed_model": "text-embedding-3-small",
+    "reranker": "local",
+    "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "kb_version": 5
+  },
+  "interviews": 3,
+  "settings": {
+    "type": "technical",
+    "role": "sde",
+    "difficulty": "medium",
+    "num_questions": 6
+  },
+  "turns_per_interview": 6.3,
+  "features": {
+    "ask": {
+      "calls": 19,
+      "cache_hits": 0,
+      "avg_ms": 865,
+      "p95_ms": 2860,
+      "tokens_per_interview": 2449,
+      "cost_per_interview_usd": 0.00035
+    },
+    "evaluate": {
+      "calls": 19,
+      "cache_hits": 0,
+      "avg_ms": 5446,
+      "p95_ms": 7778,
+      "tokens_per_interview": 12725,
+      "cost_per_interview_usd": 0.02246
+    },
+    "parse_job": {
+      "calls": 3,
+      "cache_hits": 0,
+      "avg_ms": 794,
+      "p95_ms": 930,
+      "tokens_per_interview": 354,
+      "cost_per_interview_usd": 6e-05
+    },
+    "parse_resume": {
+      "calls": 3,
+      "cache_hits": 0,
+      "avg_ms": 1949,
+      "p95_ms": 2322,
+      "tokens_per_interview": 779,
+      "cost_per_interview_usd": 0.00017
+    },
+    "retrieval": {
+      "calls": 11,
+      "cache_hits": 22,
+      "avg_ms": 413,
+      "p95_ms": 1215,
+      "tokens_per_interview": 61,
+      "cost_per_interview_usd": 0.0
+    }
+  },
+  "question_request_s": {
+    "avg": 1.46,
+    "p95": 3.0
+  },
+  "answer_request_s": {
+    "avg": 5.61,
+    "p95": 7.92
+  },
+  "tokens_per_interview": 16367,
+  "cost_per_interview_usd": 0.023,
+  "cost_without_parsing_usd": 0.0228,
+  "scores": [
+    92,
+    92,
+    84
+  ]
+}
