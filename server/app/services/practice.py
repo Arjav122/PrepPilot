@@ -164,7 +164,7 @@ async def answer(db: AsyncSession, user_id: UUID, question: Question, text: str)
             question=question.text,
             answer=text,
             topic=question.topic,
-            key_points=question.key_points,
+            key_points=evaluator.reference_points(question.key_points, question.meta),
             model_answer=question.model_answer,
             sources=[chunk.content for chunk in chunks],
         ),

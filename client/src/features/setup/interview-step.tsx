@@ -8,6 +8,11 @@ import { presetsQuery } from "./queries";
 
 export const CUSTOM = "custom";
 
+/** A coding problem takes longer than a question. */
+function counts(type: Choice["type"]): number[] {
+  return type === "dsa_approach" ? [1, 2, 3, 5] : [3, 5, 8, 10, 15];
+}
+
 export interface Choice {
   preset: string; // a key, or CUSTOM
   type: NonNullable<Schemas["InterviewCreate"]["type"]>;
@@ -42,7 +47,8 @@ export function InterviewStep({ choice, onChange }: Props) {
     {
       key: CUSTOM,
       name: "Your own mix",
-      description: "Choose the type, role, difficulty and length, or go deep into your projects.",
+      description:
+        "Choose the type, role, difficulty and length: go deep into your projects, or solve coding problems in words.",
       detail: "You decide",
     },
   ];
@@ -54,7 +60,7 @@ export function InterviewStep({ choice, onChange }: Props) {
           {cards.map((card) => (
             <label
               key={card.key}
-              className="cursor-pointer rounded-xl border p-4 hover:bg-surface has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+              className="cursor-pointer rounded-xl border p-4 hover:bg-surface has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent sm:last:odd:col-span-2"
             >
               <input
                 type="radio"
@@ -92,9 +98,14 @@ function CustomOptions({ choice, onChange }: Props) {
           <Select
             {...ids}
             value={choice.type}
-            onChange={(event) =>
-              onChange({ ...choice, type: event.target.value as Choice["type"] })
-            }
+            onChange={(event) => {
+              const type = event.target.value as Choice["type"];
+              const allowed = counts(type);
+              const num_questions = allowed.includes(choice.num_questions)
+                ? choice.num_questions
+                : (allowed[1] ?? 3);
+              onChange({ ...choice, type, num_questions });
+            }}
           >
             <Options names={TYPE_NAMES} />
           </Select>
@@ -126,14 +137,17 @@ function CustomOptions({ choice, onChange }: Props) {
           </Select>
         )}
       </Field>
-      <Field label="Questions" hint="Follow-ups are extra">
+      <Field
+        label={choice.type === "dsa_approach" ? "Problems" : "Questions"}
+        hint="Follow-ups are extra"
+      >
         {(ids) => (
           <Select
             {...ids}
             value={choice.num_questions}
             onChange={(event) => onChange({ ...choice, num_questions: Number(event.target.value) })}
           >
-            {[3, 5, 8, 10, 15].map((count) => (
+            {counts(choice.type).map((count) => (
               <option key={count}>{count}</option>
             ))}
           </Select>

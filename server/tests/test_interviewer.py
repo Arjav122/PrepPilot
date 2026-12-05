@@ -13,11 +13,19 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal
-from app.models import InterviewSession, Question, TopicMastery, Turn
+from app.models import InterviewSession, KnowledgeChunk, Question, TopicMastery, Turn
 from app.services import evaluator, interviewer, llm
 from app.services.evaluator import Evaluation
 from app.services.interviewer import Conflict
-from tests.conftest import TEST_DATABASE_URL, Account, KnowledgeFiles
+from scripts.ingest import ingest
+from tests.conftest import (
+    NOTES,
+    QUESTIONS,
+    TEST_DATABASE_URL,
+    Account,
+    KnowledgeFiles,
+    _problem,
+)
 
 GOOD = {"correctness": 8, "depth": 8, "clarity": 8, "structure": 8, "overall": 8.0}
 SHALLOW = GOOD | {"depth": 3, "overall": 5.0}
@@ -91,6 +99,8 @@ def test_other_types() -> None:
     mixed = [topic for topic, _ in interviewer.plan_slots("mixed", "sde", "easy", 6)]
     assert mixed == ["dsa", "project", "dbms", "hr", "os", "project"]
     assert {topic for topic, _ in interviewer.plan_slots("hr", "sde", "easy", 4)} == {"hr"}
+    problems = interviewer.plan_slots("dsa_approach", "sde", "medium", 2)
+    assert problems == [("dsa_problems", "easy"), ("dsa_problems", "medium")]
 
 
 def test_every_role_and_preset_uses_known_topics() -> None:
@@ -408,3 +418,87 @@ async def test_every_question_in_the_bank_can_give_a_hint(
     db: AsyncSession, kb: KnowledgeFiles
 ) -> None:
     assert all(question.key_points for question in await db.scalars(select(Question)))
+
+
+# --- Coding problems ---
+
+PROBLEM = {"approach": 7, "complexity": 3, "edge_cases": 3, "communication": 6, "overall": 5.0}
+
+
+@pytest.fixture
+async def problems(files: KnowledgeFiles, db: AsyncSession) -> KnowledgeFiles:
+    dsa = "# DSA\n\n## Hash maps\n\nA hash map finds a value by its key in constant time.\n"
+    notes = {**NOTES, "dsa.md": dsa}
+    files.write(notes, [*QUESTIONS, _problem("pair", "easy"), _problem("triple", "medium")])
+    await ingest(db, folder=files.folder)
+    return files
+
+
+async def test_a_coding_problem_asks_each_missing_step_in_order(
+    db: AsyncSession,
+    account: Account,
+    problems: KnowledgeFiles,
+    scores: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hinted: list[bool] = []
+    fake = evaluator.evaluate
+
+    async def watch(item: evaluator.AnsweredQuestion, user_id: UUID) -> Evaluation:
+        hinted.append(item.used_hint)
+        return await fake(item, user_id)
+
+    monkeypatch.setattr(evaluator, "evaluate", watch)
+    session_id = await start(db, account, [("dsa_problems", "easy")])
+    covered = PROBLEM | {"complexity": 8}
+    scores += [
+        PROBLEM,
+        covered | {"overall": 6.0},
+        covered | {"edge_cases": 8, "overall": 7.0},
+        covered | {"edge_cases": 8, "approach": 9, "overall": 8.5},
+    ]
+    turns = []
+    for number in range(4):
+        turns.append(await ask(session_id))
+        if number == 1:
+            await interviewer.reply(session_id, turns[-1].id, "hint")
+            turns[-1] = await ask(session_id)
+        await interviewer.reply(session_id, turns[-1].id, "answer", "My idea.")
+
+    assert turns[0].question == "Solve pair."  # word for word, without the model
+    notes = select(KnowledgeChunk.topic).where(KnowledgeChunk.id.in_(turns[0].source_ids))
+    assert set(await db.scalars(notes)) == {"dsa"}  # not the notes of other topics
+    assert "What does your approach cost" in turns[1].question
+    assert "Which inputs could break it" in turns[2].question
+    assert "Can you solve pair in one pass?" in turns[3].question
+    assert [turn.is_followup for turn in turns] == [False, True, True, True]
+    assert turns[1].hint == interviewer.STEP_HINTS["complexity"]
+    assert hinted == [False, True, True, True]  # the hint costs the whole problem a point
+
+    db.expire_all()
+    session = await db.get_one(InterviewSession, session_id)
+    assert (session.status, session.overall_score) == ("finished", 85)  # the last answer counts
+
+
+async def test_a_skipped_step_and_a_lost_candidate_move_on(
+    db: AsyncSession, account: Account, problems: KnowledgeFiles, scores: list[Any]
+) -> None:
+    session_id = await start(db, account, [("dsa_problems", "easy"), ("dsa_problems", "medium")])
+    scores += [PROBLEM, PROBLEM | {"approach": 2, "overall": 2.0}]
+    first = await ask(session_id)
+    assert first.hint is None
+    await interviewer.reply(session_id, first.id, "hint")
+    assert (await ask(session_id)).hint == "A hint for pair"
+    await interviewer.reply(session_id, first.id, "answer", "Two loops.")
+    step = await ask(session_id)
+    assert step.is_followup
+    await interviewer.reply(session_id, step.id, "skip")
+    second = await ask(session_id)
+    assert (second.is_followup, second.question) == (False, "Solve triple.")
+    await interviewer.reply(session_id, second.id, "answer", "No idea.")
+
+    db.expire_all()
+    session = await db.get_one(InterviewSession, session_id)
+    assert (session.status, session.overall_score) == ("finished", 35)  # the mean of 50 and 20
+    mastery = {row.topic: row.attempts for row in await db.scalars(select(TopicMastery))}
+    assert mastery == {"dsa_problems": 2}  # the skipped step is not counted

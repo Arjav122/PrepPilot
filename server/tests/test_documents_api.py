@@ -214,3 +214,40 @@ async def test_paid_work_is_limited_per_user(
 )
 def test_clean_file_name(given: str | None, expected: str) -> None:
     assert clean_file_name(given) == expected
+
+
+async def test_bullets_are_written_once_and_kept(
+    client: AsyncClient, account: Account, db: AsyncSession
+) -> None:
+    body = await ids(client, account)
+    match = (await client.post(f"{API}/matches", json=body, headers=account.headers)).json()
+    assert match["bullet_suggestions"] is None
+    url = f"{API}/matches/{match['id']}/improve-bullets"
+
+    first = await client.post(url, headers=account.headers)
+    assert first.status_code == 200, first.text
+    (project,) = first.json()["bullet_suggestions"]
+    assert project["project"].startswith("Campus Cart")
+    assert project["bullets"][0]["original"] in RESUME
+    assert "[N users]" in project["bullets"][0]["improved"]
+
+    calls = await db.scalar(select(func.count()).select_from(UsageLog))
+    assert (await client.post(url, headers=account.headers)).json() == first.json()
+    assert await db.scalar(select(func.count()).select_from(UsageLog)) == calls
+    await client.post(url, params={"again": "true"}, headers=account.headers)
+    assert await db.scalar(select(func.count()).select_from(UsageLog)) == (calls or 0) + 1
+    read = await client.get(f"{API}/matches/{match['id']}", headers=account.headers)
+    assert read.json()["bullet_suggestions"] == first.json()["bullet_suggestions"]
+
+
+async def test_bullets_need_a_project(client: AsyncClient, account: Account) -> None:
+    no_projects = RESUME.split("Projects")[0] + "Education" + RESUME.split("Education")[1]
+    resume = await upload(client, account, pdf(no_projects))
+    job = await add_job(client, account)
+    body = {"resume_id": resume.json()["id"], "jd_id": job.json()["id"]}
+    match = (await client.post(f"{API}/matches", json=body, headers=account.headers)).json()
+    response = await client.post(
+        f"{API}/matches/{match['id']}/improve-bullets", headers=account.headers
+    )
+    assert response.status_code == 422
+    assert "no projects" in response.json()["detail"]

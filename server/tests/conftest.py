@@ -196,6 +196,25 @@ def _question(key: str, topic: str, difficulty: str, roles: list[str], text: str
     }
 
 
+def _problem(key: str, difficulty: str) -> dict[str, Any]:
+    """A coding problem, which needs `meta`."""
+    meta = {
+        "approaches": [
+            {"name": "All pairs", "idea": "Try each pair.", "time": "O(n²)", "space": "O(1)"},
+            {
+                "name": "Hash set",
+                "idea": "Remember what was seen.",
+                "time": "O(n)",
+                "space": "O(n)",
+            },
+        ],
+        "edge_cases": ["an empty list", "a single number"],
+        "hint": f"A hint for {key}",
+        "optimisation": f"Can you solve {key} in one pass?",
+    }
+    return {**_question(key, "dsa_problems", difficulty, ["all"], f"Solve {key}."), "meta": meta}
+
+
 QUESTIONS = [
     _question("index", "dbms", "easy", ["all"], "What is a database index?"),
     _question("index-cost", "dbms", "medium", ["backend"], "What does a database index cost?"),

@@ -24,7 +24,7 @@ from app.models import (
     User,
 )
 from app.schemas import ParsedJob, ParsedResume
-from app.services import evaluator, matcher, reports
+from app.services import delivery, evaluator, matcher, reports
 
 FILE = Path(__file__).parents[2] / "knowledge" / "demo.json"
 LIFETIME = timedelta(days=1)
@@ -91,6 +91,7 @@ async def _add_interview(
     for index, turn in enumerate(sample["turns"]):
         hint = turn.get("hint")
         overall = evaluator.overall(turn["ratings"], turn["topic"], used_hint=hint is not None)
+        spoken = turn.get("spoken")  # the times of a recording; the words are in the answer
         db.add(
             Turn(
                 session_id=session.id,
@@ -100,7 +101,14 @@ async def _add_interview(
                 is_followup=turn.get("followup", False),
                 source_ids=[notes[turn["source"]]] if turn["source"] in notes else [],
                 answer_text=turn["answer"],
-                answer_mode="text",
+                answer_mode="voice" if spoken else "text",
+                delivery={
+                    **spoken,
+                    "words": delivery.count_words(turn["answer"]),
+                    "fillers": delivery.count_fillers(turn["answer"]),
+                }
+                if spoken
+                else None,
                 used_hint=hint is not None,
                 hint=hint,
                 scores={**turn["ratings"], "overall": overall},

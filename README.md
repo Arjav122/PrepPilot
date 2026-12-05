@@ -21,8 +21,11 @@ about a minute)
 Working today:
 
 - Resume and job description match score with a skill-gap report
-- Interviews by text or voice: technical, HR, mixed and project deep-dive, with streamed questions and
-  follow-ups
+- Interviews by text or voice: technical, HR, mixed, project deep-dive and a DSA approach round, with streamed
+  questions and follow-ups
+- Coding problems explained in words: cost, edge cases and a better way as follow-ups, with its own rubric
+- Speaking analytics for voice answers: pace, filler words, pauses and tips, measured without a model
+- Better resume bullets for a job, without invented numbers or skills
 - Rubric scores, feedback and ideal answers that cite their sources
 - A report with scores per question and topic, and what to do next
 - A bank of common interview questions with search, answers, notes and a revision list
@@ -31,11 +34,6 @@ Working today:
 - Daily practice with spaced repetition, and a dashboard with score trend, weak topics and streak
 - A demo without an account: every visitor gets private sample data
 - Export or delete everything you stored; usage and cost figures for the admin
-
-Planned:
-
-- Speaking analytics, and a DSA approach round
-- Better resume bullets for a job
 
 | Setup | Feedback |
 |---|---|

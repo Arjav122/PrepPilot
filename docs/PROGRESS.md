@@ -12,7 +12,7 @@ Read this first in every session, after `CLAUDE.md`.
 | 5 | Frontend core, MVP deploy | Done, `v0.5.0`; live since 2026-12-04 at https://preppilot-peach.vercel.app |
 | 6 | Voice, practice, dashboard, settings, admin | Done, `v0.6.0` |
 | 6.5 | Important questions, quizzes | Done, `v0.6.5` |
-| 6.6 | DSA round, speaking analytics, resume bullets | Not started |
+| 6.6 | DSA round, speaking analytics, resume bullets | Waiting for the owner's review |
 | 7 | Hardening, e2e | Not started |
 | 8 | Evaluation | Not started |
 | 9 | Production deployment, polish | Not started |
@@ -135,7 +135,7 @@ tested against a fake OpenAI server. Try one recording when the live site gets t
 - [x] Pages: question bank, quizzes, quiz, admin review
 - [x] Checked in a real browser at phone, tablet and desktop width
 - [x] Docs, study guide, PR with green CI
-- [ ] Quiz questions loaded on the live site (`deployment.md`, step 5)
+- [x] Quiz questions loaded on the live site (2026-12-04), both modes played there
 - [ ] Owner has looked through `server/knowledge/quizzes.json`
 
 Found in the browser and fixed: the header was too wide for a tablet with five links; taking a mark away also
@@ -144,6 +144,23 @@ changed.
 
 **Not tried: new questions by the real model.** It costs money. The path is tested against a fake OpenAI
 server. How many questions pass the checks, and how good they are, belongs to Phase 8.
+
+## Phase 6.6: DSA round, speaking analytics, resume bullets
+
+- [x] `delivery.py`: pace, filler words, longest pause; shown after a recording, per answer and in the report
+- [x] Resume bullets: rewritten for the job, without invented numbers or skills
+- [x] Coding problems in `questions.json` with approaches, costs, edge cases and a next step
+- [x] DSA approach round: own rubric; complexity, edge cases and optimisation as follow-ups, in this order
+- [x] Pages: new interview type and preset, problem card with notes, speaking summary, bullets panel
+- [x] Checked in a real browser at phone, tablet and desktop width, with a fake microphone
+- [x] Docs, study guide, PR
+- [ ] Owner has reviewed the coding problems (before the merge)
+
+Decisions 47 to 54. Found in the browser and fixed: a problem about brackets cited notes on Python strings,
+so problems now search only the DSA notes.
+
+**Not tried with the real model:** whether the speech model keeps filler words (decision 49), and how well the
+bullets and the problem rubric work. Checked in Phase 8.
 
 ## First runs with the real model (2026-12-04)
 
@@ -168,10 +185,10 @@ Two things only showed up on the live site, and both are fixed:
 
 ## Next steps
 
-1. Load the quiz questions on the live site (`deployment.md`, step 5 or the admin page). Until then, a quiz
-   there says that there are no questions yet.
-2. Start `phase-6.6-dsa-delivery-bullets` from `main`: DSA round, speaking analytics, resume bullets
-   (`CLAUDE.md`, 8.10 to 8.12). The owner reviews the DSA problems.
+1. **Owner reviews** the 20 coding problems (`dsa_problems` in `server/knowledge/questions.json`), then the
+   PR of phase 6.6 is merged and the problems are loaded on the live site (admin button, or the ingest step in
+   `deployment.md`).
+2. Phase 7: hardening, Playwright journeys in CI, accessibility pass.
 3. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 

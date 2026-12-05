@@ -1460,5 +1460,880 @@
       "reference to the conversation"
     ],
     "model_answer": "Always have two or three questions ready: What would I work on in the first three months? How do you review code and help new team members? What does success look like in this role? What is the biggest challenge at the moment? Referring to something from the conversation is even better. Questions that the website answers look unprepared."
+  },
+  {
+    "key": "problem-valid-brackets",
+    "topic": "dsa_problems",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get a string that contains only the brackets ( ) [ ] { }. It is valid if every bracket is closed by the same kind and in the right order. For example, \"{[]}\" is valid, and \"(]\" and \"([)]\" are not. Decide whether a string is valid. Explain how you would solve it.",
+    "key_points": [
+      "the bracket opened last must be closed first, so a stack fits",
+      "a closing bracket must match the top of the stack",
+      "at the end the stack must be empty",
+      "one pass, O(n) time and O(n) memory"
+    ],
+    "model_answer": "The bracket that was opened last must be closed first, and that is what a stack does. I walk through the string once. An opening bracket goes on the stack. For a closing bracket I look at the top: if the stack is empty or the top is another kind, the string is invalid, otherwise I remove the top. At the end the string is valid only if the stack is empty, because what is left was never closed. Each character is pushed and popped at most once, so it takes O(n) time, and O(n) memory if all brackets are opening ones.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Remove pairs",
+          "idea": "Delete neighbouring pairs such as () again and again until nothing changes.",
+          "time": "O(n²)",
+          "space": "O(n)"
+        },
+        {
+          "name": "Stack",
+          "idea": "Push opening brackets, and compare each closing one with the top.",
+          "time": "O(n)",
+          "space": "O(n)"
+        }
+      ],
+      "edge_cases": [
+        "an empty string, which is usually valid",
+        "a closing bracket first",
+        "opening brackets left at the end",
+        "an odd length can never be valid"
+      ],
+      "hint": "Which of the open brackets has to be closed next?",
+      "optimisation": "Can you decide it in a single pass over the string?"
+    }
+  },
+  {
+    "key": "problem-stock-profit",
+    "topic": "dsa_problems",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get the price of a stock for each day. You may buy once and sell once on a later day. For the prices 7, 1, 5, 3, 6, 4 the best profit is 5: buy at 1, sell at 6. Find the largest possible profit, or 0 if there is none. Explain how you would solve it.",
+    "key_points": [
+      "brute force compares every buying day with every later day",
+      "for each day only the lowest price before it matters",
+      "keep the lowest price and the best profit in one pass",
+      "O(n) time and O(1) memory"
+    ],
+    "model_answer": "The simple way compares every day with every later day, which is O(n²). But if I sell on a certain day, the best buying day is the one with the lowest price before it. So I walk through the prices once and remember the lowest price so far. On each day I calculate the profit of selling now, which is today's price minus that lowest price, and keep the best profit seen. Then I update the lowest price. This takes O(n) time and only two numbers of memory. If the prices only fall, the best profit stays 0.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "All pairs",
+          "idea": "Try every buying day with every later selling day.",
+          "time": "O(n²)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Lowest price so far",
+          "idea": "Walk once and sell each day against the lowest price before it.",
+          "time": "O(n)",
+          "space": "O(1)"
+        }
+      ],
+      "edge_cases": [
+        "prices that only fall give 0",
+        "no day or a single day",
+        "equal prices",
+        "the lowest price can come after the highest one"
+      ],
+      "hint": "If you sold today, on which earlier day should you have bought?",
+      "optimisation": "Do you really need to look at all earlier days again for each day?"
+    }
+  },
+  {
+    "key": "problem-anagram",
+    "topic": "dsa_problems",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Two words are anagrams if they use the same letters equally often, like \"listen\" and \"silent\". Decide whether two given words are anagrams. Explain how you would solve it.",
+    "key_points": [
+      "different lengths can never be anagrams",
+      "sorting both words and comparing is O(n log n)",
+      "counting letters is O(n)",
+      "with a fixed alphabet the counts need O(1) memory"
+    ],
+    "model_answer": "First I compare the lengths, because words of different length cannot be anagrams. A simple way is to sort the letters of both words and compare the results, which takes O(n log n). Counting is faster: I count each letter of the first word up and each letter of the second word down. If all counts are zero at the end, they are anagrams. That is one pass over each word, so O(n) time. With 26 letters the counts are a small array of fixed size, so O(1) memory. For any other characters I would use a hash map.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Sort both",
+          "idea": "Sort the letters of both words and compare.",
+          "time": "O(n log n)",
+          "space": "O(n)"
+        },
+        {
+          "name": "Count letters",
+          "idea": "Count up for the first word and down for the second.",
+          "time": "O(n)",
+          "space": "O(1) for a fixed alphabet"
+        }
+      ],
+      "edge_cases": [
+        "different lengths",
+        "upper and lower case or spaces, ask how to treat them",
+        "characters outside a to z",
+        "two empty words"
+      ],
+      "hint": "The order of the letters does not matter. What does?",
+      "optimisation": "Sorting gives more than you need. What is enough to know about each letter?"
+    }
+  },
+  {
+    "key": "problem-merge-sorted",
+    "topic": "dsa_problems",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get two arrays that are already sorted, for example 1, 4, 9 and 2, 4, 7, 10. Put them together into one sorted array. Explain how you would solve it.",
+    "key_points": [
+      "joining and sorting ignores that both are sorted",
+      "two pointers compare the next element of each array",
+      "copy the rest when one array is used up",
+      "O(m + n) time"
+    ],
+    "model_answer": "I could join both arrays and sort again, but that ignores that they are sorted. Instead I keep one pointer at the start of each array. I compare the two elements, append the smaller one to the result and move that pointer on. When one array is used up, I append the rest of the other, which is sorted anyway. Each element is handled once, so the time is O(m + n) for lengths m and n. The result itself needs O(m + n) memory. If the first array has free space at its end, I can fill it from the back and need no extra memory.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Join and sort",
+          "idea": "Put one behind the other and sort everything.",
+          "time": "O((m + n) log(m + n))",
+          "space": "O(m + n)"
+        },
+        {
+          "name": "Two pointers",
+          "idea": "Always take the smaller of the two next elements.",
+          "time": "O(m + n)",
+          "space": "O(m + n) for the result"
+        }
+      ],
+      "edge_cases": [
+        "one or both arrays are empty",
+        "very different lengths",
+        "equal values in both",
+        "all values of one array are smaller"
+      ],
+      "hint": "Which elements can be the smallest one of the result?",
+      "optimisation": "Both arrays are sorted already. How can you use that instead of sorting again?"
+    }
+  },
+  {
+    "key": "problem-first-unique",
+    "topic": "dsa_problems",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "Find the first character in a string that appears only once. For \"success\" it is \"u\", because s and c are repeated. Explain how you would solve it.",
+    "key_points": [
+      "searching the string again for each character is O(n²)",
+      "count all characters first",
+      "a second pass in the original order finds the first with count one",
+      "O(n) time, memory for the different characters"
+    ],
+    "model_answer": "The simple way takes each character and searches the whole string for it again, which is O(n²). Better: I go through the string once and count every character in a hash map. Then I go through the string a second time, in the original order, and return the first character whose count is one. Two passes are still O(n) time. The map holds one entry for each different character, which is constant for a fixed alphabet. If every character is repeated, I return a special value that we agree on, for example nothing.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Search again",
+          "idea": "For each character, look for it in the rest of the string.",
+          "time": "O(n²)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Count, then look",
+          "idea": "Count all characters, then take the first one with count one.",
+          "time": "O(n)",
+          "space": "O(k) for k different characters"
+        }
+      ],
+      "edge_cases": [
+        "every character is repeated",
+        "an empty string",
+        "a single character",
+        "upper and lower case, ask whether they are the same"
+      ],
+      "hint": "What would you like to know about each character before you decide?",
+      "optimisation": "You search the same string many times. What could you find out once, before you look for the answer?"
+    }
+  },
+  {
+    "key": "problem-move-zeros",
+    "topic": "dsa_problems",
+    "difficulty": "easy",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "You get an array of numbers. Move all zeros to the end and keep the order of the other numbers, without a second array. For example, 0, 1, 0, 3, 12 becomes 1, 3, 12, 0, 0. Explain how you would solve it.",
+    "key_points": [
+      "a second array is easy but needs O(n) memory",
+      "keep a position where the next non-zero number belongs",
+      "one pass that moves each non-zero number forward",
+      "O(n) time and O(1) memory"
+    ],
+    "model_answer": "With a second array I could copy the other numbers first and fill up with zeros, but that needs extra memory. In place I use two positions. One reads through the array from left to right. The other marks where the next non-zero number belongs, and starts at 0. Whenever the reading position finds a number that is not zero, I swap it to the marked place and move the mark one step on. The numbers keep their order, because they are moved in the order in which I find them. At the end all zeros are behind the mark. That is one pass, O(n) time and O(1) memory.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Second array",
+          "idea": "Copy the numbers that are not zero, then add the zeros.",
+          "time": "O(n)",
+          "space": "O(n)"
+        },
+        {
+          "name": "Delete and append",
+          "idea": "Remove each zero and add it at the end, which shifts the rest every time.",
+          "time": "O(n²)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Write position",
+          "idea": "Swap each non-zero number to the next free place at the front.",
+          "time": "O(n)",
+          "space": "O(1)"
+        }
+      ],
+      "edge_cases": [
+        "no zeros at all",
+        "only zeros",
+        "an empty array or one element",
+        "zeros that are already at the end"
+      ],
+      "hint": "While you read from left to right, where does the next non-zero number belong?",
+      "optimisation": "Can you do it in one pass and without extra memory?"
+    }
+  },
+  {
+    "key": "problem-longest-unique-substring",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "Find the length of the longest part of a string, without gaps, in which no character is repeated. For \"abcabcbb\" the answer is 3, for \"abc\". Explain how you would solve it.",
+    "key_points": [
+      "growing a set from each start is O(n²)",
+      "a sliding window keeps a part without repeats",
+      "move the left border past the last place of a repeated character",
+      "O(n) time, memory for the different characters"
+    ],
+    "model_answer": "I could start at every position and go right until a character repeats, which is O(n²). But after a repeat I do not have to start from zero. I keep a window that never contains a repeat, and a map with the last position of every character. I move the right border one step at a time. If the new character was already seen inside the window, I move the left border directly behind its last position. Then I store the new position and compare the length of the window with the best one. Both borders only move right, so it takes O(n) time, and memory for the different characters.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Start everywhere",
+          "idea": "From each position, go right with a set until a character repeats.",
+          "time": "O(n²)",
+          "space": "O(k) for k different characters"
+        },
+        {
+          "name": "Sliding window",
+          "idea": "Keep a window without repeats and move its left border when needed.",
+          "time": "O(n)",
+          "space": "O(k) for k different characters"
+        }
+      ],
+      "edge_cases": [
+        "an empty string gives 0",
+        "all characters are the same",
+        "no character is repeated",
+        "a repeated character whose last place is left of the window must not move the border back"
+      ],
+      "hint": "If you find a repeated character, which part of the string is still useful?",
+      "optimisation": "After a repeat you start again one step later. How much of that work have you done already?"
+    }
+  },
+  {
+    "key": "problem-max-subarray",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get an array of positive and negative numbers. Find the largest sum of neighbouring elements. For -2, 1, -3, 4, -1, 2, 1, -5, 4 the answer is 6, from 4, -1, 2, 1. At least one element must be taken. Explain how you would solve it.",
+    "key_points": [
+      "trying all starts and ends with a running sum is O(n²)",
+      "a negative sum before an element never helps",
+      "for each element: continue the part or start a new one",
+      "O(n) time and O(1) memory, also known as Kadane's algorithm"
+    ],
+    "model_answer": "With a running sum from every start I can check all parts in O(n²). The better idea looks at the best sum that ends exactly at the current element. There are only two choices: continue the part before it, or start new with this element. If the sum before is negative, it only makes things worse, so I start new. So I walk once, keep the best sum that ends here, and keep the best sum of all. This is a small dynamic programming solution, known as Kadane's algorithm. It takes O(n) time and two numbers of memory. I start both values with the first element, so an array of only negative numbers gives its largest element and not 0.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "All parts",
+          "idea": "From each start, go right and add up.",
+          "time": "O(n²)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Best sum ending here",
+          "idea": "For each element, continue the part before or start a new one.",
+          "time": "O(n)",
+          "space": "O(1)"
+        }
+      ],
+      "edge_cases": [
+        "only negative numbers give the largest one, not 0",
+        "a single element",
+        "an empty array, ask what to return",
+        "very large sums can overflow in some languages"
+      ],
+      "hint": "Think of the best sum that ends exactly at one element. How does it follow from the one before?",
+      "optimisation": "When is the sum of everything before the current element useless for what comes next?"
+    }
+  },
+  {
+    "key": "problem-group-anagrams",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get a list of words. Put all words into groups that use the same letters, so that eat, tea and ate are in one group, tan and nat in another, and bat is alone. Explain how you would solve it.",
+    "key_points": [
+      "comparing every word with every group is slow",
+      "words of one group need the same key in a hash map",
+      "the sorted letters are such a key, O(n · k log k)",
+      "the 26 letter counts are a key without sorting, O(n · k)"
+    ],
+    "model_answer": "All words of one group must get the same key, so that a hash map can collect them. The sorted letters are such a key: eat, tea and ate all become aet. For n words of length k, sorting costs O(k log k) for each word, so O(n · k log k) in total. I can avoid sorting: I count how often each of the 26 letters appears and use these counts as the key. Building it costs O(k), so everything is O(n · k) time. The map stores all words, so the memory is O(n · k). Comparing every word with every other one would be O(n² · k).",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Compare with every group",
+          "idea": "Check each word against one word of every group.",
+          "time": "O(n² · k)",
+          "space": "O(n · k)"
+        },
+        {
+          "name": "Sorted letters as key",
+          "idea": "Collect words in a hash map under their sorted letters.",
+          "time": "O(n · k log k)",
+          "space": "O(n · k)"
+        },
+        {
+          "name": "Letter counts as key",
+          "idea": "Use the number of each letter as the key.",
+          "time": "O(n · k)",
+          "space": "O(n · k)"
+        }
+      ],
+      "edge_cases": [
+        "an empty list",
+        "empty words, which form one group",
+        "the same word twice",
+        "characters outside a to z need a key of another form"
+      ],
+      "hint": "What do all words of one group have in common that others do not?",
+      "optimisation": "Suppose the words are very long. Can you build the key without sorting the letters?"
+    }
+  },
+  {
+    "key": "problem-three-sum",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get an array of numbers. Find all different triples that add up to zero. For -1, 0, 1, 2, -1, -4 these are -1, -1, 2 and -1, 0, 1. The same triple must not appear twice in the result. Explain how you would solve it.",
+    "key_points": [
+      "three loops are O(n³)",
+      "sort first, then fix one number",
+      "two pointers find the other two numbers in one pass",
+      "skip equal neighbours to avoid repeated triples"
+    ],
+    "model_answer": "Three nested loops would be O(n³) and would find triples several times. I sort the array first. Then I fix one number after the other and look for two numbers to its right that add up to its negative. Because the rest is sorted, two pointers can do this in one pass: one at the start and one at the end. If the sum is too small, I move the left one right, if it is too large, the right one left. After a hit I move both. To avoid repeats I skip a number that equals the one before it, for the fixed number and for the pointers. Sorting is O(n log n), the search is O(n) for each fixed number, so the total is O(n²). Apart from the result and the sorting, it needs no extra memory.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Three loops",
+          "idea": "Try every triple and collect the sorted ones in a set.",
+          "time": "O(n³)",
+          "space": "memory for the result"
+        },
+        {
+          "name": "Sort and two pointers",
+          "idea": "Fix one number and search the sorted rest from both ends.",
+          "time": "O(n²)",
+          "space": "O(1) apart from sorting and the result"
+        }
+      ],
+      "edge_cases": [
+        "fewer than three numbers",
+        "only zeros must give one triple",
+        "many equal numbers",
+        "no triple at all"
+      ],
+      "hint": "Fix one of the three numbers. Which easier problem is left?",
+      "optimisation": "What can you do faster once the numbers are sorted?"
+    }
+  },
+  {
+    "key": "problem-islands",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get a grid in which each cell is land or water. Land cells that touch at a side form one island. Cells that touch only at a corner do not. Count the islands. Explain how you would solve it.",
+    "key_points": [
+      "a grid is a graph, and an island is a connected part of it",
+      "start a search at each land cell that was not visited",
+      "mark visited cells, so each cell is handled once",
+      "O(rows · columns) time and memory"
+    ],
+    "model_answer": "I see the grid as a graph: land cells are the nodes, and neighbours at a side are connected. An island is one connected part. I go through all cells. When I find land that was not visited yet, I have found a new island, so I count one. Then I visit the whole island with a breadth-first or depth-first search and mark every cell of it, so it is not counted again. Each cell is visited once and looks at four neighbours, so the time is O(rows · columns). The marks and the queue need O(rows · columns) memory in the worst case. If I may change the grid, I can mark cells by turning land into water.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Search without shared marks",
+          "idea": "Search from every land cell again and compare the cells found.",
+          "time": "O((rows · columns)²)",
+          "space": "O(rows · columns)"
+        },
+        {
+          "name": "Search with shared marks",
+          "idea": "Start only at unvisited land and mark the whole island.",
+          "time": "O(rows · columns)",
+          "space": "O(rows · columns)"
+        }
+      ],
+      "edge_cases": [
+        "an empty grid",
+        "only water",
+        "only land, where a recursion can become too deep",
+        "cells that touch only at a corner"
+      ],
+      "hint": "Once you stand on a land cell, how do you find everything that belongs to it?",
+      "optimisation": "How do you make sure that you do not walk over the same island many times?"
+    }
+  },
+  {
+    "key": "problem-merge-intervals",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get a list of time intervals with a start and an end, in any order. Join all that overlap. For example, 1 to 3, 2 to 6 and 8 to 10 become 1 to 6 and 8 to 10. Explain how you would solve it.",
+    "key_points": [
+      "sort by start, then only neighbours can overlap",
+      "compare each start with the end of the last result",
+      "the new end is the larger one of both ends",
+      "O(n log n) for sorting, then one pass"
+    ],
+    "model_answer": "The order is the problem, so I sort the intervals by their start. After that, an interval can overlap only with the last one I have collected. I put the first one into the result. For each next one I compare its start with the end of the last interval in the result. If it starts later, there is a gap, and I add it as a new one. Otherwise they overlap, and I set the end to the larger one of both ends, because the new interval can lie completely inside the old one. Sorting costs O(n log n) and the pass O(n), so O(n log n) in total, and O(n) memory for the result.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Compare all",
+          "idea": "Join any two that overlap, and repeat until nothing changes.",
+          "time": "O(n²) or worse",
+          "space": "O(n)"
+        },
+        {
+          "name": "Sort by start",
+          "idea": "After sorting, compare each interval only with the last one of the result.",
+          "time": "O(n log n)",
+          "space": "O(n)"
+        }
+      ],
+      "edge_cases": [
+        "one interval inside another",
+        "intervals that only touch, like 1 to 4 and 4 to 5, ask whether they are joined",
+        "an empty list or a single interval",
+        "two intervals with the same start"
+      ],
+      "hint": "In which order should you look at the intervals, so that you never have to look back far?",
+      "optimisation": "Can you order the intervals so that each one needs only a single comparison?"
+    }
+  },
+  {
+    "key": "problem-top-k-frequent",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get an array of numbers and a number k. Return the k numbers that appear most often. For 1, 1, 1, 2, 2, 3 and k = 2 these are 1 and 2. Explain how you would solve it.",
+    "key_points": [
+      "count with a hash map in O(n)",
+      "sorting all counts is O(n log n)",
+      "a min-heap of size k needs only O(n log k)",
+      "buckets by frequency give O(n)"
+    ],
+    "model_answer": "First I count every number with a hash map, which is O(n). Then I need the k largest counts. Sorting all of them is simple and takes O(n log n) in the worst case. But I need only k of them, so I use a min-heap that never holds more than k entries: I push each number with its count, and if there are more than k, I remove the smallest. That is O(n log k). It can even be linear: a count is at most n, so I make a list of numbers for each possible count, and read these lists from the highest count down until I have k numbers. That takes O(n) time and O(n) memory.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Count and sort",
+          "idea": "Sort all different numbers by their count.",
+          "time": "O(n log n)",
+          "space": "O(n)"
+        },
+        {
+          "name": "Count and heap",
+          "idea": "Keep only the k best ones in a min-heap.",
+          "time": "O(n log k)",
+          "space": "O(n)"
+        },
+        {
+          "name": "Count and buckets",
+          "idea": "Put numbers into lists by count, and read from the top.",
+          "time": "O(n)",
+          "space": "O(n)"
+        }
+      ],
+      "edge_cases": [
+        "several numbers with the same count, ask which one to prefer",
+        "k equals the number of different numbers",
+        "all numbers are equal",
+        "an empty array or k = 0"
+      ],
+      "hint": "Split it into two parts: first find out how often each number appears.",
+      "optimisation": "You need only k of the numbers. Can you avoid sorting all of them?"
+    }
+  },
+  {
+    "key": "problem-rotated-search",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "A sorted array of different numbers was cut at some place, and the two parts were swapped. For example, 0, 1, 2, 4, 5, 6, 7 became 4, 5, 6, 7, 0, 1, 2. Find the position of a given number in such an array, or say that it is missing. Explain how you would solve it.",
+    "key_points": [
+      "looking at every element is O(n)",
+      "at least one half around the middle is always sorted",
+      "check whether the number lies in the sorted half",
+      "binary search with O(log n) time and O(1) memory"
+    ],
+    "model_answer": "Looking at each element works in O(n), but ignores the order. Binary search still works with one more thought: if I take the middle, the cut can be in only one half, so the other half is sorted. I compare the first element of the range with the middle one to see which half that is. Then I check whether the number lies between the two ends of the sorted half. If it does, I go on there, otherwise in the other half. The range halves each time, so it takes O(log n) time and O(1) memory. If the range is empty, the number is missing.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "One by one",
+          "idea": "Look at every element.",
+          "time": "O(n)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Binary search",
+          "idea": "Find out which half is sorted, and whether the number lies in it.",
+          "time": "O(log n)",
+          "space": "O(1)"
+        }
+      ],
+      "edge_cases": [
+        "an array that was not cut at all",
+        "one or two elements",
+        "the number is at a border of the range",
+        "the number is missing",
+        "with equal numbers, the sorted half cannot always be found, and the worst case is O(n)"
+      ],
+      "hint": "Look at the element in the middle. What can you say about the two halves?",
+      "optimisation": "The array is nearly sorted. Can you throw away half of it in each step?"
+    }
+  },
+  {
+    "key": "problem-coin-change",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get some kinds of coins, each available as often as you like, and an amount. Find the smallest number of coins that gives exactly this amount. With the coins 1, 2 and 5, the amount 11 needs 3 coins: 5, 5 and 1. Say so if it is impossible. Explain how you would solve it.",
+    "key_points": [
+      "always taking the largest coin can be wrong",
+      "trying every combination takes exponential time",
+      "the best result for an amount follows from smaller amounts",
+      "a table needs O(amount · coins) time and O(amount) memory"
+    ],
+    "model_answer": "Always taking the largest coin looks right but can fail: with 1, 3 and 4, the amount 6 would become 4, 1, 1, but 3, 3 is better. Trying every combination is correct but exponential, because the same smaller amounts are solved again and again. So I use dynamic programming. I calculate the smallest number of coins for every amount from 0 up. For 0 it is 0. For each other amount I try every coin: one coin plus the best result for the amount that is left, and I keep the smallest. Amounts that cannot be reached stay infinite. This takes O(amount · number of coins) time and O(amount) memory. If the last entry is infinite, it is impossible.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Largest coin first",
+          "idea": "Fast, but wrong for some kinds of coins.",
+          "time": "O(number of coins)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Try everything",
+          "idea": "A recursion that tries each coin for the rest.",
+          "time": "exponential",
+          "space": "O(amount)"
+        },
+        {
+          "name": "Table of smaller amounts",
+          "idea": "Build the best result for each amount from the ones before.",
+          "time": "O(amount · coins)",
+          "space": "O(amount)"
+        }
+      ],
+      "edge_cases": [
+        "the amount 0 needs no coin",
+        "an amount that cannot be reached",
+        "coins that are larger than the amount",
+        "no coin with the value 1"
+      ],
+      "hint": "Suppose you knew the best result for every smaller amount. How would you find this one?",
+      "optimisation": "Which amounts do you solve more than once, and how could you avoid it?"
+    }
+  },
+  {
+    "key": "problem-product-except-self",
+    "topic": "dsa_problems",
+    "difficulty": "medium",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "You get an array of numbers. For each position, calculate the product of all other numbers, without using division. For 1, 2, 3, 4 the result is 24, 12, 8, 6. Explain how you would solve it.",
+    "key_points": [
+      "multiplying everything again for each position is O(n²)",
+      "the result is the product of everything left times everything right",
+      "one pass from the left and one from the right",
+      "O(n) time, and no extra array if the result holds the left products"
+    ],
+    "model_answer": "Multiplying all others again for each position is O(n²) and repeats nearly the same work. The product of all others is the product of everything left of the position times the product of everything right of it. In a first pass from left to right, I write into each place of the result the product of all numbers before it. In a second pass from right to left, I keep a running product of the numbers behind the position and multiply it into the result. Both passes are O(n), and apart from the result I need only one number of memory. Zeros need no special treatment, which would be different with division.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Multiply again",
+          "idea": "For each position, multiply all other numbers.",
+          "time": "O(n²)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Left and right arrays",
+          "idea": "Store the products before and behind each position.",
+          "time": "O(n)",
+          "space": "O(n)"
+        },
+        {
+          "name": "Two passes over the result",
+          "idea": "Write the left products into the result, then multiply the right ones in.",
+          "time": "O(n)",
+          "space": "O(1) apart from the result"
+        }
+      ],
+      "edge_cases": [
+        "one zero: only its own position is not zero",
+        "two or more zeros: everything is zero",
+        "negative numbers",
+        "very large products can overflow in some languages"
+      ],
+      "hint": "Split the other numbers into those before the position and those behind it.",
+      "optimisation": "For neighbouring positions you multiply nearly the same numbers. How can you reuse that?"
+    }
+  },
+  {
+    "key": "problem-rain-water",
+    "topic": "dsa_problems",
+    "difficulty": "hard",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "high",
+    "text": "You get the heights of walls that stand side by side, each one unit wide. After rain, water stays between higher walls. For the heights 0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1 it is 6 units. Calculate how much water stays. Explain how you would solve it.",
+    "key_points": [
+      "the water above a wall depends on the highest wall on each side",
+      "the lower one of these two decides",
+      "storing both maxima for each place is O(n) time and memory",
+      "two pointers need O(1) memory"
+    ],
+    "model_answer": "Above one wall, the water rises to the lower one of two heights: the highest wall on its left and the highest on its right. The water there is that level minus its own height. Searching both sides for each wall is O(n²). If I calculate the highest wall from the left and from the right for all places first, it takes O(n) time and O(n) memory. It also works without arrays: I put one pointer at each end and remember the highest wall seen from each side. I always move the pointer on the side with the lower maximum, because the water there is limited by this side, whatever stands in between. That is one pass with O(n) time and O(1) memory.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Search both sides",
+          "idea": "For each wall, look for the highest one to its left and right.",
+          "time": "O(n²)",
+          "space": "O(1)"
+        },
+        {
+          "name": "Store the maxima",
+          "idea": "Calculate the highest wall from both sides for each place first.",
+          "time": "O(n)",
+          "space": "O(n)"
+        },
+        {
+          "name": "Two pointers",
+          "idea": "Move from both ends, always on the side with the lower maximum.",
+          "time": "O(n)",
+          "space": "O(1)"
+        }
+      ],
+      "edge_cases": [
+        "fewer than three walls hold no water",
+        "heights that only rise or only fall",
+        "all walls have the same height",
+        "walls of height 0 in the middle"
+      ],
+      "hint": "Look at a single place. What decides how high the water stands there?",
+      "optimisation": "You look for the highest wall again for every place. What can you remember?"
+    }
+  },
+  {
+    "key": "problem-running-median",
+    "topic": "dsa_problems",
+    "difficulty": "hard",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "Numbers arrive one after another. At any time, somebody can ask for the median, which is the middle one of the sorted numbers, or the mean of the two middle ones. After 5, 2, 8 it is 5. After another 4 it is 4.5. Design this so that both adding and asking are fast. Explain how you would solve it.",
+    "key_points": [
+      "sorting for each question is slow",
+      "only the middle matters, not the full order",
+      "a max-heap holds the smaller half, a min-heap the larger half",
+      "adding is O(log n) and asking is O(1)"
+    ],
+    "model_answer": "Sorting everything for each question costs O(n log n). A list that is always sorted makes asking fast, but adding is O(n), because elements must be shifted. I only need the middle, so I keep two heaps. A max-heap holds the smaller half of the numbers, and its top is the largest one of them. A min-heap holds the larger half, and its top is the smallest one. A new number goes into the half where it belongs. Then I move one top to the other heap if the sizes differ by more than one. The median is the top of the larger heap, or the mean of both tops if they have the same size. Adding takes O(log n), asking O(1), and the memory is O(n).",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Sort for each question",
+          "idea": "Collect the numbers and sort when somebody asks.",
+          "time": "O(1) to add, O(n log n) to ask",
+          "space": "O(n)"
+        },
+        {
+          "name": "Sorted list",
+          "idea": "Insert each number at its place.",
+          "time": "O(n) to add, O(1) to ask",
+          "space": "O(n)"
+        },
+        {
+          "name": "Two heaps",
+          "idea": "Keep the smaller and the larger half in one heap each.",
+          "time": "O(log n) to add, O(1) to ask",
+          "space": "O(n)"
+        }
+      ],
+      "edge_cases": [
+        "a question before the first number",
+        "an even and an odd number of elements",
+        "equal numbers",
+        "numbers that arrive in sorted order"
+      ],
+      "hint": "Do you need the full order of the numbers, or only those around the middle?",
+      "optimisation": "Can you keep the middle ready without keeping everything sorted?"
+    }
+  },
+  {
+    "key": "problem-merge-k-lists",
+    "topic": "dsa_problems",
+    "difficulty": "hard",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "You get k lists, each of them sorted, with N numbers in total. Put them together into one sorted list. For example, 1, 4, 5 and 1, 3, 4 and 2, 6 become 1, 1, 2, 3, 4, 4, 5, 6. Explain how you would solve it.",
+    "key_points": [
+      "the next number is always at the front of one of the lists",
+      "merging one list after the other is O(N · k)",
+      "a min-heap with one number of each list gives O(N log k)",
+      "merging in pairs is as fast"
+    ],
+    "model_answer": "The next number of the result is always the smallest one at the front of the k lists. Comparing all fronts each time costs O(k) for every number, so O(N · k). A min-heap finds the smallest front faster: I put the first number of each list into it, together with the list it comes from. Then I take the smallest number out, add it to the result, and put the next number of the same list into the heap. The heap never holds more than k numbers, so each step costs O(log k), and the total is O(N log k) time and O(k) extra memory. Merging the lists in pairs, then the results in pairs, is O(N log k) as well.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Join and sort",
+          "idea": "Put everything into one list and sort it.",
+          "time": "O(N log N)",
+          "space": "O(N)"
+        },
+        {
+          "name": "One after another",
+          "idea": "Merge the first two, then the result with the third, and so on.",
+          "time": "O(N · k)",
+          "space": "O(1) for linked lists"
+        },
+        {
+          "name": "Min-heap",
+          "idea": "Keep the front of each list in a heap and always take the smallest.",
+          "time": "O(N log k)",
+          "space": "O(k)"
+        }
+      ],
+      "edge_cases": [
+        "no list at all",
+        "some lists are empty",
+        "lists of very different lengths",
+        "equal numbers in several lists"
+      ],
+      "hint": "Where can the next number of the result be?",
+      "optimisation": "You compare the fronts of all lists for each number. Which data structure gives you the smallest one faster?"
+    }
+  },
+  {
+    "key": "problem-edit-distance",
+    "topic": "dsa_problems",
+    "difficulty": "hard",
+    "role_tags": [
+      "all"
+    ],
+    "importance": "medium",
+    "text": "You may change a word by adding, removing or replacing one letter at a time. Find the smallest number of changes that turns one word into another. From \"kitten\" to \"sitting\" it takes 3. Explain how you would solve it.",
+    "key_points": [
+      "compare the two words from one end, letter by letter",
+      "equal letters cost nothing, otherwise there are three choices",
+      "a table over the beginnings of both words avoids repeated work",
+      "O(m · n) time, and two rows are enough memory"
+    ],
+    "model_answer": "I look at the last letters of both words. If they are equal, they cost nothing, and I go on with the rest. If not, I have three choices: replace the letter, remove it, or add one. Each costs one change plus the best result for shorter words. As a plain recursion this is exponential, because the same shorter pairs appear again and again. So I fill a table: the entry for i and j is the number of changes from the first i letters of one word to the first j letters of the other. The first row and column are easy, because from or to an empty word I need as many changes as there are letters. Each other entry follows from its three neighbours. This takes O(m · n) time. I need only the row before, so O(n) memory is enough.",
+    "meta": {
+      "approaches": [
+        {
+          "name": "Recursion",
+          "idea": "Try all three changes whenever two letters differ.",
+          "time": "exponential",
+          "space": "O(m + n)"
+        },
+        {
+          "name": "Table",
+          "idea": "Solve it for all beginnings of both words, from short to long.",
+          "time": "O(m · n)",
+          "space": "O(m · n)"
+        },
+        {
+          "name": "Two rows",
+          "idea": "The same table, but only with the current row and the one before.",
+          "time": "O(m · n)",
+          "space": "O(n)"
+        }
+      ],
+      "edge_cases": [
+        "one word is empty: the length of the other one",
+        "equal words give 0",
+        "words with one letter",
+        "no letter in common"
+      ],
+      "hint": "Compare only the last letters of both words. What can happen, and what is left then?",
+      "optimisation": "Which pairs of shorter words do you solve more than once?"
+    }
   }
 ]

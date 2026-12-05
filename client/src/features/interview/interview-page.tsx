@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Volume2, VolumeX } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
+import { Textarea } from "@/components/ui/field";
 import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { topicName } from "@/lib/format";
 import { AnswerForm } from "./answer-form";
@@ -17,6 +18,8 @@ import { useQuestionStream } from "./use-question-stream";
 import { useSpeaker } from "./use-speaker";
 
 const SECONDS_PER_QUESTION = 180;
+const SECONDS_PER_PROBLEM = 300; // the first answer to a coding problem explains the whole approach
+const PROBLEMS = "dsa_problems";
 
 export function Component() {
   const { id = "" } = useParams();
@@ -73,6 +76,7 @@ function Room({ interview }: { interview: Interview }) {
 
   // A question and its follow-ups belong together and stay visible.
   const earlier = turns.filter((turn) => turn.number === last?.number && turn !== last);
+  const problem = turns.find((turn) => turn.number === last?.number && !turn.is_followup);
   const done = open ? open.number - 1 : (last?.number ?? 0);
 
   return (
@@ -84,7 +88,17 @@ function Room({ interview }: { interview: Interview }) {
               ? `Question ${last.number} of ${interview.num_questions}`
               : "The interviewer is asking…"}
           </h1>
-          {open && <Timer key={open.id} turnId={open.id} seconds={SECONDS_PER_QUESTION} />}
+          {open && (
+            <Timer
+              key={open.id}
+              turnId={open.id}
+              seconds={
+                open.topic === PROBLEMS && !open.is_followup
+                  ? SECONDS_PER_PROBLEM
+                  : SECONDS_PER_QUESTION
+              }
+            />
+          )}
           {active && (
             <Confirm
               trigger={
@@ -142,6 +156,9 @@ function Room({ interview }: { interview: Interview }) {
           <AnswerForm key={open.id} turn={open} mode={mode} actions={actions} onRecord={stop} />
         </>
       )}
+      {active && !streaming && problem?.topic === PROBLEMS && (
+        <Scratchpad key={problem.id} problemId={problem.id} />
+      )}
       {last && !open && !streaming && (
         <Review key={last.id} turn={last}>
           {!active ? (
@@ -175,7 +192,36 @@ function Question({ text, turn }: { text: string; turn?: Turn }) {
           />
         )}
       </p>
+      {turn?.topic === PROBLEMS && !turn.is_followup && (
+        <p className="mt-3 text-sm text-muted">
+          Explain your approach in words, as you would at a whiteboard. No code is needed.
+        </p>
+      )}
     </div>
+  );
+}
+
+/** Rough work for a coding problem. It stays in this browser tab and is never sent or graded. */
+function Scratchpad({ problemId }: { problemId: string }) {
+  const key = `preppilot.notes.${problemId}`;
+  const [notes, setNotes] = useState(() => sessionStorage.getItem(key) ?? "");
+  useEffect(() => sessionStorage.setItem(key, notes), [key, notes]);
+  return (
+    <details className="rounded-xl border px-4 py-3 text-sm" open>
+      <summary className="cursor-pointer font-medium">Your notes</summary>
+      <p id="notes-help" className="mt-1 text-xs text-muted">
+        Only for you: they stay in this tab and are not graded.
+      </p>
+      <Textarea
+        aria-label="Your notes"
+        aria-describedby="notes-help"
+        placeholder="Example inputs, a small trace, the idea in steps…"
+        className="mt-2 min-h-28 font-mono text-sm"
+        value={notes}
+        maxLength={5000}
+        onChange={(event) => setNotes(event.target.value)}
+      />
+    </details>
   );
 }
 

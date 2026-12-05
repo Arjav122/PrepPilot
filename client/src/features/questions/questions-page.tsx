@@ -6,7 +6,7 @@ import { Input, Select } from "@/components/ui/field";
 import { Pages, usePage } from "@/components/ui/pages";
 import { EmptyState, ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { PAGE_SIZE } from "@/features/dashboard/queries";
-import { cn, ROLE_NAMES, topicName, TOPICS } from "@/lib/format";
+import { BANK_TOPICS, cn, ROLE_NAMES, topicName } from "@/lib/format";
 import { questionsQuery } from "./queries";
 import { IMPORTANCE_NAMES, QuestionCard } from "./question-card";
 
@@ -17,7 +17,7 @@ const lists = [
 ] as const;
 
 const selects = [
-  ["topic", "All topics", TOPICS.map((topic) => [topic, topicName(topic)])],
+  ["topic", "All topics", BANK_TOPICS.map((topic) => [topic, topicName(topic)])],
   ["role", "All roles", Object.entries(ROLE_NAMES)],
   ["difficulty", "All levels", ["easy", "medium", "hard"].map((level) => [level, capital(level)])],
   ["importance", "Any frequency", Object.entries(IMPORTANCE_NAMES)],

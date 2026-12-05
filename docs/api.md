@@ -46,13 +46,14 @@ Interactive documentation: `/docs` on a running server. Routes live under `/api/
 | `POST /jobs` | user | `{raw_text, title?, company?}`, 50 to 15,000 characters; 20 per hour |
 | `GET /jobs`, `GET`, `DELETE /jobs/{id}` | owner | deleting also deletes its matches |
 | `POST /matches` | owner of both | `{resume_id, jd_id}`; 201 when calculated, 200 when it existed; 20 new ones per hour |
-| `GET /matches/{id}` | owner | score, matched and missing skills, three lines on what to focus on |
+| `GET /matches/{id}` | owner | score, matched and missing skills, three lines on what to focus on, `bullet_suggestions` |
+| `POST /matches/{id}/improve-bullets?again=` | owner | better bullets for the resume projects, stored with the match; again only with `again=true`; 422 without projects; 20 per hour |
 | `GET /interviews/presets` | user | ready-made interviews |
 | `POST /interviews` | user | `{preset}` or `{type, role, difficulty, num_questions}`, plus `resume_id?`, `jd_id?`; 5 per day (India time) |
 | `GET /interviews`, `GET /interviews/{id}` | owner | one interview comes with its turns |
 | `GET /interviews/{id}/stream` | owner | the next question as events, see below |
 | `POST /interviews/{id}/answer` | owner | `{turn_id, text, mode?}`, mode is `text` or `voice`; scores, feedback, ideal answer, sources, `finished` |
-| `POST /interviews/{id}/answer-audio` | owner | multipart field `file`, WAV, see below; returns `{text, duration_s}` and changes nothing; 10 per minute |
+| `POST /interviews/{id}/answer-audio` | owner | multipart fields `file` (WAV, see below) and `more`; returns `{text, delivery}`; 409 without an open question; 10 per minute |
 | `POST /interviews/{id}/skip` | owner | `{turn_id}`; counts as zero and shows the ideal answer |
 | `POST /interviews/{id}/hint` | owner | `{turn_id}`; one per question, one point less |
 | `POST /interviews/{id}/finish` | owner | ends it now; again returns the same report |
@@ -89,6 +90,18 @@ clock in the browser, the server does not check it.
 `answer-audio` accepts one format: WAV with one channel, 16 bits and 16,000 samples per second, at most
 120 seconds (decision 36). It only turns speech into text. The client shows the text, the user corrects
 it, and it is sent to `/answer` with `"mode": "voice"`. The recording is never stored.
+
+The server keeps only numbers about the way of speaking with the open question: duration, longest pause,
+number of words and filler words (decision 47). `delivery` in the answer adds words and filler words per
+minute and tips. Both per-minute values are `null` with the fake provider and below five seconds (decision
+48). With `more=true` the recording counts together with the earlier ones of the same answer. A typed answer
+removes the numbers. `report.speaking` sums up all spoken answers of an interview, or is `null`.
+
+## Scores
+
+`scores` is `{overall, ratings}`. `overall` is from 0 to 10. `ratings` are from 1 to 10 (0 when skipped) and
+depend on the question: `correctness`, `depth`, `clarity`, `structure`, or for coding problems `approach`,
+`complexity`, `edge_cases`, `communication` (decision 53). Show them by name, not in a fixed list.
 
 ## The interview stream
 

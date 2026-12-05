@@ -96,6 +96,7 @@ export function turn(changes: Partial<Turn> = {}): Turn {
     skipped: false,
     answer_text: null,
     answer_mode: null,
+    delivery: null,
     scores: null,
     feedback: null,
     ideal_answer: null,
@@ -107,11 +108,23 @@ export function turn(changes: Partial<Turn> = {}): Turn {
 export const ANSWERED: Partial<Turn> = {
   answer_text: "It is sorted.",
   answer_mode: "text",
-  scores: { correctness: 8, depth: 4, clarity: 7, structure: 6, overall: 6.4 },
+  scores: { overall: 6.4, ratings: { correctness: 8, depth: 4, clarity: 7, structure: 6 } },
   feedback: "Good start.\nName a trade-off.",
   ideal_answer: "- It is sorted. [1]\n- Writes get slower.",
   sources: [{ number: 1, source: "dbms.md#Indexes", content: "A **b-tree** finds rows." }],
 };
+
+export function delivery(changes: Partial<Schemas["Delivery"]> = {}): Schemas["Delivery"] {
+  return {
+    duration_s: 12,
+    longest_pause_s: 1.5,
+    words_per_minute: 180,
+    fillers_per_minute: 15,
+    fillers: { um: 2, basically: 1 },
+    tips: ["You spoke fast. Slow down at the important words, and breathe between ideas."],
+    ...changes,
+  };
+}
 
 export function quizSummary(changes: Partial<Schemas["QuizSummary"]> = {}): Schemas["QuizSummary"] {
   return {

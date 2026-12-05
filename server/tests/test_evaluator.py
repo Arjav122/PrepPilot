@@ -9,7 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import TopicMastery
 from app.services import evaluator, llm
-from app.services.evaluator import AnsweredQuestion, Assessment, IdealPoint
+from app.services.evaluator import (
+    AnsweredQuestion,
+    Assessment,
+    IdealPoint,
+    ProblemAssessment,
+)
 from scripts.ingest import KNOWLEDGE
 from tests.conftest import Account
 
@@ -53,11 +58,12 @@ def model(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 def test_topics_are_those_of_the_notes_and_the_projects() -> None:
     stems = {path.stem for path in (KNOWLEDGE / "notes").glob("*.md")}
-    assert set(get_args(evaluator.Topic)) == set(evaluator.TOPIC_NAMES) == stems | {"project"}
+    assert set(get_args(evaluator.Topic)) == stems | {"project"}
+    assert set(evaluator.TOPIC_NAMES) == stems | {"project", evaluator.PROBLEMS}
 
 
 def test_weights_add_up_to_one() -> None:
-    for weights in (evaluator.TECHNICAL_WEIGHTS, evaluator.HR_WEIGHTS):
+    for weights in (evaluator.TECHNICAL_WEIGHTS, evaluator.HR_WEIGHTS, evaluator.PROBLEM_WEIGHTS):
         assert sum(weights.values()) == pytest.approx(1)
 
 
@@ -149,3 +155,101 @@ async def test_mastery_follows_recent_answers(db: AsyncSession, account: Account
     row = (await db.scalars(select(TopicMastery))).one()
     assert row.attempts == 3
     assert row.score == pytest.approx(75.5)  # 50, then 65, then 75.5
+
+
+# --- Coding problems ---
+
+PROBLEM = AnsweredQuestion(
+    question="Find two numbers that add up to a target.",
+    answer="I keep the numbers I have seen in a hash set and look up the target minus each one.",
+    topic="dsa_problems",
+    key_points=["a hash set of the numbers seen so far"],
+    model_answer="Walk through the list once and remember the numbers in a hash set.",
+)
+
+
+@pytest.mark.parametrize(
+    ("approach", "complexity", "edge_cases", "last", "step"),
+    [
+        (7, 3, 3, None, "complexity"),
+        (7, 8, 3, None, "edge_cases"),
+        (7, 8, 8, None, "optimisation"),  # works, but not the best way
+        (9, 8, 8, None, None),  # everything covered in the first answer
+        (9, 3, 8, None, "complexity"),
+        (7, 3, 3, "complexity", "edge_cases"),  # never asks the same step again
+        (7, 3, 8, "complexity", "optimisation"),
+        (7, 3, 3, "optimisation", None),
+        (2, 3, 3, None, None),  # lost: the next problem is a better use of the time
+    ],
+)
+def test_follow_ups_of_a_coding_problem_come_in_order(
+    approach: int, complexity: int, edge_cases: int, last: str | None, step: str | None
+) -> None:
+    scores = {"approach": approach, "complexity": complexity, "edge_cases": edge_cases}
+    assert evaluator.next_step(scores, last) == step
+
+
+def test_a_skipped_problem_has_its_own_ratings() -> None:
+    assert evaluator.skipped("dsa_problems") == {
+        "approach": 0.0,
+        "complexity": 0.0,
+        "edge_cases": 0.0,
+        "communication": 0.0,
+        "overall": 0.0,
+    }
+
+
+async def test_a_coding_problem_uses_its_own_rubric(model: dict[str, Any]) -> None:
+    model["result"] = ProblemAssessment(
+        approach=8,
+        complexity=7,
+        edge_cases=6,
+        communication=5,
+        feedback=["Good idea.", "Name the edge cases."],
+        missing="an empty list",
+        ideal_answer=[
+            IdealPoint(text="Use a hash set.", sources=[]),
+            IdealPoint(text="O(n).", sources=[]),
+        ],
+    )
+    item = AnsweredQuestion(
+        **{**PROBLEM.__dict__, "earlier": [("Explain it.", "Two loops.")], "used_hint": True}
+    )
+    result = await evaluator.evaluate(item, uuid4())
+    assert result.scores == {
+        "approach": 8,
+        "complexity": 7,
+        "edge_cases": 6,
+        "communication": 5,
+        "overall": 5.9,  # 6.9 less one point for the hint
+    }
+    assert (result.topic, result.missing) == ("dsa_problems", "an empty list")
+    assert "never ask for code" in model["system"]
+    assert "Answer: Two loops.\n</earlier-" in model["user"]
+
+
+async def test_a_coding_problem_offline_looks_at_everything_said() -> None:
+    first = await evaluator.evaluate(PROBLEM, uuid4())
+    assert (first.scores["complexity"], first.scores["edge_cases"]) == (3, 3)
+    later = AnsweredQuestion(
+        **{
+            **PROBLEM.__dict__,
+            "answer": "An empty list has no pair.",
+            "earlier": [("Cost?", "O(n) time.")],
+        }
+    )
+    second = await evaluator.evaluate(later, uuid4())
+    assert (second.scores["complexity"], second.scores["edge_cases"]) == (8, 8)
+
+
+def test_reference_points_of_a_coding_problem() -> None:
+    meta = {
+        "approaches": [{"name": "Hash set", "idea": "Remember.", "time": "O(n)", "space": "O(n)"}],
+        "edge_cases": ["an empty list", "one number"],
+    }
+    assert evaluator.reference_points(["a point"], meta) == [
+        "a point",
+        "Hash set: Remember. Time O(n), space O(n).",
+        "Edge cases: an empty list; one number",
+    ]
+    assert evaluator.reference_points(["a point"], {}) == ["a point"]

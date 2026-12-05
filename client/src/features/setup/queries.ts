@@ -31,6 +31,20 @@ export function matchQuery(resume_id: string, jd_id: string) {
   });
 }
 
+/** Bullets are stored with the match. `again` asks for new ones. */
+export function useImproveBullets(resume_id: string, jd_id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ match_id, again }: { match_id: string; again: boolean }) =>
+      unwrap(
+        api.POST("/api/v1/matches/{match_id}/improve-bullets", {
+          params: { path: { match_id }, query: { again } },
+        }),
+      ),
+    onSuccess: (match) => queryClient.setQueryData(matchQuery(resume_id, jd_id).queryKey, match),
+  });
+}
+
 export function useUploadResume() {
   const queryClient = useQueryClient();
   return useMutation({

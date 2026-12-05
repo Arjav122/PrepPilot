@@ -65,6 +65,7 @@ OWNED = {
     ("GET", f"{API}/jobs/{{jd_id}}"),
     ("DELETE", f"{API}/jobs/{{jd_id}}"),
     ("GET", f"{API}/matches/{{match_id}}"),
+    ("POST", f"{API}/matches/{{match_id}}/improve-bullets"),
     ("GET", f"{API}/interviews/{{interview_id}}"),
     ("GET", f"{API}/interviews/{{interview_id}}/stream"),
     ("POST", f"{API}/interviews/{{interview_id}}/answer"),

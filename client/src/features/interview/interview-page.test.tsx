@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { ANSWERED, events, fakeApi, interview, renderApp, turn } from "@/test-utils";
+import { ANSWERED, delivery, events, fakeApi, interview, renderApp, turn } from "@/test-utils";
 
 const PATH = "/app/interview/i1";
 const first = turn();
@@ -144,4 +144,36 @@ test("ending early asks first and opens the report", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/app/report/i1"));
   expect(await screen.findByRole("img", { name: "Overall score: 64 of 100" })).toBeInTheDocument();
   expect(screen.getByText("Practise this topic next: Databases.")).toBeInTheDocument();
+});
+
+test("a coding problem has more time, own notes and its own ratings", async () => {
+  const user = userEvent.setup();
+  const problem = turn({ topic: "dsa_problems", question: "Find two numbers with a given sum." });
+  const scores = {
+    overall: 7.1,
+    ratings: { approach: 8, complexity: 7, edge_cases: 5, communication: 7 },
+  };
+  fakeApi({
+    "GET /interviews/i1": () => interview({ current_turn_id: "t1", turns: [problem] }),
+    "POST /interviews/i1/answer": () => ({
+      turn: { ...problem, ...ANSWERED, scores, delivery: delivery() },
+      finished: false,
+    }),
+  });
+  renderApp(PATH);
+
+  expect(await screen.findByText("Coding problems")).toBeInTheDocument();
+  expect(screen.getByText(/Explain your approach in words/)).toBeInTheDocument();
+  expect(screen.getByRole("timer")).toHaveTextContent(/^(5:00|4:5\d)$/); // five minutes, not three
+  const notes = screen.getByRole("textbox", { name: "Your notes" });
+  await user.type(notes, "2 7 11, target 9");
+  expect(sessionStorage.getItem("preppilot.notes.t1")).toBe("2 7 11, target 9");
+
+  await user.type(screen.getByRole("textbox", { name: "Your answer" }), "A hash set.");
+  await user.click(screen.getByRole("button", { name: "Send answer" }));
+  expect(await screen.findByText("Time and space")).toBeInTheDocument();
+  expect(screen.getByText("Edge cases")).toBeInTheDocument();
+  expect(screen.queryByText("Correctness")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "How you spoke" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Your notes" })).toHaveValue("2 7 11, target 9");
 });

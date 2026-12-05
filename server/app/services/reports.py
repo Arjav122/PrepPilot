@@ -34,7 +34,8 @@ from app.schemas import (
     UsageDay,
     UsageFeature,
 )
-from app.services.evaluator import TOPIC_NAMES
+from app.services import delivery
+from app.services.evaluator import PROBLEMS, TOPIC_NAMES
 
 STRONG = 70
 WEAK = 60
@@ -58,13 +59,28 @@ def group_by_question(turns: Sequence[Turn]) -> list[list[Turn]]:
     return groups
 
 
+def counted(group: Sequence[Turn]) -> Sequence[Turn]:
+    """The turns that make the score of a question.
+
+    Each rating of a coding problem covers everything said about it so far, so the last one counts.
+    """
+    answered = [turn for turn in group if not turn.skipped]
+    return answered[-1:] if answered and group[0].topic == PROBLEMS else group
+
+
 def build_report(turns: Sequence[Turn], planned: int) -> dict[str, Any]:
     """Scores from 0 to 100. A question and its follow-ups count as one, whatever their number."""
     done = [turn for turn in turns if turn.scores is not None]
     by_topic: dict[str, list[float]] = defaultdict(list)
     question_scores = []
+    by_rating: dict[str, list[float]] = defaultdict(list)
     for group in group_by_question(done):
-        score = mean(turn.scores["overall"] for turn in group if turn.scores) * 10
+        turns_that_count = counted(group)
+        score = mean(turn.scores["overall"] for turn in turns_that_count if turn.scores) * 10
+        for turn in turns_that_count:
+            for name, rating in (turn.scores or {}).items():
+                if name != "overall" and not turn.skipped:
+                    by_rating[name].append(rating)
         question_scores.append(score)
         by_topic[group[0].topic].append(score)
 
@@ -74,18 +90,15 @@ def build_report(turns: Sequence[Turn], planned: int) -> dict[str, Any]:
         for topic, scores in by_topic.items()
     ]
     topics.sort(key=lambda entry: entry["score"], reverse=True)
-    answered = [turn.scores for turn in done if turn.scores and not turn.skipped]
+    spoken = delivery.summarise([turn.delivery for turn in done])
     return {
         "overall_score": round(mean(question_scores)) if question_scores else None,
         "planned_questions": planned,
         "answered_questions": len(question_scores),
         "skipped": sum(turn.skipped for turn in done),
         "hints_used": sum(turn.used_hint for turn in done),
-        "ratings": {
-            name: round(mean(scores[name] for scores in answered), 1)
-            for name in ("correctness", "depth", "clarity", "structure")
-            if answered
-        },
+        "ratings": {name: round(mean(values), 1) for name, values in by_rating.items()},
+        "speaking": spoken.model_dump() if spoken else None,
         "topics": topics,
         "strengths": [entry["name"] for entry in topics if entry["score"] >= STRONG],
         "weak_topics": [entry["name"] for entry in reversed(topics) if entry["score"] < WEAK],
@@ -105,6 +118,10 @@ def next_steps(report: dict[str, Any], notes: Sequence[str]) -> list[str]:
             "depth": "Go one step deeper: say why, name a trade-off and give an example.",
             "clarity": "Start with a one-sentence answer, then explain. Short sentences help.",
             "structure": "Plan the order before you speak. For behavioural questions use STAR.",
+            "approach": "Solve it the simple way first, then look for work that is done twice.",
+            "complexity": "Finish every approach with its cost in time and memory, and the reason.",
+            "edge_cases": "Name the empty, the smallest and the strangest input before you stop.",
+            "communication": "Say what you assume, then explain one step at a time.",
         }
         steps.append(advice[weakest])
     return steps or ["Answer at least one question to get recommendations."]
@@ -135,7 +152,8 @@ async def describe_turns(db: AsyncSession, session_id: UUID) -> list[TurnOut]:
         row = dict(TurnRow.model_validate(turn))
         # Before the question is answered, the notes would give the answer away.
         visible = sources if turn.scores is not None else []
-        described.append(TurnOut(**row, number=number, sources=visible))
+        spoken = delivery.summarise([turn.delivery]) if turn.scores is not None else None
+        described.append(TurnOut(**row, number=number, sources=visible, delivery=spoken))
     return described
 
 

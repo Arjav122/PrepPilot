@@ -59,13 +59,15 @@ export function useInterviewActions(id: string) {
       onSuccess: onResult,
     }),
     transcribe: useMutation({
-      mutationFn: (wav: Blob) => {
+      /** `more` adds this recording to the earlier ones of the same answer. */
+      mutationFn: ({ wav, more }: { wav: Blob; more: boolean }) => {
         const form = new FormData();
         form.append("file", wav, "answer.wav");
+        form.append("more", String(more));
         return unwrap(
           api.POST("/api/v1/interviews/{interview_id}/answer-audio", {
             params,
-            body: { file: "" }, // only for the type, the next line sends the form
+            body: { file: "", more }, // only for the type, the next line sends the form
             bodySerializer: () => form,
           }),
         );
