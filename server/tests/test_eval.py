@@ -1,6 +1,7 @@
 """The metrics of eval/run_eval.py, on small cases worked out by hand."""
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -59,3 +60,21 @@ def test_scripted_answers() -> None:
     assert run_eval.scripted_answer(bank, 0) == "An index is a tree."
     assert run_eval.scripted_answer(project, 0) == run_eval.PROJECT_ANSWER
     assert run_eval.scripted_answer(bank, 1) == run_eval.UNSURE
+
+
+def test_marks_are_added_to_saved_scores() -> None:
+    answers = json.loads((SCRIPT.parent / "answers_labeled.json").read_text(encoding="utf-8"))
+    items = [
+        {
+            "id": answer["id"],
+            "human": None,
+            "model": [6.0, 7.0],
+            "model_mean": 6.5,
+            "model_std": 0.71,
+        }
+        for answer in answers
+    ]
+    data, _ = run_eval.add_marks({"items": items, "repeats": 2, "evaluation_cost_usd": 0.1})
+    assert [item["human"] for item in data["items"]] == [a["human_score"] for a in answers]
+    assert data["labelled"] == sum(a["human_score"] is not None for a in answers)
+    assert (data["mean_std"], data["evaluation_cost_usd"]) == (0.71, 0.1)

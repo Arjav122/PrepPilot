@@ -338,6 +338,21 @@ async def simulated_repeat_rate(db: Any, *, use_filter: bool) -> float:
 
 async def run_scoring(repeats: int) -> tuple[dict[str, Any], str]:
     answers = json.loads((EVAL / "answers_labeled.json").read_text(encoding="utf-8"))
+    items, cost = await score_answers(answers, repeats)
+    return scoring_summary(items, repeats, cost)
+
+
+def add_marks(saved: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """Puts the marks from answers_labeled.json next to scores saved earlier: no model calls."""
+    answers = json.loads((EVAL / "answers_labeled.json").read_text(encoding="utf-8"))
+    marks = {answer["id"]: answer["human_score"] for answer in answers}
+    items = [{**item, "human": marks[item["id"]]} for item in saved["items"]]
+    return scoring_summary(items, saved["repeats"], saved["evaluation_cost_usd"])
+
+
+async def score_answers(
+    answers: list[dict[str, Any]], repeats: int
+) -> tuple[list[dict[str, Any]], float]:
     user_id, _ = await new_user()
     items = []
     async with SessionLocal() as db:
@@ -373,7 +388,12 @@ async def run_scoring(repeats: int) -> tuple[dict[str, Any], str]:
             )
     rows = await usage(user_id)
     await remove_user(user_id)
+    return items, sum(row.cost_usd for row in rows)
 
+
+def scoring_summary(
+    items: list[dict[str, Any]], repeats: int, cost: float
+) -> tuple[dict[str, Any], str]:
     labelled = [item for item in items if item["human"] is not None]
     human = [float(item["human"]) for item in labelled]
     model = [item["model_mean"] for item in labelled]
@@ -386,7 +406,7 @@ async def run_scoring(repeats: int) -> tuple[dict[str, Any], str]:
         "mae": round(mean_absolute_error(model, human), 2) if labelled else None,
         "mean_std": round(statistics.fmean(stds), 2),
         "max_std": round(max(stds), 2),
-        "evaluation_cost_usd": round(sum(row.cost_usd for row in rows), 4),
+        "evaluation_cost_usd": round(cost, 4),
     }
     data = {**summary, "items": items}
     markdown = table(
@@ -746,7 +766,7 @@ def save(
     print(f"\n## {name}\n\n{markdown}\n")
 
 
-async def main(parts: list[str], repeats: int, interviews: int) -> None:
+async def main(parts: list[str], repeats: int, interviews: int, marks_only: bool) -> None:
     info = {**run_info(), "kb_version": await kb_version()}
     if info["kb_version"] is None:
         raise SystemExit("The knowledge base is empty. Run python -m scripts.ingest first.")
@@ -756,7 +776,12 @@ async def main(parts: list[str], repeats: int, interviews: int) -> None:
         save(folder, "retrieval", *await run_retrieval(), info)
 
     async def scoring() -> None:
-        save(folder, "scoring", *await run_scoring(repeats), info)
+        if marks_only:
+            saved = json.loads((folder / "scoring.json").read_text(encoding="utf-8"))
+            data, markdown = add_marks(saved)
+            save(folder, "scoring", data, markdown, saved["run"])
+        else:
+            save(folder, "scoring", *await run_scoring(repeats), info)
 
     async def interviews_() -> None:
         data, markdown = await run_interviews(interviews)
@@ -787,6 +812,14 @@ if __name__ == "__main__":
     )
     parser.add_argument("--repeats", type=int, default=3, help="scoring runs per answer")
     parser.add_argument("--interviews", type=int, default=3, help="whole interviews to run")
+    parser.add_argument(
+        "--marks-only",
+        action="store_true",
+        help="scoring: add the marks to the scores saved by an earlier run, without model calls",
+    )
     options = parser.parse_args()
     loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
-    asyncio.run(main(options.parts, options.repeats, options.interviews), loop_factory=loop_factory)
+    asyncio.run(
+        main(options.parts, options.repeats, options.interviews, options.marks_only),
+        loop_factory=loop_factory,
+    )
