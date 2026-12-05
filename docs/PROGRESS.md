@@ -220,8 +220,10 @@ Trade-offs:
 - [x] 30 answers of mixed quality in `eval/answers_labeled.json`, and a marking page for the owner (#59)
 - [ ] **Owner** marks the 30 answers (1 to 10)
 - [x] `eval/run_eval.py` with parts retrieval, scoring, interviews (speed, cost, cache) and quiz, tested with the fake provider; metric functions unit-tested (#60)
-- [ ] **Owner** allows the paid runs, after a cost estimate
-- [ ] Every part run with the real model, results in `eval/results/` (#61)
+- [x] **Owner** allows the paid runs, after a cost estimate (about $0.70)
+- [x] Every part run with the real model on 2026-12-05, results in `eval/results/`, total cost $0.55 (#61)
+- [ ] **Owner** spot-checks 20 generated quiz questions (marking page)
+- [ ] **Owner decides:** the reranker lowered recall (questions 0.68 to 0.52) and adds about 1.3 s per search
 - [ ] Results tables in the README and the docs, follow-up limits checked against the scores (#62)
 - [ ] Study guide, PR with green CI
 
