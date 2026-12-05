@@ -780,11 +780,12 @@ def save(
     folder: Path, name: str, data: dict[str, Any], markdown: str, info: dict[str, Any]
 ) -> None:
     folder.mkdir(parents=True, exist_ok=True)
+    write = {"encoding": "utf-8", "newline": "\n"}  # the same bytes on Windows and Linux
     (folder / f"{name}.json").write_text(
-        json.dumps({"run": info, **data}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps({"run": info, **data}, indent=2, ensure_ascii=False) + "\n", **write
     )
     note = f"Measured {info['date'][:10]}, {info['provider']} provider, commit {info['commit']}."
-    (folder / f"{name}.md").write_text(f"{markdown}\n\n{note}\n", encoding="utf-8")
+    (folder / f"{name}.md").write_text(f"{markdown}\n\n{note}\n", **write)
     print(f"\n## {name}\n\n{markdown}\n")
 
 
