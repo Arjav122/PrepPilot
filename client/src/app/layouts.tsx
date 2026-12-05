@@ -162,6 +162,7 @@ export function AppLayout() {
         </div>
       </header>
       <DemoNotice />
+      <AccessNotice />
       <main id="main" className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>
@@ -225,11 +226,28 @@ function DemoNotice() {
   return (
     <aside aria-label="Demo account" className="border-b bg-accent-soft">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm sm:px-6">
-        <p>This is a demo with sample data. It is deleted after a day.</p>
+        <p>
+          This is a demo with sample data, deleted after a day. You can look around; the AI features
+          need your own account.
+        </p>
         <Button size="sm" variant="secondary" onClick={() => void signOut()}>
           Create your own account
         </Button>
       </div>
+    </aside>
+  );
+}
+
+/** The AI costs money per call, so a new account waits until the admin approves it. */
+function AccessNotice() {
+  const me = useQuery(meQuery);
+  if (!me.data || me.data.is_demo || me.data.can_use_ai) return null;
+  return (
+    <aside aria-label="Waiting for approval" className="border-b bg-accent-soft">
+      <p className="mx-auto max-w-5xl px-4 py-2.5 text-sm sm:px-6">
+        Your account is waiting for approval. You can look around already; interviews and the other
+        AI features open once the admin approves it.
+      </p>
     </aside>
   );
 }

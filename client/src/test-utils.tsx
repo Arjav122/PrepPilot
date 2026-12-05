@@ -59,6 +59,7 @@ export function user(changes: Partial<Schemas["UserOut"]> = {}): Schemas["UserOu
     full_name: "Asha Rao",
     role: "user",
     is_demo: false,
+    can_use_ai: true,
     created_at: "2026-12-01T10:00:00Z",
     ...changes,
   };

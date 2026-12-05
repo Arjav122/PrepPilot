@@ -2045,7 +2045,7 @@
           "quizzes"
         ],
         "summary": "Create Quiz",
-        "description": "Can have fewer questions than asked for. New ones are written only in practice mode.",
+        "description": "Can have fewer questions than asked for. New ones are written only in practice mode, and only\nfor accounts that may use the AI.",
         "operationId": "create_quiz_api_v1_quizzes_post",
         "security": [
           {
@@ -2329,6 +2329,141 @@
         ]
       }
     },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List Accounts",
+        "description": "Accounts waiting for access, newest first, or those that have it. Demo accounts never do.",
+        "operationId": "list_accounts_api_v1_admin_users_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "waiting",
+                "approved"
+              ],
+              "type": "string",
+              "default": "waiting",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOut_AccountOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Set Access",
+        "description": "Allow or stop the AI features for one account. Takes effect with its next request.",
+        "operationId": "set_access_api_v1_admin_users__user_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/usage": {
       "get": {
         "tags": [
@@ -2546,6 +2681,65 @@
   },
   "components": {
     "schemas": {
+      "AccessUpdate": {
+        "properties": {
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_approved"
+        ],
+        "title": "AccessUpdate"
+      },
+      "AccountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ],
+            "title": "Role"
+          },
+          "is_approved": {
+            "type": "boolean",
+            "title": "Is Approved"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "role",
+          "is_approved",
+          "created_at"
+        ],
+        "title": "AccountOut",
+        "description": "An account as the admin sees it when deciding about access."
+      },
       "AnswerRequest": {
         "properties": {
           "turn_id": {
@@ -3557,6 +3751,37 @@
           "detail"
         ],
         "title": "Message"
+      },
+      "PageOut_AccountOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PageOut[AccountOut]"
       },
       "PageOut_InterviewSummary_": {
         "properties": {
@@ -5289,6 +5514,11 @@
             "title": "Is Demo",
             "description": "A temporary account with sample data"
           },
+          "can_use_ai": {
+            "type": "boolean",
+            "title": "Can Use Ai",
+            "description": "Approved by an admin, or an admin: AI features work"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -5302,6 +5532,7 @@
           "full_name",
           "role",
           "is_demo",
+          "can_use_ai",
           "created_at"
         ],
         "title": "UserOut"

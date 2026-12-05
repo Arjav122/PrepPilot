@@ -12,6 +12,7 @@ import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { meQuery } from "@/features/auth/queries";
 import { api, unwrap, type Schemas } from "@/lib/api";
 import { formatDate, formatDay } from "@/lib/format";
+import { Access } from "./access";
 import { QuizReview } from "./quiz-review";
 
 type Day = Schemas["UsageDay"];
@@ -78,6 +79,7 @@ function Admin() {
       ) : (
         <UsageReport usage={usage.data} />
       )}
+      <Access />
       <QuizReview />
       <Knowledge />
     </div>
