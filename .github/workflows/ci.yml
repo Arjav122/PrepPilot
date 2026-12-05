@@ -13,6 +13,7 @@ permissions:
 jobs:
   server:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -44,9 +45,12 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest --cov --cov-report=term-missing
+      # The brief asks for at least 80% on the business logic.
+      - run: uv run coverage report --include="app/services/*" --fail-under=80
 
   client:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: client
@@ -67,6 +71,7 @@ jobs:
   # The client's types must fit the server's API.
   contract:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
@@ -85,19 +90,40 @@ jobs:
         working-directory: client
       - run: git diff --exit-code -- client/openapi.json client/src/lib/schema.d.ts
 
+  # The whole app in Docker with the fake provider, used by a real browser.
   stack:
+    name: stack and e2e
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      # Every journey signs up a new user, more than the default limit of 5 an hour allows on rerun.
+      - run: echo "RATE_LIMIT_REGISTER=100/hour" > .env
       - run: docker compose --profile redis up --build --wait --wait-timeout 180
       - run: curl --fail --silent --show-error http://127.0.0.1:8000/ready
       - run: curl --fail --silent --show-error http://127.0.0.1:5173/app/setup | grep PrepPilot
       - run: docker compose exec -T server python -m scripts.ingest
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: client
+      - run: npm run e2e
+        working-directory: client
       - if: failure()
         run: docker compose --profile redis logs
+      - if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: client/playwright-report
+          retention-days: 7
 
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
