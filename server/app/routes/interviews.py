@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.deps import CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
+from app.deps import AI, CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
 from app.models import InterviewSession, JobDescription, Resume, Turn
 from app.schemas import (
     AnswerRequest,
@@ -57,7 +57,7 @@ async def list_presets(user: CurrentUser) -> list[PresetOut]:
     return [PresetOut.model_validate(preset) for preset in interviewer.presets()]
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=AI)
 async def create_interview(body: InterviewCreate, user: CurrentUser, db: Db) -> InterviewOut:
     """Plans the questions. Open the stream to get the first one."""
     resume = await get_owned(db, Resume, body.resume_id, user) if body.resume_id else None
@@ -127,14 +127,14 @@ async def stream_question(session: OwnInterview) -> AsyncIterator[ServerSentEven
         yield ServerSentEvent(event="error", data={"detail": detail})
 
 
-@router.post("/{interview_id}/answer", dependencies=LIMITED)
+@router.post("/{interview_id}/answer", dependencies=AI + LIMITED)
 async def answer(body: AnswerRequest, session: OwnInterview, db: Db) -> AnswerResult:
     """Scores the answer. 409 if this question was answered before."""
     await interviewer.reply(session.id, body.turn_id, "answer", body.text, body.mode)
     return await _result(db, session, body.turn_id)
 
 
-@router.post("/{interview_id}/answer-audio")
+@router.post("/{interview_id}/answer-audio", dependencies=AI)
 async def transcribe_answer(
     file: UploadFile,
     session: OwnInterview,
@@ -170,14 +170,14 @@ async def transcribe_answer(
     return Transcript(text=text, delivery=delivery.describe(measured))
 
 
-@router.post("/{interview_id}/skip", dependencies=LIMITED)
+@router.post("/{interview_id}/skip", dependencies=AI + LIMITED)
 async def skip(body: TurnRequest, session: OwnInterview, db: Db) -> AnswerResult:
     """Counts as zero and shows the ideal answer."""
     await interviewer.reply(session.id, body.turn_id, "skip")
     return await _result(db, session, body.turn_id)
 
 
-@router.post("/{interview_id}/hint", dependencies=LIMITED)
+@router.post("/{interview_id}/hint", dependencies=AI + LIMITED)
 async def hint(body: TurnRequest, session: OwnInterview, db: Db) -> TurnOut:
     """One per question. It costs one of ten points."""
     await interviewer.reply(session.id, body.turn_id, "hint")

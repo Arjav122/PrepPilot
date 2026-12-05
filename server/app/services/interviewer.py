@@ -627,9 +627,7 @@ async def create(
             InterviewSession.user_id == user.id, InterviewSession.created_at >= reports.day_start()
         )
     )
-    settings = get_settings()
-    limit = settings.demo_max_sessions_per_day if user.is_demo else settings.max_sessions_per_day
-    if (today or 0) >= limit:
+    if (today or 0) >= get_settings().max_sessions_per_day:
         await db.rollback()
         return False
 

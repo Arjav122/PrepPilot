@@ -57,6 +57,8 @@ ADMIN = {
     ("POST", f"{API}/admin/reingest"),
     ("GET", f"{API}/admin/quiz-items"),
     ("PATCH", f"{API}/admin/quiz-items/{{item_id}}"),
+    ("GET", f"{API}/admin/users"),
+    ("PATCH", f"{API}/admin/users/{{user_id}}"),
 }
 # Each works only on rows of the caller. `test_other_peoples_rows_look_missing` proves it.
 OWNED = {
@@ -164,6 +166,7 @@ async def rows_of(account: Account, db: AsyncSession) -> dict[str, UUID]:
         "interview_id": interview.id,
         "quiz_id": quiz.id,
         "item_id": item.id,
+        "user_id": owner,
     }
 
 
@@ -192,7 +195,8 @@ async def test_admin_routes_need_the_admin_role(
     path: str,
 ) -> None:
     url = path.format(**await rows_of(account, db))
-    body = {"review_status": "approved"} if method == "PATCH" else None
+    bodies = {"quiz-items": {"review_status": "approved"}, "users": {"is_approved": True}}
+    body = next((b for name, b in bodies.items() if f"/{name}/" in path), None)
     response = await client.request(method, url, json=body, headers=account.headers)
     assert response.status_code == 403
     admin = await make_account(client, "admin@example.com", role="admin")

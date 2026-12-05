@@ -61,6 +61,24 @@ async def require_admin(user: CurrentUser) -> User:
     return user
 
 
+async def require_ai_access(user: CurrentUser) -> User:
+    """For routes that call the AI, which costs money per call (decisions, 57)."""
+    if not user.can_use_ai:
+        if user.is_demo:
+            raise HTTPException(
+                403,
+                "The demo can look around, but not use the AI. Create an account to ask for access",
+            )
+        raise HTTPException(
+            403,
+            "Your account is waiting for approval. The AI features open once an admin approves it",
+        )
+    return user
+
+
+AI = [Depends(require_ai_access)]
+
+
 async def get_owned[T: (Resume, JobDescription, Match, InterviewSession, QuizAttempt)](
     db: AsyncSession, model: type[T], id_: UUID, user: User
 ) -> T:

@@ -24,9 +24,12 @@ OwnQuiz = Annotated[QuizAttempt, Depends(own_quiz)]
 
 @router.post("", status_code=201)
 async def create_quiz(body: QuizCreate, user: CurrentUser, db: Db) -> QuizOut:
-    """Can have fewer questions than asked for. New ones are written only in practice mode."""
+    """Can have fewer questions than asked for. New ones are written only in practice mode, and only
+    for accounts that may use the AI."""
     await enforce_limit(get_settings().rate_limit_quiz, "quiz", str(user.id))
-    attempt = await quizzes.create(db, user.id, body.topic, body.difficulty, body.count, body.mode)
+    attempt = await quizzes.create(
+        db, user.id, body.topic, body.difficulty, body.count, body.mode, may_write=user.can_use_ai
+    )
     return await quizzes.describe(db, attempt)
 
 

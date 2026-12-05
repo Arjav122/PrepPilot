@@ -35,6 +35,7 @@ async def register(body: RegisterRequest, db: Db) -> TokenPair:
         email=body.email,
         full_name=body.full_name,
         password_hash=await security.hash_password(body.password),
+        is_approved=not get_settings().new_users_need_approval,
     )
     db.add(user)
     try:

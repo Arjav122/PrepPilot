@@ -74,11 +74,10 @@ async def test_limits(
     client: AsyncClient, kb: KnowledgeFiles, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(get_settings(), "rate_limit_demo", "1/hour")
-    monkeypatch.setattr(get_settings(), "demo_max_sessions_per_day", 0)
     headers = await start(client)
     assert (await client.post(f"{API}/auth/demo")).status_code == 429
     assert await db.scalar(select(func.count()).select_from(KnowledgeChunk))
+    # A demo looks around but never uses the AI, so it needs no limit on interviews (decisions, 57).
     body = {"type": "technical"}
     response = await client.post(f"{API}/interviews", json=body, headers=headers)
-    assert response.status_code == 429
-    assert "limit" in response.json()["detail"]
+    assert response.status_code == 403

@@ -120,6 +120,7 @@ async def make_account(client: AsyncClient, email: str, role: str = "user") -> A
     async with SessionLocal() as session:
         user = (await session.scalars(select(User).where(User.email == email))).one()
         user.role = role
+        user.is_approved = True  # test_approval.py checks accounts that wait
         await session.commit()
     return Account(user, tokens["access_token"], tokens["refresh_token"])
 

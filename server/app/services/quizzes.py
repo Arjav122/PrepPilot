@@ -36,13 +36,20 @@ WRITE_FEATURE = "quiz_write"
 
 
 async def create(
-    db: AsyncSession, user_id: UUID, topic: str, difficulty: str, count: int, mode: str
+    db: AsyncSession,
+    user_id: UUID,
+    topic: str,
+    difficulty: str,
+    count: int,
+    mode: str,
+    *,
+    may_write: bool = True,
 ) -> QuizAttempt:
     items = await _available(db, user_id, topic, mode)
     wanted = [item for item in items if difficulty in (item.difficulty, "mixed")]
     others = [item for item in items if item not in wanted]
     # New questions are not reviewed yet, so a timed quiz with a real score does without them.
-    if len(wanted) < count and mode == "practice":
+    if len(wanted) < count and mode == "practice" and may_write:
         level = "medium" if difficulty == "mixed" else difficulty
         wanted += await write_items(db, topic, level, count - len(wanted), user_id)
     chosen = [*wanted, *others][:count]

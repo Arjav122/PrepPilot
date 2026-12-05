@@ -62,11 +62,18 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(String(10), default="user", server_default="user")
     is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # Set by an admin. Without it the account can look around, but nothing that calls the AI.
+    is_approved: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[CreatedAt]
 
     @property
     def is_demo(self) -> bool:
         return self.email.endswith(f"@{DEMO_DOMAIN}")
+
+    @property
+    def can_use_ai(self) -> bool:
+        """The AI costs money per call, so only approved accounts and admins may use it."""
+        return self.role == "admin" or (self.is_approved and not self.is_demo)
 
 
 class RefreshToken(Base):

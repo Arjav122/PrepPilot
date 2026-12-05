@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import select, update
 
 from app.config import get_settings
-from app.deps import CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
+from app.deps import AI, CurrentUser, Db, Pagination, enforce_limit, get_owned, paginate
 from app.models import JobDescription, Match, Resume
 from app.schemas import JobCreate, JobOut, JobSummary, MatchCreate, MatchOut, PageOut
 from app.services import matcher, parser
@@ -14,7 +14,7 @@ from app.services import matcher, parser
 router = APIRouter(tags=["jobs and matches"])
 
 
-@router.post("/jobs", status_code=201)
+@router.post("/jobs", status_code=201, dependencies=AI)
 async def create_job(body: JobCreate, user: CurrentUser, db: Db) -> JobOut:
     await enforce_limit(get_settings().rate_limit_analysis, "job", str(user.id))
     await db.commit()  # do not hold a database connection while the model works
@@ -53,7 +53,7 @@ async def delete_job(jd_id: UUID, user: CurrentUser, db: Db) -> None:
     await db.commit()
 
 
-@router.post("/matches", status_code=201, responses={200: {"model": MatchOut}})
+@router.post("/matches", status_code=201, responses={200: {"model": MatchOut}}, dependencies=AI)
 async def create_match(
     body: MatchCreate, user: CurrentUser, db: Db, response: Response
 ) -> MatchOut:
@@ -71,7 +71,7 @@ async def create_match(
     return MatchOut.model_validate(match)
 
 
-@router.post("/matches/{match_id}/improve-bullets")
+@router.post("/matches/{match_id}/improve-bullets", dependencies=AI)
 async def improve_bullets(
     match_id: UUID, user: CurrentUser, db: Db, again: bool = False
 ) -> MatchOut:
