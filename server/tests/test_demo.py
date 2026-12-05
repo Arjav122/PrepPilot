@@ -38,6 +38,7 @@ async def test_sample_data(client: AsyncClient, db: AsyncSession, files: Knowled
         assert report["report"]["answered_questions"] == 3
         for turn in report["turns"]:
             assert turn["sources"], turn["question"]  # no misspelled note
+    assert report["report"]["speaking"]["words_per_minute"] > 100  # the newest one was spoken
 
     practice = (await client.get(f"{API}/practice/today", headers=headers)).json()
     assert len(practice) == 5
