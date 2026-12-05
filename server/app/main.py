@@ -1,8 +1,14 @@
 """Application factory for the PrepPilot API."""
 
+import asyncio
+import importlib
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -37,16 +43,44 @@ from app.services.parser import UnusableDocument
 from app.services.speech import UnusableAudio
 from app.services.vectorstore import SearchError
 
+logger = logging.getLogger(__name__)
+
+
+def migrate() -> None:
+    """Brings the database to the newest schema before the first request.
+
+    In this process rather than a second one before it: on a small host every Python process pays
+    for its imports again (docs/decisions.md, 55).
+    """
+    config = Config(Path(__file__).parents[1] / "alembic.ini")
+    config.attributes["configure_logger"] = False  # keep our JSON logs
+    command.upgrade(config, "head")
+
+
+def warm_up() -> None:
+    """Loads what searches, uploads and real model calls need (docs/decisions.md, 55)."""
+    settings = get_settings()
+    try:
+        vectorstore.bm25()
+        if settings.reranker == "local":
+            retriever.reranker()
+        libraries = ["pypdf", "docx"] + (["openai"] if settings.llm_provider == "openai" else [])
+        for name in libraries:
+            importlib.import_module(name)
+    except Exception:
+        logger.exception("warming up failed, the first request that needs it will try again")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
+    await asyncio.to_thread(migrate)
     # Build these now, so the first request does not pay for them.
     vectorstore.client()
     dummy_hash()
-    vectorstore.bm25()
-    if get_settings().reranker == "local":
-        retriever.reranker()
+    # The rest is slow on a small host, so it loads while the API already answers. A request that
+    # needs it before then loads it itself: slower, but correct.
+    app.state.warm_up = asyncio.create_task(asyncio.to_thread(warm_up))
     yield
     await checkpoint_pool().close()
     await engine.dispose()

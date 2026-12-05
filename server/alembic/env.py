@@ -9,7 +9,8 @@ from app import models  # noqa: F401  (registers the tables on Base.metadata)
 from app.config import get_settings
 from app.db import Base
 
-if context.config.config_file_name:
+# The API runs migrations at its start with its own logging (app/main.py).
+if context.config.config_file_name and context.config.attributes.get("configure_logger", True):
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)
 
 
