@@ -187,14 +187,16 @@ Two things only showed up on the live site, and both are fixed:
 
 ## Phase 7: Hardening, e2e
 
-- [ ] Faster cold start: search models, file readers and the OpenAI library load when needed, warmed up in
-      the background after the start (#52)
-- [ ] Security review against the system design list of the brief, gaps fixed with tests (#53)
-- [ ] Playwright journeys against the Docker stack: interview, practice, delete account (#54)
-- [ ] CI job for the journeys, with an accessibility check (axe) on every page they visit; time limits on
-      all CI jobs (#55)
-- [ ] Coverage threshold: `app/services` at least 80% (#56)
-- [ ] Accessibility pass: keyboard, focus, contrast, at 375, 768 and 1280 pixels (#57)
+- [x] Faster cold start: migrations in the API's own process, the OpenAI library and file readers load when
+      needed, search models warm up in the background (#52). 113 s to 70 and 79 s at a tenth of a CPU
+- [x] Security review against the system design list of the brief (#53): every item has code and a test, live
+      probes and a dependency audit found nothing to fix (`architecture.md`)
+- [x] Playwright journeys against the Docker stack: interview, practice, delete account (#54)
+- [x] CI runs the journeys with an accessibility check (axe) on every page they visit; time limits on all CI
+      jobs (#55)
+- [x] Coverage thresholds: 90% of `app/` and `scripts/`, 80% of `app/services` (#56); 98% and 99% in CI
+- [x] Accessibility pass (#57): axe and a width check at 375, 768 and 1280 pixels on every page except a
+      running quiz, the interview room's voice mode and the admin pages; a login with the keyboard alone
 - [ ] Docs, study guide, PR with green CI
 
 Trade-offs:
@@ -204,7 +206,9 @@ Trade-offs:
   the first four alone brought it to 69 s. Options: (a) load all of these lazily, (b) only the four that are
   used in a few functions, (c) leave it and rely on the "waking up" notice. Pick (b): LangGraph runs the
   interview itself, and loading it lazily would scatter imports through the agent's code for the remaining
-  20 s. Render's own logs showed 33 s of imports before this change.
+  20 s. Render's own logs showed 33 s of imports before this change. While building it turned out that
+  qdrant-client imports fastembed by itself, so fastembed stays; the migration step moved into the API's
+  process instead, which saved more (decision 55).
 - **Where the journeys run.** Against `docker compose` with the fake provider, like a user's laptop, rather
   than against Vite's dev server with a mocked API: it tests the real API, database and search too.
 - **Accessibility checks.** axe-core in the Playwright journeys (`@axe-core/playwright`, one new dev
@@ -213,7 +217,8 @@ Trade-offs:
 
 ## Next steps
 
-1. Phase 7: see the list above.
+1. Phase 8: evaluation. The owner labels 30 answers in `eval/answers_labeled.json` (a labelling sheet
+   comes first); the paid eval runs need the owner's OK.
 2. **Owner decides:** switch the live site to the real model (`deployment.md`, step 8). It costs money per
    interview, so set a monthly limit at OpenAI first.
 
@@ -223,8 +228,11 @@ Trade-offs:
 
 ## Known issues
 
-- **Cold start is slow on a small host.** With 0.1 CPU and 512 MB, like Render's free tier, the API took
-  47 seconds to start in Docker. Phase 7 looks at what is imported.
+- **Cold start is slow on a small host.** With 0.1 CPU and 512 MB in Docker, the API needed 70 to 79 seconds
+  from `docker run` to "startup complete" after Phase 7 (113 before). Most of it is importing FastAPI,
+  qdrant-client, LangGraph and SQLAlchemy. The real fix is a host that does not sleep (`deployment.md`).
+- **The browser journeys need a restart between local runs**, because each run signs up four users and the
+  limit is five an hour from one address.
 - **The API does not run directly on Windows**, because psycopg's async mode does not support the
   event loop uvicorn uses there. Run it in Docker. The tests do run on Windows.
 

@@ -119,6 +119,21 @@ npm test
 npm run build
 ```
 
+The browser journeys (Playwright) run against the Docker stack with the fake provider: sign-up to
+report, daily practice, deleting the account, and an accessibility check (axe) with phone, tablet and
+desktop widths on every page they visit. Each run signs up four users, and the API allows five sign-ups
+an hour from one address, so restart the server between runs (`docker compose restart server`).
+
+```powershell
+docker compose up --build -d --wait
+docker compose exec server python -m scripts.ingest
+cd client
+npx playwright install chromium
+npm run e2e
+```
+
+With Microsoft Edge installed, `$env:E2E_CHANNEL = "msedge"` uses it instead of downloading Chromium.
+
 `npm run dev` starts it with live reload on http://127.0.0.1:5173, after
 `docker compose stop client`. After changing a route or schema of the API, update the client's types:
 
